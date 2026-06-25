@@ -7,7 +7,7 @@ import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { sendBookingConfirmation, sendPaymentRejected } from "@/lib/mailgun";
 import { formatDate, formatTime } from "@/lib/utils";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, canAccessCourt } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +36,8 @@ export async function PATCH(
   const body = await req.json();
   const payment = await Payment.findById(params.id);
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-  // Operators may only act on payments for their own court.
-  if (String(payment.courtId) !== admin.courtId) {
+  // Owners may only act on payments for their own court; admins on any court.
+  if (!canAccessCourt(admin, String(payment.courtId))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   body.verifiedBy = admin.id;

@@ -3,6 +3,7 @@ import Court from "@/models/Court";
 import Slot from "@/models/Slot";
 import Booking from "@/models/Booking";
 import Payment from "@/models/Payment"; // ensure model is registered for populate()
+import Admin from "@/models/Admin";
 import { serialize } from "./serialize";
 import { CourtDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
 
@@ -106,4 +107,86 @@ export async function getCities(): Promise<string[]> {
   await connectDB();
   const cities = await Court.distinct("city", { isActive: true });
   return (cities as string[]).sort();
+}
+
+/** A logged-in player's bookings, matched by their account email. */
+export async function getPlayerBookings(email: string) {
+  await connectDB();
+  const bookings = await Booking.find({ playerEmail: email.toLowerCase() })
+    .populate("courtId", "name slug city")
+    .populate("paymentId")
+    .sort({ date: -1, startTime: 1 })
+    .lean();
+  return serialize<any[]>(bookings);
+}
+
+// ---- Platform admin helpers (cross-court) ----
+
+export async function getPlatformStats() {
+  await connectDB();
+  const [
+    totalCourts,
+    bookableCourts,
+    totalOwners,
+    totalBookings,
+    pendingPayments,
+    verified,
+  ] = await Promise.all([
+    Court.countDocuments({ isActive: true }),
+    Court.countDocuments({ isActive: true, isBookable: true }),
+    Admin.countDocuments({ role: "OWNER" }),
+    Booking.countDocuments({ status: { $ne: "CANCELLED" } }),
+    Payment.countDocuments({ status: "PENDING" }),
+    Payment.aggregate([
+      { $match: { status: "VERIFIED" } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]),
+  ]);
+  return {
+    totalCourts,
+    bookableCourts,
+    totalOwners,
+    totalBookings,
+    pendingPayments,
+    revenue: verified[0]?.total ?? 0,
+  };
+}
+
+export async function getAllBookings(opts: { status?: string; date?: string } = {}) {
+  await connectDB();
+  const q: Record<string, any> = {};
+  if (opts.status) q.status = opts.status;
+  if (opts.date) q.date = opts.date;
+  const bookings = await Booking.find(q)
+    .populate("courtId", "name slug city")
+    .populate("paymentId")
+    .sort({ date: -1, startTime: 1 })
+    .lean();
+  return serialize<any[]>(bookings);
+}
+
+export async function getAllPayments() {
+  await connectDB();
+  const payments = await Payment.find({})
+    .populate({ path: "bookingId", populate: { path: "courtId", select: "name slug" } })
+    .sort({ createdAt: -1 })
+    .lean();
+  return serialize<any[]>(payments);
+}
+
+export async function getAllCourts(): Promise<CourtDTO[]> {
+  await connectDB();
+  const courts = await Court.find({}).sort({ createdAt: -1 }).lean();
+  return serialize<CourtDTO[]>(courts);
+}
+
+/** Owner accounts with their linked court name — drives the Owners admin page. */
+export async function getOwners() {
+  await connectDB();
+  const owners = await Admin.find({ role: "OWNER" })
+    .select("-passwordHash")
+    .populate("courtId", "name slug")
+    .sort({ createdAt: 1 })
+    .lean();
+  return serialize<any[]>(owners);
 }

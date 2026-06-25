@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/session";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
@@ -10,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminSlotsPage() {
   const session = await getAdminSession();
+  // Availability is a per-court page — platform admins manage courts elsewhere.
+  if (session!.user.role !== "OWNER") redirect("/admin/courts");
   await connectDB();
   const court = serialize<CourtDTO>(await Court.findById(session!.user.courtId).lean());
 

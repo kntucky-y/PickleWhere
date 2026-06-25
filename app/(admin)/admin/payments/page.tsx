@@ -1,5 +1,5 @@
 import { getAdminSession } from "@/lib/session";
-import { getCourtPayments } from "@/lib/data";
+import { getCourtPayments, getAllPayments } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
@@ -15,7 +15,10 @@ const BADGE: Record<string, string> = {
 
 export default async function AdminPaymentsPage() {
   const session = await getAdminSession();
-  const payments = await getCourtPayments(session!.user.courtId);
+  const payments =
+    session!.user.role === "ADMIN"
+      ? await getAllPayments()
+      : await getCourtPayments(session!.user.courtId!);
   const pending = payments.filter((p) => p.status === "PENDING");
   const history = payments.filter((p) => p.status !== "PENDING");
 

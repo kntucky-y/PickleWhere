@@ -1,5 +1,5 @@
 import { getAdminSession } from "@/lib/session";
-import { getCourtBookings } from "@/lib/data";
+import { getCourtBookings, getAllBookings } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { BookingsTable } from "@/components/admin/BookingsTable";
 
@@ -7,7 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminBookingsPage() {
   const session = await getAdminSession();
-  const bookings = await getCourtBookings(session!.user.courtId);
+  const bookings =
+    session!.user.role === "ADMIN"
+      ? await getAllBookings()
+      : await getCourtBookings(session!.user.courtId!);
 
   return (
     <AdminShell>

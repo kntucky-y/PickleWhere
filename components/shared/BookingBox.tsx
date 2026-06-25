@@ -22,18 +22,34 @@ function nextDays(n: number) {
   return out;
 }
 
+/** Hours that can be booked back-to-back starting at `start`, given open slots. */
+function maxConsecutiveHours(slots: SlotDTO[], start: SlotDTO | null): number {
+  if (!start) return 1;
+  const open = new Map(
+    slots
+      .filter((s) => s.isAvailable && s.currentBookings < s.maxBookings)
+      .map((s) => [parseInt(s.startTime.split(":")[0], 10), s])
+  );
+  const startHour = parseInt(start.startTime.split(":")[0], 10);
+  let hours = 0;
+  while (open.has(startHour + hours) && hours < 6) hours++;
+  return Math.max(1, hours);
+}
+
 export function BookingBox({ court }: { court: CourtDTO }) {
   const router = useRouter();
   const days = nextDays(7);
   const [date, setDate] = useState(days[0].date);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   const [selected, setSelected] = useState<SlotDTO | null>(null);
+  const [duration, setDuration] = useState(1);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setSelected(null);
+    setDuration(1);
     axios.get(`/api/slots?courtId=${court._id}&date=${date}`).then(({ data }) => {
       if (active) {
         setSlots(data.slots);
@@ -44,6 +60,10 @@ export function BookingBox({ court }: { court: CourtDTO }) {
       active = false;
     };
   }, [court._id, date]);
+
+  const maxHours = maxConsecutiveHours(slots, selected);
+  const hourPrice = selected?.price ?? court.pricePerHour;
+  const total = hourPrice * duration;
 
   if (!court.isBookable) {
     return (
@@ -114,7 +134,10 @@ export function BookingBox({ court }: { court: CourtDTO }) {
               <button
                 key={s._id}
                 disabled={!open}
-                onClick={() => setSelected(s)}
+                onClick={() => {
+                  setSelected(s);
+                  setDuration(1);
+                }}
                 className={`py-2 transition-all font-button-text text-button-text ${
                   !open
                     ? "border border-outline-variant bg-surface-container-low text-on-surface-variant opacity-50 cursor-not-allowed line-through"
@@ -130,17 +153,36 @@ export function BookingBox({ court }: { court: CourtDTO }) {
         </div>
       )}
 
+      {/* Duration — auto-calculates the total. Capped by consecutive open slots. */}
       <div className="flex justify-between items-center mb-4">
-        <span className="font-label-bold text-label-bold text-deep-ink uppercase">Total (1 hr)</span>
-        <span className="font-headline-md text-headline-md text-deep-ink">
-          {peso(selected?.price ?? court.pricePerHour)}
+        <span className="font-label-bold text-label-bold text-deep-ink uppercase">Duration</span>
+        <select
+          value={duration}
+          disabled={!selected}
+          onChange={(e) => setDuration(Number(e.target.value))}
+          className="border-2 border-deep-ink bg-surface text-deep-ink font-button-text text-button-text px-2 py-1 focus:ring-0 rounded-none disabled:opacity-40"
+        >
+          {Array.from({ length: maxHours }, (_, i) => i + 1).map((h) => (
+            <option key={h} value={h}>
+              {h} hr{h > 1 ? "s" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex justify-between items-center mb-4">
+        <span className="font-label-bold text-label-bold text-deep-ink uppercase">
+          Total ({duration} hr{duration > 1 ? "s" : ""})
         </span>
+        <span className="font-headline-md text-headline-md text-deep-ink">{peso(total)}</span>
       </div>
       <button
         disabled={!selected}
         onClick={() =>
           selected &&
-          router.push(`/courts/${court.slug}/book?date=${date}&slotId=${selected._id}`)
+          router.push(
+            `/courts/${court.slug}/book?date=${date}&slotId=${selected._id}&duration=${duration}`
+          )
         }
         className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"
       >

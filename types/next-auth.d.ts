@@ -1,25 +1,32 @@
 import "next-auth";
 
+type AppRole = "ADMIN" | "OWNER" | "PLAYER";
+type UserType = "admin" | "player";
+
 declare module "next-auth" {
   interface Session {
     user: {
       id: string;
       email: string;
       name: string;
-      courtId: string;
-      role: "OWNER" | "STAFF";
+      // Present only for court OWNER accounts; empty for ADMIN and PLAYER.
+      courtId?: string;
+      role: AppRole;
+      userType: UserType;
     };
   }
   interface User {
-    courtId: string;
-    role: "OWNER" | "STAFF";
+    courtId?: string;
+    role: AppRole;
+    userType: UserType;
   }
 }
 
 declare module "next-auth/jwt" {
   interface JWT {
     uid: string;
-    courtId: string;
-    role: "OWNER" | "STAFF";
+    courtId?: string;
+    role: AppRole;
+    userType: UserType;
   }
 }

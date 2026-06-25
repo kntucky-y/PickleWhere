@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 import axios from "axios";
 import { useForm } from "react-hook-form";
@@ -25,21 +26,43 @@ function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Hours that can be booked back-to-back starting at `start`, given open slots. */
+function maxConsecutiveHours(slots: SlotDTO[], start?: SlotDTO): number {
+  if (!start) return 1;
+  const open = new Map(
+    slots
+      .filter((s) => s.isAvailable && s.currentBookings < s.maxBookings)
+      .map((s) => [parseInt(s.startTime.split(":")[0], 10), s])
+  );
+  const startHour = parseInt(start.startTime.split(":")[0], 10);
+  let hours = 0;
+  while (open.has(startHour + hours) && hours < 6) hours++;
+  return Math.max(1, hours);
+}
+
+/** Add `hours` to an "HH:mm" start time → "HH:00" end time. */
+function addHours(start: string, hours: number): string {
+  const endHour = parseInt(start.split(":")[0], 10) + hours;
+  return `${String(endHour).padStart(2, "0")}:00`;
+}
+
 export function BookingForm({
   court,
   initialDate,
   initialSlotId,
+  initialDuration,
 }: {
   court: CourtDTO;
   initialDate?: string;
   initialSlotId?: string;
+  initialDuration?: number;
 }) {
   const router = useRouter();
   const today = todayStr();
   const [date, setDate] = useState(initialDate && initialDate >= today ? initialDate : today);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   const [slotId, setSlotId] = useState<string | undefined>(initialSlotId);
-  const [duration, setDuration] = useState(1);
+  const [duration, setDuration] = useState(initialDuration && initialDuration > 0 ? initialDuration : 1);
   const [loadingSlots, setLoadingSlots] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -49,11 +72,26 @@ export function BookingForm({
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
 
+  // Prefill player details when logged in (still editable; guests start blank).
+  const { data: session } = useSession();
+  const player = session?.user?.userType === "player" ? session.user : null;
+
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(formSchema) });
+
+  useEffect(() => {
+    if (player) {
+      reset((prev) => ({
+        ...prev,
+        playerName: prev.playerName || player.name || "",
+        playerEmail: prev.playerEmail || player.email || "",
+      }));
+    }
+  }, [player, reset]);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +108,13 @@ export function BookingForm({
   }, [court._id, date]);
 
   const selectedSlot = slots.find((s) => s._id === slotId);
+  const maxHours = maxConsecutiveHours(slots, selectedSlot);
+
+  // Keep the chosen duration within what's actually bookable from the slot.
+  useEffect(() => {
+    if (duration > maxHours) setDuration(maxHours);
+  }, [maxHours, duration]);
+
   const total = (selectedSlot?.price ?? court.pricePerHour) * duration;
 
   const calendarDays = useMemo(() => {
@@ -159,6 +204,7 @@ export function BookingForm({
                     onClick={() => {
                       setDate(cell.dateStr);
                       setSlotId(undefined);
+                      setDuration(1);
                     }}
                     className={`aspect-square flex items-center justify-center font-button-text text-button-text transition-all ${
                       date === cell.dateStr
@@ -212,7 +258,10 @@ export function BookingForm({
                   return (
                     <button
                       key={s._id}
-                      onClick={() => setSlotId(s._id)}
+                      onClick={() => {
+                        setSlotId(s._id);
+                        setDuration(1);
+                      }}
                       className={`py-3 font-button-text text-button-text transition-colors ${
                         sel
                           ? "border-2 border-deep-ink bg-pickle-volt text-deep-ink shadow-hard-sm"
@@ -238,15 +287,23 @@ export function BookingForm({
               <div className="space-y-4 font-body-md text-body-md">
                 <Row label="Venue" value={`${court.name} (${court.isIndoor ? "Indoor" : "Outdoor"})`} />
                 <Row label="Date" value={formatDate(date)} />
-                <Row label="Time" value={selectedSlot ? formatTime(selectedSlot.startTime) : "—"} />
+                <Row
+                  label="Time"
+                  value={
+                    selectedSlot
+                      ? `${formatTime(selectedSlot.startTime)} – ${formatTime(addHours(selectedSlot.startTime, duration))}`
+                      : "—"
+                  }
+                />
                 <div className="flex justify-between items-center">
                   <span className="text-on-primary-container">Duration</span>
                   <select
                     value={duration}
+                    disabled={!selectedSlot}
                     onChange={(e) => setDuration(Number(e.target.value))}
-                    className="bg-court-green border-2 border-pickle-volt/40 text-white font-bold px-2 py-1 focus:ring-0 rounded-none"
+                    className="bg-court-green border-2 border-pickle-volt/40 text-white font-bold px-2 py-1 focus:ring-0 rounded-none disabled:opacity-50"
                   >
-                    {[1, 2, 3, 4].map((h) => (
+                    {Array.from({ length: maxHours }, (_, i) => i + 1).map((h) => (
                       <option key={h} value={h} className="text-deep-ink">
                         {h} Hour{h > 1 ? "s" : ""}
                       </option>

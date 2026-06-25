@@ -11,6 +11,8 @@ export interface IBooking extends Document {
   endTime: string;
   durationHours: number;
   amount: number;
+  // Optional link to a registered player account; guests leave this empty.
+  playerId?: mongoose.Types.ObjectId;
   playerName: string;
   playerEmail: string;
   playerPhone: string;
@@ -31,6 +33,7 @@ const BookingSchema = new Schema<IBooking>(
     endTime: { type: String, required: true },
     durationHours: { type: Number, default: 1 },
     amount: { type: Number, required: true },
+    playerId: { type: Schema.Types.ObjectId, ref: "Player" },
     playerName: { type: String, required: true },
     playerEmail: { type: String, required: true },
     playerPhone: { type: String, required: true },

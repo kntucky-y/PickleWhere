@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
+import { requirePlatformAdmin } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -76,8 +77,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ courts, count: courts.length });
 }
 
-// POST /api/courts — create a court (admin; auth enforced in Phase 3).
+// POST /api/courts — create a court (platform admin only).
 export async function POST(req: NextRequest) {
+  const admin = await requirePlatformAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
   const body = await req.json();
   if (!body.slug && body.name) {

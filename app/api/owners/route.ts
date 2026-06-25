@@ -3,8 +3,9 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import Admin from "@/models/Admin";
+import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
-import { requireAdmin } from "@/lib/session";
+import { requirePlatformAdmin } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -12,45 +13,53 @@ const createSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   password: z.string().min(6),
-  role: z.enum(["OWNER", "STAFF"]).default("STAFF"),
+  courtId: z.string().min(1),
 });
 
-// GET /api/staff — list accounts for the operator's court (OWNER only).
+// GET /api/owners — list owners with their court (platform admin only).
 export async function GET() {
-  const admin = await requireAdmin();
-  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (admin.role !== "OWNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const admin = await requirePlatformAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   await connectDB();
-  const staff = await Admin.find({ courtId: admin.courtId })
+  const owners = await Admin.find({ role: "OWNER" })
     .select("-passwordHash")
+    .populate("courtId", "name slug")
     .sort({ createdAt: 1 })
     .lean();
-  return NextResponse.json({ staff: serialize(staff) });
+  return NextResponse.json({ owners: serialize(owners) });
 }
 
-// POST /api/staff — create a staff/owner account for this court (OWNER only).
+// POST /api/owners — create a court-owner account and link it to a court.
 export async function POST(req: NextRequest) {
-  const admin = await requireAdmin();
-  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (admin.role !== "OWNER") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const admin = await requirePlatformAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
   await connectDB();
+
+  const court = await Court.findById(parsed.data.courtId);
+  if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+
   const exists = await Admin.findOne({ email: parsed.data.email.toLowerCase() });
   if (exists) return NextResponse.json({ error: "Email already in use" }, { status: 409 });
 
   const created = await Admin.create({
-    courtId: admin.courtId,
+    courtId: court._id,
     name: parsed.data.name,
     email: parsed.data.email.toLowerCase(),
-    role: parsed.data.role,
+    role: "OWNER",
     passwordHash: await bcrypt.hash(parsed.data.password, 10),
   });
+
+  // Link the court back to its owner.
+  court.adminId = created._id;
+  await court.save();
+
   const obj = created.toObject();
   delete (obj as any).passwordHash;
-  return NextResponse.json({ staff: serialize(obj) }, { status: 201 });
+  return NextResponse.json({ owner: serialize(obj) }, { status: 201 });
 }

@@ -1,0 +1,179 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import axios from "axios";
+import { toast } from "sonner";
+import { CourtDTO } from "@/types";
+import { peso } from "@/lib/utils";
+import { Icon } from "@/components/shared/Icon";
+
+const input =
+  "w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+
+const EMPTY = {
+  name: "",
+  city: "Cebu City",
+  address: "",
+  pricePerHour: 300,
+  lat: 10.3157,
+  lng: 123.8854,
+  isIndoor: true,
+  isBookable: true,
+};
+
+export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
+  const router = useRouter();
+  const [courts, setCourts] = useState(initial);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY);
+  const [busy, setBusy] = useState(false);
+
+  const set = (k: keyof typeof form, v: any) => setForm((f) => ({ ...f, [k]: v }));
+
+  async function toggle(court: CourtDTO, field: "isActive" | "isBookable") {
+    const next = !court[field];
+    try {
+      await axios.patch(`/api/courts/${court._id}`, { [field]: next });
+      setCourts((cs) => cs.map((c) => (c._id === court._id ? { ...c, [field]: next } : c)));
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Update failed.");
+    }
+  }
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await axios.post("/api/courts", {
+        name: form.name,
+        city: form.city,
+        municipality: form.city,
+        address: form.address,
+        pricePerHour: Number(form.pricePerHour),
+        coordinates: { lat: Number(form.lat), lng: Number(form.lng) },
+        isIndoor: form.isIndoor,
+        isBookable: form.isBookable,
+      });
+      toast.success("Court created.");
+      setForm(EMPTY);
+      setShowForm(false);
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Could not create court.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-end">
+        <button
+          onClick={() => setShowForm((s) => !s)}
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-5 py-3 bg-pickle-volt hover:bg-court-green hover:text-white transition-colors flex items-center gap-2"
+        >
+          <Icon name={showForm ? "close" : "add"} /> {showForm ? "Cancel" : "New Court"}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={create} className="bg-surface border-2 border-deep-ink p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Labeled label="Name">
+            <input className={input} required value={form.name} onChange={(e) => set("name", e.target.value)} />
+          </Labeled>
+          <Labeled label="City">
+            <input className={input} required value={form.city} onChange={(e) => set("city", e.target.value)} />
+          </Labeled>
+          <Labeled label="Address">
+            <input className={input} required value={form.address} onChange={(e) => set("address", e.target.value)} />
+          </Labeled>
+          <Labeled label="Price / hour (₱)">
+            <input type="number" className={input} value={form.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
+          </Labeled>
+          <Labeled label="Latitude">
+            <input type="number" step="any" className={input} value={form.lat} onChange={(e) => set("lat", e.target.value)} />
+          </Labeled>
+          <Labeled label="Longitude">
+            <input type="number" step="any" className={input} value={form.lng} onChange={(e) => set("lng", e.target.value)} />
+          </Labeled>
+          <Labeled label="Court Type">
+            <select className={input} value={form.isIndoor ? "indoor" : "outdoor"} onChange={(e) => set("isIndoor", e.target.value === "indoor")}>
+              <option value="indoor">Indoor</option>
+              <option value="outdoor">Outdoor</option>
+            </select>
+          </Labeled>
+          <Labeled label="Bookable online">
+            <select className={input} value={form.isBookable ? "yes" : "no"} onChange={(e) => set("isBookable", e.target.value === "yes")}>
+              <option value="yes">Yes — accepts bookings</option>
+              <option value="no">No — discovery only</option>
+            </select>
+          </Labeled>
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-3 px-6 hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50"
+            >
+              {busy ? "Creating…" : "Create Court"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="border-2 border-deep-ink overflow-x-auto">
+        <table className="w-full border-collapse min-w-[720px]">
+          <thead className="bg-deep-ink text-white">
+            <tr>
+              {["Court", "City", "Price", "Status", "Booking", "Actions"].map((h) => (
+                <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {courts.map((c) => (
+              <tr key={c._id} className="border-t-2 border-deep-ink font-body-md text-body-md">
+                <td className="p-3 font-bold">{c.name}</td>
+                <td className="p-3">{c.city}</td>
+                <td className="p-3">{peso(c.pricePerHour)}</td>
+                <td className="p-3">
+                  <button
+                    onClick={() => toggle(c, "isActive")}
+                    className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
+                  >
+                    {c.isActive ? "Active" : "Suspended"}
+                  </button>
+                </td>
+                <td className="p-3">
+                  <button
+                    onClick={() => toggle(c, "isBookable")}
+                    className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isBookable ? "bg-pickle-volt text-deep-ink" : "bg-surface text-on-surface-variant"}`}
+                  >
+                    {c.isBookable ? "Bookable" : "Discovery"}
+                  </button>
+                </td>
+                <td className="p-3">
+                  <Link href={`/courts/${c.slug}`} className="text-court-green underline font-label-bold text-label-bold uppercase">
+                    View
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block font-label-bold text-label-bold text-on-surface-variant uppercase mb-2">{label}</label>
+      {children}
+    </div>
+  );
+}

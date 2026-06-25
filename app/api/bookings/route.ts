@@ -6,7 +6,7 @@ import Slot from "@/models/Slot";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { generateBookingRef } from "@/lib/utils";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requirePlayer } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +33,11 @@ export async function GET(req: NextRequest) {
   if (email) {
     query.playerEmail = email.toLowerCase();
   } else {
-    // Otherwise this is the operator booking list — require auth and scope to court.
+    // Otherwise this is the operator booking list — require auth.
+    // Owners are scoped to their court; platform admins see every court.
     const admin = await requireAdmin();
     if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    query.courtId = admin.courtId;
+    if (admin.role === "OWNER") query.courtId = admin.courtId;
   }
 
   const bookings = await Booking.find(query)
@@ -75,8 +76,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "This slot is no longer available." }, { status: 409 });
   }
 
+  const startHour = parseInt(slot.startTime.split(":")[0], 10);
+
+  // Multi-hour bookings consume consecutive hourly slots. Verify every hour is
+  // open before reserving any of them, then mark them all booked.
+  const consumed = [slot];
+  for (let i = 1; i < data.durationHours; i++) {
+    const next = await Slot.findOne({
+      courtId: data.courtId,
+      date: slot.date,
+      startTime: `${String(startHour + i).padStart(2, "0")}:00`,
+    });
+    if (!next || !next.isAvailable || next.currentBookings >= next.maxBookings) {
+      return NextResponse.json(
+        { error: `Only ${i} consecutive hour${i > 1 ? "s" : ""} available from this slot.` },
+        { status: 409 }
+      );
+    }
+    consumed.push(next);
+  }
+
   const amount = slot.price * data.durationHours;
-  const endHour = parseInt(slot.startTime.split(":")[0], 10) + data.durationHours;
+  const endHour = startHour + data.durationHours;
+
+  // Attach the player account when one is logged in (guests stay accountless).
+  const player = await requirePlayer();
 
   const booking = await Booking.create({
     courtId: data.courtId,
@@ -87,12 +111,22 @@ export async function POST(req: NextRequest) {
     endTime: `${String(endHour).padStart(2, "0")}:00`,
     durationHours: data.durationHours,
     amount,
+    playerId: player?.id,
     playerName: data.playerName,
     playerEmail: data.playerEmail.toLowerCase(),
     playerPhone: data.playerPhone,
     notes: data.notes,
     status: "PENDING",
   });
+
+  // Reserve each consumed hour; flip isAvailable off when a slot fills up.
+  await Promise.all(
+    consumed.map((s) => {
+      s.currentBookings += 1;
+      if (s.currentBookings >= s.maxBookings) s.isAvailable = false;
+      return s.save();
+    })
+  );
 
   return NextResponse.json({ booking: serialize(booking) }, { status: 201 });
 }

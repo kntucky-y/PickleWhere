@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { useCompareStore } from "@/store/bookmarks";
@@ -18,6 +19,8 @@ export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const compareCount = useCompareStore((s) => s.compared.length);
+  const { data: session } = useSession();
+  const isPlayer = session?.user?.userType === "player";
 
   const isActive = (href: string) =>
     href === "/courts" ? pathname === "/" || pathname.startsWith("/courts") : pathname.startsWith(href);
@@ -55,6 +58,21 @@ export function Navbar() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          {isPlayer ? (
+            <Link
+              href="/account"
+              className="hidden md:flex items-center gap-2 font-button-text text-button-text uppercase bg-pickle-volt border-2 border-deep-ink text-deep-ink px-6 py-2 hover:bg-court-green hover:text-white transition-colors duration-200"
+            >
+              <Icon name="person" className="text-base" /> My Account
+            </Link>
+          ) : (
+            <Link
+              href="/account/login"
+              className="hidden md:block font-button-text text-button-text uppercase bg-transparent border-2 border-deep-ink text-deep-ink px-6 py-2 hover:bg-deep-ink hover:text-white transition-colors duration-200"
+            >
+              Player Login
+            </Link>
+          )}
           <Link
             href="/admin/login"
             className="hidden md:block font-button-text text-button-text uppercase bg-transparent border-2 border-court-green text-court-green px-6 py-2 hover:bg-court-green hover:text-white transition-colors duration-200"
@@ -82,6 +100,34 @@ export function Navbar() {
               {l.label}
             </Link>
           ))}
+          {isPlayer ? (
+            <>
+              <Link
+                href="/account"
+                onClick={() => setOpen(false)}
+                className="font-button-text text-button-text uppercase border-2 border-deep-ink bg-pickle-volt text-deep-ink px-6 py-2 text-center"
+              >
+                My Account
+              </Link>
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  signOut({ callbackUrl: "/" });
+                }}
+                className="font-button-text text-button-text uppercase border-2 border-deep-ink text-deep-ink px-6 py-2 text-center"
+              >
+                Sign Out
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/account/login"
+              onClick={() => setOpen(false)}
+              className="font-button-text text-button-text uppercase border-2 border-deep-ink text-deep-ink px-6 py-2 text-center"
+            >
+              Player Login
+            </Link>
+          )}
           <Link
             href="/admin/login"
             onClick={() => setOpen(false)}

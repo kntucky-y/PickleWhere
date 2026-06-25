@@ -55,7 +55,9 @@ export async function GET(req: NextRequest) {
 
   await connectDB();
   const sp = req.nextUrl.searchParams;
-  const query: Record<string, any> = { courtId: admin.courtId };
+  // Owners see only their court; platform admins see every court.
+  const query: Record<string, any> = {};
+  if (admin.role === "OWNER") query.courtId = admin.courtId;
   const status = sp.get("status");
   if (status) query.status = status;
 

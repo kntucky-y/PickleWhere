@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { getAdminSession } from "@/lib/session";
-import { getAdminStats, getPendingPayments, getCourtBookings } from "@/lib/data";
+import {
+  getAdminStats,
+  getPendingPayments,
+  getCourtBookings,
+  getPlatformStats,
+} from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
-import { formatTime } from "@/lib/utils";
+import { formatTime, peso } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +22,9 @@ const STATUS_BADGE: Record<string, string> = {
 
 export default async function AdminDashboard() {
   const session = await getAdminSession();
-  const courtId = session!.user.courtId;
+  if (session!.user.role === "ADMIN") return <PlatformDashboard />;
+
+  const courtId = session!.user.courtId!;
   const today = new Date().toISOString().slice(0, 10);
 
   const [stats, pending, todayBookings] = await Promise.all([
@@ -97,6 +104,50 @@ export default async function AdminDashboard() {
           </Link>
         </section>
       </div>
+    </AdminShell>
+  );
+}
+
+async function PlatformDashboard() {
+  const stats = await getPlatformStats();
+  return (
+    <AdminShell>
+      <header>
+        <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
+          Platform Overview
+        </span>
+        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Admin Dashboard</h1>
+      </header>
+
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+        <StatCard label="Active Courts" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" />
+        <StatCard label="Court Owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" />
+        <StatCard label="Total Bookings" value={stats.totalBookings} icon="event_note" highlight />
+        <StatCard label="Bookable Courts" value={stats.bookableCourts} icon="sports_tennis" accentClass="text-court-green" />
+        <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
+        <StatCard label="Verified Revenue" value={peso(stats.revenue)} icon="payments" highlight />
+      </section>
+
+      <section className="flex flex-wrap gap-4">
+        <Link
+          href="/admin/courts"
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
+        >
+          Manage Courts
+        </Link>
+        <Link
+          href="/admin/owners"
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
+        >
+          Manage Owners
+        </Link>
+        <Link
+          href="/admin/analytics"
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
+        >
+          View Analytics
+        </Link>
+      </section>
     </AdminShell>
   );
 }

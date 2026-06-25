@@ -19,59 +19,200 @@ const MONGODB_URI = process.env.MONGODB_URI;
 const COURT_PHOTO =
   "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=80";
 
+const ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/**
+ * Real Cebu pickleball venues compiled from public web listings (Sugbo.ph,
+ * cebupickleballcourts.com, Pickleheads, venue pages). Coordinates are
+ * approximate (area-level) and rates are illustrative — a live Google Maps /
+ * Geocoding key would later refine these. Not authoritative booking data.
+ */
 const courts = [
   {
-    name: "Smash Arena",
-    slug: "smash-arena",
+    name: "The Courts of Cebu",
+    slug: "the-courts-of-cebu",
     description:
-      "A brightly lit indoor facility with four pro hardwood courts, air-conditioning, and a full pro shop. Cebu City's premier competitive pickleball venue.",
-    address: "123 Osmeña Blvd, Cebu City",
+      "Eight indoor US-standard pickleball courts in the heart of Cebu City. Bright, well-ventilated, with paddle rentals and on-site parking.",
+    address: "Pres. Magsaysay St., Cebu City",
     city: "Cebu City",
     municipality: "Cebu City",
-    coordinates: { lat: 10.3157, lng: 123.8854 },
-    pricePerHour: 200,
-    surfaceType: "wood" as const,
+    coordinates: { lat: 10.3185, lng: 123.9003 },
+    pricePerHour: 550,
+    surfaceType: "hard" as const,
     isIndoor: true,
-    numberOfCourts: 4,
-    operatingHours: { open: "06:00", close: "22:00", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
-    amenities: ["Parking", "Air-conditioned", "Restrooms", "Paddle Rental", "Water Station", "Pro Shop"],
+    numberOfCourts: 8,
+    operatingHours: { open: "10:00", close: "22:00", days: ALL_DAYS },
+    amenities: ["Parking", "Air-conditioned", "Restrooms", "Paddle Rental", "Water Station"],
     rating: 4.9,
-    reviewCount: 38,
+    reviewCount: 64,
     isBookable: true,
   },
   {
-    name: "Net Gain Courts",
-    slug: "net-gain-courts",
+    name: "Nomads Pickleball Cebu",
+    slug: "nomads-pickleball-cebu",
     description:
-      "Outdoor acrylic courts under the Cebu sun with night lighting for evening play. Relaxed, community-driven, and great value.",
-    address: "456 AS Fortuna St, Mandaue City",
-    city: "Mandaue City",
-    municipality: "Mandaue City",
-    coordinates: { lat: 10.3236, lng: 123.9223 },
-    pricePerHour: 150,
+      "Two indoor painted pickleball courts open 24 hours. A laid-back, community-first spot with paddle rentals and parking.",
+    address: "Kasambagan, Cebu City",
+    city: "Cebu City",
+    municipality: "Cebu City",
+    coordinates: { lat: 10.3261, lng: 123.9114 },
+    pricePerHour: 450,
+    surfaceType: "acrylic" as const,
+    isIndoor: true,
+    numberOfCourts: 2,
+    operatingHours: { open: "00:00", close: "23:00", days: ALL_DAYS },
+    amenities: ["Parking", "Paddle Rental", "Restrooms", "Open Play"],
+    rating: 4.7,
+    reviewCount: 33,
+    isBookable: true,
+  },
+  {
+    name: "Velocity Pickleball Hub",
+    slug: "velocity-pickleball-hub",
+    description:
+      "Six premium courts beside QC Pavilion along Gorordo Avenue. No membership needed — book online and play. Cebu City's flagship hub.",
+    address: "Gorordo Ave (beside QC Pavilion), Cebu City",
+    city: "Cebu City",
+    municipality: "Cebu City",
+    coordinates: { lat: 10.3253, lng: 123.9038 },
+    pricePerHour: 500,
+    surfaceType: "synthetic" as const,
+    isIndoor: true,
+    numberOfCourts: 6,
+    operatingHours: { open: "06:00", close: "23:00", days: ALL_DAYS },
+    amenities: ["Parking", "Air-conditioned", "Restrooms", "Paddle Rental", "Pro Shop", "Water Station"],
+    rating: 4.8,
+    reviewCount: 52,
+    isBookable: true,
+  },
+  {
+    name: "HQ Pickleball Cebu",
+    slug: "hq-pickleball-cebu",
+    description:
+      "One of the few 24-hour outdoor pickleball courts in Cebu City, right along Archbishop Reyes Avenue. Lights for night play.",
+    address: "Archbishop Reyes Ave, Cebu City",
+    city: "Cebu City",
+    municipality: "Cebu City",
+    coordinates: { lat: 10.3168, lng: 123.9056 },
+    pricePerHour: 350,
     surfaceType: "acrylic" as const,
     isIndoor: false,
-    numberOfCourts: 2,
-    operatingHours: { open: "07:00", close: "21:00", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
-    amenities: ["Parking", "Lights", "Water Station"],
-    rating: 4.7,
-    reviewCount: 24,
+    numberOfCourts: 3,
+    operatingHours: { open: "00:00", close: "23:00", days: ALL_DAYS },
+    amenities: ["Parking", "Lights", "Water Station", "Open Play"],
+    rating: 4.6,
+    reviewCount: 41,
     isBookable: true,
   },
   {
-    name: "Dink House",
-    slug: "dink-house",
+    name: "Qusina PIQLE QLUB",
+    slug: "qusina-piqle-qlub",
+    description:
+      "Two outdoor painted courts in Banilad with open play and parking. Casual vibe, easy to drop in, great value for friendly games.",
+    address: "Banilad, Cebu City",
+    city: "Cebu City",
+    municipality: "Cebu City",
+    coordinates: { lat: 10.3399, lng: 123.9133 },
+    pricePerHour: 300,
+    surfaceType: "concrete" as const,
+    isIndoor: false,
+    numberOfCourts: 2,
+    operatingHours: { open: "06:00", close: "22:00", days: ALL_DAYS },
+    amenities: ["Parking", "Open Play", "Restrooms"],
+    rating: 4.4,
+    reviewCount: 18,
+    isBookable: true,
+  },
+  {
+    name: "Pickaball Sports Center",
+    slug: "pickaball-sports-center",
+    description:
+      "Seven indoor US-standard pickleball courts in Mandaue, open 24 hours with showers, rentals, and ample parking. A serious player's home base.",
+    address: "AS Fortuna St, Mandaue City",
+    city: "Mandaue City",
+    municipality: "Mandaue City",
+    coordinates: { lat: 10.3357, lng: 123.9362 },
+    pricePerHour: 600,
+    surfaceType: "hard" as const,
+    isIndoor: true,
+    numberOfCourts: 7,
+    operatingHours: { open: "00:00", close: "23:00", days: ALL_DAYS },
+    amenities: ["Parking", "Air-conditioned", "Showers", "Paddle Rental", "Restrooms", "Pro Shop"],
+    rating: 4.9,
+    reviewCount: 58,
+    isBookable: true,
+  },
+  {
+    name: "SMASH Sports Facilities",
+    slug: "smash-sports-facilities",
+    description:
+      "Three indoor US-standard courts in Mandaue with daily open play and rentals. Friendly staff and a steady stream of games.",
+    address: "Hernan Cortes St, Mandaue City",
+    city: "Mandaue City",
+    municipality: "Mandaue City",
+    coordinates: { lat: 10.3289, lng: 123.9417 },
+    pricePerHour: 500,
+    surfaceType: "hard" as const,
+    isIndoor: true,
+    numberOfCourts: 3,
+    operatingHours: { open: "07:00", close: "23:00", days: ALL_DAYS },
+    amenities: ["Parking", "Air-conditioned", "Paddle Rental", "Open Play", "Water Station"],
+    rating: 4.7,
+    reviewCount: 36,
+    isBookable: true,
+  },
+  {
+    name: "Pickle at The Kiln",
+    slug: "pickle-at-the-kiln",
+    description:
+      "Four indoor US-standard courts at The Kiln in Banilad, Mandaue. Clean, covered, and convenient with parking and restrooms.",
+    address: "The Kiln, Banilad, Mandaue City",
+    city: "Mandaue City",
+    municipality: "Mandaue City",
+    coordinates: { lat: 10.3431, lng: 123.9201 },
+    pricePerHour: 550,
+    surfaceType: "synthetic" as const,
+    isIndoor: true,
+    numberOfCourts: 4,
+    operatingHours: { open: "07:00", close: "22:00", days: ALL_DAYS },
+    amenities: ["Parking", "Air-conditioned", "Restrooms", "Paddle Rental"],
+    rating: 4.8,
+    reviewCount: 29,
+    isBookable: true,
+  },
+  {
+    name: "Cebu Sports Hub",
+    slug: "cebu-sports-hub",
+    description:
+      "Three indoor hard courts in Mandaue with lights and online booking for courts and equipment. Solid all-rounder for groups.",
+    address: "Subangdaku, Mandaue City",
+    city: "Mandaue City",
+    municipality: "Mandaue City",
+    coordinates: { lat: 10.3204, lng: 123.9285 },
+    pricePerHour: 450,
+    surfaceType: "hard" as const,
+    isIndoor: true,
+    numberOfCourts: 3,
+    operatingHours: { open: "07:00", close: "22:00", days: ALL_DAYS },
+    amenities: ["Parking", "Lights", "Restrooms", "Paddle Rental"],
+    rating: 4.5,
+    reviewCount: 22,
+    isBookable: true,
+  },
+  {
+    name: "Dink House Lapu-Lapu",
+    slug: "dink-house-lapu-lapu",
     description:
       "A modern semi-covered facility with premium synthetic surfaces, an on-site cafe, and showers. Professional play in Lapu-Lapu.",
-    address: "789 ML Quezon Hwy, Lapu-Lapu City",
+    address: "ML Quezon Hwy, Lapu-Lapu City",
     city: "Lapu-Lapu City",
     municipality: "Lapu-Lapu City",
     coordinates: { lat: 10.3103, lng: 123.9494 },
-    pricePerHour: 300,
+    pricePerHour: 400,
     surfaceType: "synthetic" as const,
     isIndoor: true,
     numberOfCourts: 3,
-    operatingHours: { open: "06:00", close: "23:00", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
+    operatingHours: { open: "06:00", close: "23:00", days: ALL_DAYS },
     amenities: ["Parking", "Air-conditioned", "Paddle Rental", "Cafe", "Showers"],
     rating: 4.8,
     reviewCount: 41,
@@ -80,6 +221,26 @@ const courts = [
   {
     // Discovery-only: operator hasn't joined PickleWhere — shows on the map but
     // cannot be booked. Demonstrates the "nearby courts without bookings" case.
+    name: "Game Changer Sports Facility",
+    slug: "game-changer-sports-facility",
+    description:
+      "Standard-sized pickleball courts in Banilad, Mandaue. Listed for discovery — reservations are handled directly via their Facebook page.",
+    address: "Banilad, Mandaue City",
+    city: "Mandaue City",
+    municipality: "Mandaue City",
+    coordinates: { lat: 10.3445, lng: 123.9168 },
+    pricePerHour: 400,
+    surfaceType: "hard" as const,
+    isIndoor: true,
+    numberOfCourts: 2,
+    operatingHours: { open: "08:00", close: "22:00", days: ALL_DAYS },
+    amenities: ["Parking", "Restrooms"],
+    rating: 4.3,
+    reviewCount: 12,
+    isBookable: false,
+  },
+  {
+    // Discovery-only.
     name: "Talisay Community Courts",
     slug: "talisay-community-courts",
     description:
@@ -92,7 +253,7 @@ const courts = [
     surfaceType: "concrete" as const,
     isIndoor: false,
     numberOfCourts: 2,
-    operatingHours: { open: "06:00", close: "20:00", days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
+    operatingHours: { open: "06:00", close: "20:00", days: ALL_DAYS },
     amenities: ["Parking"],
     rating: 4.2,
     reviewCount: 9,
@@ -139,25 +300,18 @@ async function main() {
   }
   console.log(`✔ seeded ${createdCourts.length} courts`);
 
-  // Owner + staff admin for the first bookable court (Smash Arena).
+  // Platform admin (no court) + one owner per bookable court.
   const passwordHash = await bcrypt.hash("password123", 10);
-  const owner = await Admin.create({
-    courtId: createdCourts[0]._id,
-    email: "owner@smasharena.ph",
-    passwordHash,
-    role: "OWNER",
-    name: "Alex Owner",
-  });
   await Admin.create({
-    courtId: createdCourts[0]._id,
-    email: "staff@smasharena.ph",
+    email: "admin@picklewhere.ph",
     passwordHash,
-    role: "STAFF",
-    name: "Sam Staff",
+    role: "ADMIN",
+    name: "Platform Admin",
   });
-  // Owners for the other two bookable courts.
-  for (const court of createdCourts.slice(1, 3)) {
-    await Admin.create({
+
+  const bookableCourts = createdCourts.filter((c) => c.isBookable);
+  for (const court of bookableCourts) {
+    const owner = await Admin.create({
       courtId: court._id,
       email: `owner@${court.slug}.ph`,
       passwordHash,
@@ -166,9 +320,11 @@ async function main() {
     });
     court.adminId = owner._id;
   }
-  createdCourts[0].adminId = owner._id;
-  await Promise.all(createdCourts.slice(0, 3).map((c) => c.save()));
-  console.log("✔ seeded admins (login: owner@smasharena.ph / password123)");
+  await Promise.all(bookableCourts.map((c) => c.save()));
+  const demoOwner = `owner@${bookableCourts[0].slug}.ph`;
+  console.log(
+    `✔ seeded admins (admin: admin@picklewhere.ph · owner: ${demoOwner} · password123)`
+  );
 
   // Slots: hourly, today → +13 days, for the 3 bookable courts.
   const slotsByCourt: Record<string, any[]> = {};

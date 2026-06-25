@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from "next/server";
+import bcrypt from "bcryptjs";
+import { z } from "zod";
+import { connectDB } from "@/lib/db";
+import Player from "@/models/Player";
+
+export const dynamic = "force-dynamic";
+
+const registerSchema = z.object({
+  name: z.string().min(2, "Enter your full name"),
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(6, "Use at least 6 characters"),
+  phone: z.string().optional(),
+});
+
+// POST /api/players — register an optional player account.
+export async function POST(req: NextRequest) {
+  await connectDB();
+  const parsed = registerSchema.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+  }
+  const { name, email, password, phone } = parsed.data;
+
+  const exists = await Player.findOne({ email: email.toLowerCase() });
+  if (exists) return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+
+  await Player.create({
+    name,
+    email: email.toLowerCase(),
+    passwordHash: await bcrypt.hash(password, 10),
+    phone,
+  });
+
+  return NextResponse.json({ ok: true }, { status: 201 });
+}

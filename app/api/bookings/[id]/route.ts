@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
 import Slot from "@/models/Slot";
 import { serialize } from "@/lib/serialize";
+import { requireAdmin, canAccessCourt } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,17 @@ export async function PATCH(
   const body = await req.json();
   const booking = await findBooking(params.id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+
+  // Operators may manage bookings for their own court (admins: any court).
+  // Guests (no operator session) may only self-cancel via their booking ref.
+  const admin = await requireAdmin();
+  if (admin) {
+    if (!canAccessCourt(admin, String(booking.courtId))) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+  } else if (body.status && body.status !== "CANCELLED") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   const prevStatus = booking.status;
   if (body.status) booking.status = body.status;

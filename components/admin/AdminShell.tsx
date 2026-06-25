@@ -8,14 +8,24 @@ import { AdminSidebar } from "./AdminSidebar";
 export async function AdminShell({ children }: { children: React.ReactNode }) {
   const session = await getAdminSession();
   if (!session?.user) redirect("/admin/login");
+  // Players have no operator portal.
+  if (session.user.userType !== "admin") redirect("/account");
 
   await connectDB();
-  const court = await Court.findById(session.user.courtId).select("name").lean<{ name: string }>();
+  // Court owners are tied to a court; platform admins are not.
+  const court = session.user.courtId
+    ? await Court.findById(session.user.courtId).select("name").lean<{ name: string }>()
+    : null;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-surface-off-white">
       <AdminSidebar
-        user={{ name: session.user.name, role: session.user.role, courtName: court?.name }}
+        user={{
+          name: session.user.name,
+          // AdminShell already redirects players away, so role is ADMIN | OWNER here.
+          role: session.user.role as "ADMIN" | "OWNER",
+          courtName: court?.name,
+        }}
       />
       <main className="flex-1 overflow-x-hidden">
         <div className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-8">

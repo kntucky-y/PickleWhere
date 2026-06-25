@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
-import { requireAdmin } from "@/lib/session";
+import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +31,13 @@ export async function PATCH(
 ) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (admin.courtId !== params.id) {
+  await connectDB();
+  const target = await Court.findById(params.id).select("_id").lean<{ _id: unknown }>();
+  if (!target) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+  // Platform admins may edit any court; owners only their own.
+  if (!canAccessCourt(admin, params.id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  await connectDB();
   const body = await req.json();
   const court = await Court.findByIdAndUpdate(params.id, body, {
     new: true,
@@ -44,11 +47,13 @@ export async function PATCH(
   return NextResponse.json({ court: serialize(court) });
 }
 
-// Soft delete — sets isActive: false.
+// Soft delete — sets isActive: false. Platform admins only.
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const admin = await requirePlatformAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
   const court = await Court.findByIdAndUpdate(
     params.id,

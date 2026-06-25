@@ -7,19 +7,23 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 
-const NAV = [
-  { href: "/admin", label: "Dashboard", icon: "dashboard" },
-  { href: "/admin/bookings", label: "Bookings", icon: "event_note" },
-  { href: "/admin/payments", label: "Payments", icon: "payments" },
-  { href: "/admin/slots", label: "Availability", icon: "calendar_today" },
-  { href: "/admin/courts", label: "Court Profile", icon: "stadium" },
-  { href: "/admin/staff", label: "Staff", icon: "group", ownerOnly: true },
+type Role = "ADMIN" | "OWNER";
+
+const NAV: { href: string; label: string; icon: string; roles: Role[] }[] = [
+  { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["ADMIN", "OWNER"] },
+  { href: "/admin/courts", label: "Courts", icon: "stadium", roles: ["ADMIN"] },
+  { href: "/admin/bookings", label: "Bookings", icon: "event_note", roles: ["ADMIN", "OWNER"] },
+  { href: "/admin/payments", label: "Payments", icon: "payments", roles: ["ADMIN", "OWNER"] },
+  { href: "/admin/slots", label: "Availability", icon: "calendar_today", roles: ["OWNER"] },
+  { href: "/admin/courts", label: "Court Profile", icon: "stadium", roles: ["OWNER"] },
+  { href: "/admin/owners", label: "Owners", icon: "group", roles: ["ADMIN"] },
+  { href: "/admin/analytics", label: "Analytics", icon: "analytics", roles: ["ADMIN"] },
 ];
 
 export function AdminSidebar({
   user,
 }: {
-  user: { name: string; role: "OWNER" | "STAFF"; courtName?: string };
+  user: { name: string; role: Role; courtName?: string };
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -27,7 +31,7 @@ export function AdminSidebar({
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
-  const links = NAV.filter((n) => !n.ownerOnly || user.role === "OWNER");
+  const links = NAV.filter((n) => n.roles.includes(user.role));
 
   const navContent = (
     <>
@@ -42,7 +46,7 @@ export function AdminSidebar({
           <div>
             <div className="font-headline-md text-[16px] leading-5 text-deep-ink uppercase">{user.name}</div>
             <div className="font-label-bold text-label-bold text-court-green uppercase">
-              {user.role === "OWNER" ? "Owner" : "Staff"}
+              {user.role === "ADMIN" ? "Platform Admin" : "Court Owner"}
             </div>
           </div>
         </div>

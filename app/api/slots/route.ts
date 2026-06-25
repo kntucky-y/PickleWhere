@@ -20,17 +20,23 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ slots: serialize(slots) });
 }
 
-// POST /api/slots — create one or many slots (operator, scoped to their court).
+// POST /api/slots — create one or many slots. Owners are forced to their own
+// court; platform admins must name a court in the payload.
 export async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();
   const body = await req.json();
-  const docs = (Array.isArray(body) ? body : [body]).map((d) => ({
-    ...d,
-    courtId: admin.courtId, // force ownership
-  }));
+  const items = Array.isArray(body) ? body : [body];
+  const docs = [];
+  for (const d of items) {
+    const courtId = admin.role === "OWNER" ? admin.courtId : d.courtId;
+    if (!courtId) {
+      return NextResponse.json({ error: "courtId is required" }, { status: 400 });
+    }
+    docs.push({ ...d, courtId });
+  }
   const created = await Slot.insertMany(docs);
   return NextResponse.json({ slots: serialize(created) }, { status: 201 });
 }

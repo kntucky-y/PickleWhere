@@ -16,7 +16,7 @@ export default function AdminLoginPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    const res = await signIn("credentials", { email, password, redirect: false });
+    const res = await signIn("admin", { email, password, redirect: false });
     setLoading(false);
     if (res?.error) {
       toast.error("Invalid email or password.");
@@ -74,7 +74,8 @@ export default function AdminLoginPage() {
           </form>
           <div className="border-t-2 border-deep-ink bg-surface-container px-6 py-3 text-center">
             <p className="font-body-md text-sm text-on-surface-variant">
-              Demo: <strong>owner@smasharena.ph</strong> / <strong>password123</strong>
+              Admin: <strong>admin@picklewhere.ph</strong> · Owner:{" "}
+              <strong>owner@the-courts-of-cebu.ph</strong> · <strong>password123</strong>
             </p>
           </div>
         </div>
