@@ -1,0 +1,113 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCourtBySlug } from "@/lib/data";
+import { Icon } from "@/components/shared/Icon";
+import { BookingBox } from "@/components/shared/BookingBox";
+import { BookmarkButton } from "@/components/shared/BookmarkButton";
+import { CourtMap } from "@/components/shared/CourtMap";
+import { amenityIcon } from "@/lib/amenities";
+
+export const dynamic = "force-dynamic";
+
+export default async function CourtDetailPage({ params }: { params: { slug: string } }) {
+  const court = await getCourtBySlug(params.slug);
+  if (!court) notFound();
+
+  const gallery = [court.photos[0], court.photos[1], court.photos[2], court.photos[3]].filter(Boolean);
+
+  return (
+    <main className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 w-full">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-outline font-label-bold text-label-bold uppercase mb-4 flex-wrap">
+        <Link className="hover:text-court-green" href="/">Home</Link>
+        <Icon name="chevron_right" className="text-[16px]" />
+        <Link className="hover:text-court-green" href={`/courts?city=${encodeURIComponent(court.city)}`}>{court.city}</Link>
+        <Icon name="chevron_right" className="text-[16px]" />
+        <span className="text-deep-ink">{court.name}</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
+        <div>
+          <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">{court.name}</h1>
+          <div className="flex items-center gap-4 flex-wrap">
+            <span className="flex items-center gap-1 text-court-green font-label-bold text-label-bold bg-pickle-volt px-2 py-1 uppercase">
+              <Icon name="star" className="text-[16px]" fill /> {court.rating.toFixed(1)} ({court.reviewCount} reviews)
+            </span>
+            <span className="flex items-center gap-1 text-on-surface-variant">
+              <Icon name="location_on" className="text-[18px]" /> {court.address}
+            </span>
+            <span className="font-label-bold text-label-bold uppercase border border-deep-ink px-2 py-1">
+              {court.isIndoor ? "Indoor" : "Outdoor"} · {court.surfaceType}
+            </span>
+          </div>
+        </div>
+        <BookmarkButton courtId={court._id} withLabel />
+      </div>
+
+      {/* Bento gallery */}
+      <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[400px] mb-12">
+        <div className="md:col-span-2 md:row-span-2 border border-deep-ink relative overflow-hidden group h-64 md:h-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={gallery[0]} alt={court.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <div className="absolute bottom-4 left-4 bg-deep-ink text-pickle-volt font-label-bold text-label-bold px-3 py-1 uppercase">Main Court</div>
+        </div>
+        {gallery.slice(1, 4).map((src, i) => (
+          <div key={i} className={`border border-deep-ink relative overflow-hidden group h-40 md:h-auto ${i === 2 ? "md:col-span-2" : "md:col-span-1"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={`${court.name} photo ${i + 2}`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          </div>
+        ))}
+      </div>
+
+      {/* Content + booking */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+        <div className="lg:col-span-8 space-y-12">
+          <section>
+            <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-deep-ink pb-2 mb-4">About the Court</h2>
+            <p className="font-body-lg text-body-lg text-on-surface-variant mb-4">{court.description}</p>
+            <div className="flex flex-wrap gap-2">
+              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.isIndoor ? "Indoor" : "Outdoor"}</span>
+              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.surfaceType} surface</span>
+              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.numberOfCourts} Courts Available</span>
+            </div>
+          </section>
+
+          <section>
+            <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-deep-ink pb-2 mb-4">Amenities</h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {court.amenities.map((a) => (
+                <div key={a} className="flex flex-col items-center justify-center p-4 border border-deep-ink bg-surface-container-low hover:bg-surface-container transition-colors">
+                  <Icon name={amenityIcon(a)} className="text-[32px] text-court-green mb-2" fill />
+                  <span className="font-label-bold text-label-bold uppercase text-center">{a}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-deep-ink pb-2 mb-4">Location</h2>
+            <p className="mb-4 flex items-center gap-2">
+              <Icon name="location_on" className="text-court-green" /> {court.address}
+            </p>
+            <div className="w-full h-64 border-2 border-deep-ink relative overflow-hidden">
+              <CourtMap courts={[court]} activeId={court._id} />
+            </div>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${court.coordinates.lat},${court.coordinates.lng}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 mt-4 font-button-text text-button-text uppercase text-court-green underline hover:text-pickle-volt"
+            >
+              <Icon name="directions" /> Get Directions
+            </a>
+          </section>
+        </div>
+
+        <div className="lg:col-span-4">
+          <BookingBox court={court} />
+        </div>
+      </div>
+    </main>
+  );
+}

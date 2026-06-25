@@ -1,0 +1,79 @@
+import mongoose, { Schema, Document } from "mongoose";
+
+export interface ICourt extends Document {
+  name: string;
+  slug: string;
+  description: string;
+  address: string;
+  city: string;
+  municipality: string;
+  coordinates: { lat: number; lng: number };
+  pricePerHour: number;
+  surfaceType: "hard" | "wood" | "synthetic" | "concrete" | "acrylic";
+  isIndoor: boolean;
+  numberOfCourts: number;
+  operatingHours: { open: string; close: string; days: string[] };
+  amenities: string[];
+  photos: string[];
+  rating: number;
+  reviewCount: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  /** GCash details shown to players at checkout. */
+  gcashNumber?: string;
+  gcashName?: string;
+  /** Whether the operator has joined PickleWhere (bookable) or is discovery-only. */
+  isBookable: boolean;
+  adminId?: mongoose.Types.ObjectId;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const CourtSchema = new Schema<ICourt>(
+  {
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true },
+    description: { type: String, default: "" },
+    address: { type: String, required: true },
+    city: { type: String, required: true },
+    municipality: { type: String, required: true },
+    coordinates: {
+      lat: { type: Number, required: true },
+      lng: { type: Number, required: true },
+    },
+    pricePerHour: { type: Number, required: true },
+    surfaceType: {
+      type: String,
+      enum: ["hard", "wood", "synthetic", "concrete", "acrylic"],
+      default: "hard",
+    },
+    isIndoor: { type: Boolean, default: false },
+    numberOfCourts: { type: Number, default: 1 },
+    operatingHours: {
+      open: { type: String, default: "07:00" },
+      close: { type: String, default: "21:00" },
+      days: [{ type: String }],
+    },
+    amenities: [{ type: String }],
+    photos: [{ type: String }],
+    rating: { type: Number, default: 0 },
+    reviewCount: { type: Number, default: 0 },
+    contactName: { type: String, default: "" },
+    contactPhone: { type: String, default: "" },
+    contactEmail: { type: String, default: "" },
+    gcashNumber: { type: String },
+    gcashName: { type: String },
+    isBookable: { type: Boolean, default: true },
+    adminId: { type: Schema.Types.ObjectId, ref: "Admin" },
+    isActive: { type: Boolean, default: true },
+  },
+  { timestamps: true }
+);
+
+CourtSchema.index({ city: 1, municipality: 1 });
+CourtSchema.index({ pricePerHour: 1 });
+
+export default mongoose.models.Court ||
+  mongoose.model<ICourt>("Court", CourtSchema);

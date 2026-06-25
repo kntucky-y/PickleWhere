@@ -1,0 +1,78 @@
+/** Plain (serialised) shapes returned by the API to client components. */
+
+export type SurfaceType = "hard" | "wood" | "synthetic" | "concrete" | "acrylic";
+
+export interface CourtDTO {
+  _id: string;
+  name: string;
+  slug: string;
+  description: string;
+  address: string;
+  city: string;
+  municipality: string;
+  coordinates: { lat: number; lng: number };
+  pricePerHour: number;
+  surfaceType: SurfaceType;
+  isIndoor: boolean;
+  numberOfCourts: number;
+  operatingHours: { open: string; close: string; days: string[] };
+  amenities: string[];
+  photos: string[];
+  rating: number;
+  reviewCount: number;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  gcashNumber?: string;
+  gcashName?: string;
+  isBookable: boolean;
+  isActive: boolean;
+}
+
+export interface SlotDTO {
+  _id: string;
+  courtId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  durationHours: number;
+  maxBookings: number;
+  currentBookings: number;
+  isAvailable: boolean;
+  price: number;
+}
+
+export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+
+export interface BookingDTO {
+  _id: string;
+  courtId: string | CourtDTO;
+  slotId: string;
+  bookingRef: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  durationHours: number;
+  amount: number;
+  playerName: string;
+  playerEmail: string;
+  playerPhone: string;
+  status: BookingStatus;
+  paymentId?: string | PaymentDTO;
+  notes?: string;
+  createdAt: string;
+}
+
+export type PaymentStatus = "PENDING" | "VERIFIED" | "REJECTED";
+
+export interface PaymentDTO {
+  _id: string;
+  bookingId: string;
+  courtId: string;
+  amount: number;
+  gcashRef: string;
+  screenshotUrl: string;
+  status: PaymentStatus;
+  rejectionReason?: string;
+  createdAt: string;
+}

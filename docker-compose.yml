@@ -1,0 +1,19 @@
+# Optional: run MongoDB locally instead of Atlas.
+#   docker compose up -d   → Mongo 7 on localhost:27017
+#   then set MONGODB_URI=mongodb://localhost:27017/picklewhere
+version: "3.9"
+
+services:
+  mongo:
+    image: mongo:7
+    container_name: picklewhere-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: picklewhere
+
+volumes:
+  mongo_data:

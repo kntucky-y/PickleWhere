@@ -1,0 +1,191 @@
+"use client";
+
+import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
+import { toast } from "sonner";
+import { BookingDTO, CourtDTO } from "@/types";
+import { peso, formatDate, formatTime } from "@/lib/utils";
+import { Icon } from "@/components/shared/Icon";
+
+function CheckoutInner() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const bookingId = sp.get("bookingId");
+  const [booking, setBooking] = useState<(BookingDTO & { courtId: CourtDTO }) | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [gcashRef, setGcashRef] = useState("");
+  const [screenshot, setScreenshot] = useState<string | null>(null);
+  const [fileName, setFileName] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!bookingId) {
+      setLoading(false);
+      return;
+    }
+    axios
+      .get(`/api/bookings/${bookingId}`)
+      .then(({ data }) => setBooking(data.booking))
+      .catch(() => toast.error("Booking not found."))
+      .finally(() => setLoading(false));
+  }, [bookingId]);
+
+  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large (max 5MB).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setScreenshot(reader.result as string);
+      setFileName(file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function submit() {
+    if (!gcashRef.trim()) return toast.error("Enter your GCash reference number.");
+    if (!screenshot) return toast.error("Upload your payment screenshot.");
+    setSubmitting(true);
+    try {
+      await axios.post("/api/payments", { bookingId, gcashRef, screenshot });
+      router.push(`/booking/${booking!.bookingRef}`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Could not submit payment.");
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) return <div className="p-12 text-center font-body-md">Loading…</div>;
+  if (!booking)
+    return (
+      <div className="p-12 text-center">
+        <p className="font-headline-md text-headline-md uppercase mb-4">Booking not found</p>
+        <Link href="/courts" className="text-court-green underline font-button-text uppercase">
+          Find a court
+        </Link>
+      </div>
+    );
+
+  const court = booking.courtId;
+  const qr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+    `GCash ${court.gcashNumber ?? ""} ${peso(booking.amount)} ${booking.bookingRef}`
+  )}`;
+
+  return (
+    <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex items-center justify-center">
+      <div className="w-full max-w-2xl bg-surface border-2 border-deep-ink overflow-hidden flex flex-col shadow-hard-lg">
+        <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 md:p-8 flex items-center gap-4">
+          <Icon name="qr_code_scanner" className="text-4xl text-deep-ink" fill />
+          <div>
+            <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase leading-none">Manual Payment</h1>
+            <p className="font-body-md text-body-md text-deep-ink mt-2 font-bold">GCash Verification</p>
+          </div>
+        </div>
+
+        <div className="p-6 md:p-8 flex flex-col md:flex-row gap-8">
+          {/* Instructions + summary */}
+          <div className="flex-1 flex flex-col gap-6">
+            <div className="bg-surface-container-low p-4 border border-deep-ink">
+              <h2 className="font-headline-md text-headline-md text-court-green uppercase mb-4">Instructions</h2>
+              <ol className="list-decimal list-inside font-body-md text-body-md text-on-surface-variant space-y-2">
+                <li>Open GCash → <strong>Send Money</strong> or <strong>Scan QR</strong>.</li>
+                <li>Send exactly <strong className="text-deep-ink">{peso(booking.amount)}</strong> to the number below.</li>
+                <li>Save the screenshot of the successful transaction.</li>
+                <li>Enter the <strong>Reference No.</strong> and upload the screenshot.</li>
+              </ol>
+            </div>
+            <div className="border-t border-b border-deep-ink py-4">
+              <h3 className="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-widest mb-3">Booking Summary</h3>
+              <p className="font-body-md text-body-md font-bold text-deep-ink mb-1">{court.name}</p>
+              <p className="text-on-surface-variant font-body-md text-sm mb-4">
+                {formatDate(booking.date)} • {formatTime(booking.startTime)} – {formatTime(booking.endTime)}
+              </p>
+              <div className="flex justify-between items-center pt-2 border-t border-surface-variant">
+                <span className="font-headline-md text-headline-md text-deep-ink uppercase">Total Due</span>
+                <span className="font-headline-md text-headline-md text-court-green">{peso(booking.amount)}</span>
+              </div>
+              <p className="font-label-bold text-label-bold uppercase text-on-surface-variant mt-2">Ref: {booking.bookingRef}</p>
+            </div>
+          </div>
+
+          {/* QR + form */}
+          <div className="flex-1 flex flex-col gap-6">
+            <div className="flex flex-col items-center justify-center p-6 border-2 border-deep-ink bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="GCash QR" className="w-48 h-48 object-contain mb-4" />
+              <p className="font-label-bold text-label-bold text-deep-ink uppercase tracking-widest">Scan to Pay</p>
+              <p className="font-body-md text-body-md text-on-surface-variant mt-1">Account: {court.gcashName ?? court.name}</p>
+              <p className="font-body-md text-body-md text-on-surface-variant font-bold">{court.gcashNumber ?? "—"}</p>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <label className="font-label-bold text-label-bold text-deep-ink uppercase" htmlFor="reference">
+                  GCash Reference Number
+                </label>
+                <input
+                  id="reference"
+                  value={gcashRef}
+                  onChange={(e) => setGcashRef(e.target.value)}
+                  placeholder="e.g. 100029384756"
+                  className="bg-transparent border-0 border-b-2 border-deep-ink focus:border-pickle-volt focus:ring-0 px-0 py-2 font-button-text text-button-text text-deep-ink placeholder-on-tertiary-container rounded-none"
+                />
+              </div>
+              <div className="flex flex-col gap-1 mt-2">
+                <label className="font-label-bold text-label-bold text-deep-ink uppercase">Upload Screenshot</label>
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="border-2 border-dashed border-deep-ink bg-surface-container-lowest p-6 flex flex-col items-center justify-center hover:bg-surface-container-low transition-colors group"
+                >
+                  {screenshot ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={screenshot} alt="preview" className="h-24 object-contain mb-2 border border-deep-ink" />
+                      <span className="font-button-text text-button-text text-court-green">{fileName} · change</span>
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="cloud_upload" className="text-3xl text-on-surface-variant mb-2 group-hover:text-court-green transition-colors" />
+                      <span className="font-button-text text-button-text text-deep-ink">Click to browse</span>
+                      <span className="font-body-md text-sm text-on-surface-variant mt-1">JPG, PNG (Max 5MB)</span>
+                    </>
+                  )}
+                </button>
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 md:p-8 bg-surface-container border-t-2 border-deep-ink flex justify-between items-center gap-4">
+          <Link href={`/courts/${court.slug}`} className="font-label-bold text-label-bold uppercase text-on-surface-variant hover:text-court-green flex items-center gap-1">
+            <Icon name="close" className="text-lg" /> Cancel
+          </Link>
+          <button
+            onClick={submit}
+            disabled={submitting}
+            className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-8 py-4 border-2 border-deep-ink hover:bg-deep-ink hover:text-pickle-volt transition-colors flex items-center gap-2 disabled:opacity-40"
+          >
+            {submitting ? "Submitting…" : "Submit Verification"}
+            <Icon name="arrow_forward" className="text-xl" />
+          </button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<div className="p-12 text-center font-body-md">Loading…</div>}>
+      <CheckoutInner />
+    </Suspense>
+  );
+}

@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-background text-on-background;
+  }
+}
+
+/* Material Symbols (loaded via <link> in layout.tsx) */
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.fill-icon {
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+/* Neo-brutalist hard offset shadow helpers */
+.shadow-hard {
+  box-shadow: 4px 4px 0px 0px rgba(18, 18, 18, 1);
+}
+.shadow-hard-lg {
+  box-shadow: 8px 8px 0px 0px rgba(18, 18, 18, 1);
+}
+.shadow-hard-sm {
+  box-shadow: 2px 2px 0px 0px rgba(18, 18, 18, 1);
+}
+
+/* Hide scrollbar (date strip) */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Hide number input spinners */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}

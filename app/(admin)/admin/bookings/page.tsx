@@ -1,0 +1,23 @@
+import { getAdminSession } from "@/lib/session";
+import { getCourtBookings } from "@/lib/data";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { BookingsTable } from "@/components/admin/BookingsTable";
+
+export const dynamic = "force-dynamic";
+
+export default async function AdminBookingsPage() {
+  const session = await getAdminSession();
+  const bookings = await getCourtBookings(session!.user.courtId);
+
+  return (
+    <AdminShell>
+      <header>
+        <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
+          System Management
+        </span>
+        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Bookings</h1>
+      </header>
+      <BookingsTable initial={bookings} />
+    </AdminShell>
+  );
+}
