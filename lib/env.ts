@@ -15,7 +15,7 @@ export const env = {
   MAILGUN_API_KEY: process.env.MAILGUN_API_KEY || "",
   MAILGUN_DOMAIN: process.env.MAILGUN_DOMAIN || "",
   // Inbox that receives "list your court" partner applications.
-  ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL || "admin@picklewhere.ph",
+  ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL || "adminpicklewhere@gmail.com",
 
   GCASH_NUMBER: process.env.GCASH_NUMBER || "0917 000 0000",
   GCASH_NAME: process.env.GCASH_NAME || "PickleWhere Demo",
