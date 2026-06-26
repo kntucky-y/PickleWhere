@@ -19,8 +19,15 @@ export default function ComparePage() {
     if (!mounted) return;
     Promise.all(
       compared.map((id) => axios.get(`/api/courts/${id}`).then((r) => r.data.court).catch(() => null))
-    ).then((list) => setCourts(list.filter(Boolean)));
-  }, [compared, mounted]);
+    ).then((list) => {
+      setCourts(list.filter(Boolean));
+      // Self-heal: drop selected ids that no longer resolve (court removed, or the
+      // database was reseeded with new ids) so the compare count stays accurate.
+      compared.forEach((id, i) => {
+        if (!list[i]) remove(id);
+      });
+    });
+  }, [compared, mounted, remove]);
 
   if (!mounted) return <div className="p-12 text-center font-body-md">Loading…</div>;
 
@@ -34,7 +41,7 @@ export default function ComparePage() {
     { label: "Type", render: (c) => `${c.isIndoor ? "Indoor" : "Outdoor"} · ${c.surfaceType}` },
     { label: "Amenities", render: (c) => c.amenities.slice(0, 4).join(", ") },
     { label: "Rating", render: (c) => `★ ${c.rating.toFixed(1)} (${c.reviewCount})` },
-    { label: "Courts", render: (c) => `${c.numberOfCourts}` },
+    { label: "No. of Courts", render: (c) => `${c.numberOfCourts} court${c.numberOfCourts === 1 ? "" : "s"}` },
     {
       label: "",
       render: (c) =>

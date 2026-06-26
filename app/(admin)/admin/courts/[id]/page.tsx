@@ -38,7 +38,11 @@ export default async function AdminEditCourtPage({ params }: { params: { id: str
         </p>
       </header>
       <CourtProfileEditor court={court} />
-      <UnitsManager courtId={court._id} initial={units} />
+      <UnitsManager
+        courtId={court._id}
+        initial={units}
+        defaults={{ surfaceType: court.surfaceType, isIndoor: court.isIndoor, pricePerHour: court.pricePerHour }}
+      />
     </AdminShell>
   );
 }

@@ -43,7 +43,11 @@ export default async function AdminCourtPage() {
         <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Court Profile Editor</h1>
       </header>
       <CourtProfileEditor court={court} />
-      <UnitsManager courtId={court._id} initial={units} />
+      <UnitsManager
+        courtId={court._id}
+        initial={units}
+        defaults={{ surfaceType: court.surfaceType, isIndoor: court.isIndoor, pricePerHour: court.pricePerHour }}
+      />
     </AdminShell>
   );
 }

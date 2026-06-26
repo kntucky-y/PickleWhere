@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
-import { CourtUnitDTO } from "@/types";
+import { CourtUnitDTO, SurfaceType } from "@/types";
 import { Icon } from "@/components/shared/Icon";
+
+type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: number };
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"] as const;
 const input =
@@ -40,24 +42,47 @@ function payload(d: Draft) {
   };
 }
 
-export function UnitsManager({ courtId, initial }: { courtId: string; initial: CourtUnitDTO[] }) {
+export function UnitsManager({
+  courtId,
+  initial,
+  defaults,
+}: {
+  courtId: string;
+  initial: CourtUnitDTO[];
+  defaults: Defaults;
+}) {
   const router = useRouter();
   const [units, setUnits] = useState(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(
     Object.fromEntries(initial.map((u) => [u._id, toDraft(u)]))
   );
   const [adding, setAdding] = useState(false);
+  const [count, setCount] = useState(initial.length || 1);
+  const [generating, setGenerating] = useState(false);
   const [newUnit, setNewUnit] = useState<Draft>({
     label: `Court ${initial.length + 1}`,
-    surfaceType: "hard",
-    isIndoor: true,
-    day: 400,
-    night: 400,
+    surfaceType: defaults.surfaceType,
+    isIndoor: defaults.isIndoor,
+    day: defaults.pricePerHour,
+    night: defaults.pricePerHour,
     nightStart: 18,
   });
 
+  // Reflect server-side changes (e.g. after navigation / refresh) in the list.
+  useEffect(() => {
+    setUnits(initial);
+    setDrafts(Object.fromEntries(initial.map((u) => [u._id, toDraft(u)])));
+    setCount(initial.length || 1);
+  }, [initial]);
+
   const setField = (id: string, k: keyof Draft, v: any) =>
     setDrafts((d) => ({ ...d, [id]: { ...d[id], [k]: v } }));
+
+  /** Add the created unit to the visible list + its editable draft. */
+  function appendUnit(unit: CourtUnitDTO) {
+    setUnits((u) => [...u, unit]);
+    setDrafts((d) => ({ ...d, [unit._id]: toDraft(unit) }));
+  }
 
   async function save(id: string) {
     try {
@@ -74,7 +99,9 @@ export function UnitsManager({ courtId, initial }: { courtId: string; initial: C
     try {
       await axios.delete(`/api/units/${id}`);
       setUnits((u) => u.filter((x) => x._id !== id));
+      setCount((c) => Math.max(1, c - 1));
       toast.success("Court removed.");
+      router.refresh();
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Delete failed.");
     }
@@ -83,12 +110,42 @@ export function UnitsManager({ courtId, initial }: { courtId: string; initial: C
   async function create(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await axios.post("/api/units", { courtId, ...payload(newUnit) });
+      const { data } = await axios.post("/api/units", { courtId, ...payload(newUnit) });
+      appendUnit(data.unit);
       toast.success("Court added.");
       setAdding(false);
+      setNewUnit({ ...newUnit, label: `Court ${units.length + 2}` });
       router.refresh();
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Could not add court.");
+    }
+  }
+
+  /** Create empty courts until the venue has `target` of them. */
+  async function generate() {
+    const target = Math.max(1, Math.min(Number(count) || 1, 30));
+    if (target <= units.length) {
+      toast.error(`Already ${units.length} court${units.length > 1 ? "s" : ""}. Remove some below to reduce.`);
+      return;
+    }
+    setGenerating(true);
+    try {
+      for (let i = units.length; i < target; i++) {
+        const { data } = await axios.post("/api/units", {
+          courtId,
+          label: `Court ${i + 1}`,
+          surfaceType: defaults.surfaceType,
+          isIndoor: defaults.isIndoor,
+          pricing: { day: defaults.pricePerHour, night: defaults.pricePerHour, nightStart: 18 },
+        });
+        appendUnit(data.unit);
+      }
+      toast.success(`Now ${target} courts.`);
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Could not generate courts.");
+    } finally {
+      setGenerating(false);
     }
   }
 
@@ -106,6 +163,31 @@ export function UnitsManager({ courtId, initial }: { courtId: string; initial: C
       <p className="font-body-md text-sm text-on-surface-variant">
         Each court can have its own type and day/night pricing. Set night rate equal to day rate for flat pricing.
       </p>
+
+      {/* Quick generate: type a number to auto-create that many empty courts. */}
+      <div className="flex flex-wrap items-end gap-3 border-2 border-deep-ink bg-surface-container-low p-4">
+        <Labeled label="Number of courts">
+          <input
+            type="number"
+            min={1}
+            max={30}
+            className={`${input} w-28`}
+            value={count}
+            onChange={(e) => setCount(Number(e.target.value))}
+          />
+        </Labeled>
+        <button
+          onClick={generate}
+          disabled={generating}
+          className="bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-2 px-5 hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
+        >
+          <Icon name="auto_awesome" className="text-sm" /> {generating ? "Creating…" : "Generate courts"}
+        </button>
+        <p className="font-body-md text-xs text-on-surface-variant flex-1 min-w-[180px]">
+          Creates empty courts (using this venue&apos;s default type/price) until you have this many.
+          Currently {units.length}. Edit each below.
+        </p>
+      </div>
 
       {adding && (
         <form onSubmit={create} className="border-2 border-court-green p-4 grid grid-cols-2 md:grid-cols-3 gap-3">

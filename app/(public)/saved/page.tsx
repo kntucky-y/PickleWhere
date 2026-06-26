@@ -10,6 +10,7 @@ import { useBookmarkStore } from "@/store/bookmarks";
 
 export default function SavedPage() {
   const bookmarked = useBookmarkStore((s) => s.bookmarked);
+  const toggleBookmark = useBookmarkStore((s) => s.toggle);
   const [courts, setCourts] = useState<CourtDTO[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -19,8 +20,14 @@ export default function SavedPage() {
     if (!mounted) return;
     Promise.all(
       bookmarked.map((id) => axios.get(`/api/courts/${id}`).then((r) => r.data.court).catch(() => null))
-    ).then((list) => setCourts(list.filter(Boolean)));
-  }, [bookmarked, mounted]);
+    ).then((list) => {
+      setCourts(list.filter(Boolean));
+      // Self-heal: drop saved ids that no longer resolve (removed/reseeded).
+      bookmarked.forEach((id, i) => {
+        if (!list[i]) toggleBookmark(id);
+      });
+    });
+  }, [bookmarked, mounted, toggleBookmark]);
 
   if (!mounted) return <div className="p-12 text-center font-body-md">Loading…</div>;
 

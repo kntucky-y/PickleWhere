@@ -63,7 +63,6 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         pricePerHour: Number(form.pricePerHour),
         surfaceType: form.surfaceType,
         isIndoor: form.isIndoor,
-        numberOfCourts: Number(form.numberOfCourts),
         amenities: form.amenities.split(",").map((a) => a.trim()).filter(Boolean),
         photos,
         gcashNumber: form.gcashNumber,
@@ -143,7 +142,10 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
               </select>
             </Field>
             <Field label="Number of Courts">
-              <input type="number" className={input} value={form.numberOfCourts} onChange={(e) => set("numberOfCourts", e.target.value)} />
+              <div className={`${input} bg-surface-container-low flex items-center justify-between`}>
+                <span className="font-bold">{court.numberOfCourts}</span>
+                <span className="text-xs text-on-surface-variant uppercase">Manage below ↓</span>
+              </div>
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Opens">

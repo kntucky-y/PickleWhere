@@ -5,6 +5,7 @@ import CourtUnit from "@/models/CourtUnit";
 import Slot from "@/models/Slot";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
+import { syncCourtCount } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -61,5 +62,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   await unit!.save();
   // Remove un-booked slots so the court stops appearing in availability.
   await Slot.deleteMany({ unitId: unit!._id, currentBookings: 0 });
+  await syncCourtCount(String(unit!.courtId));
   return NextResponse.json({ ok: true });
 }

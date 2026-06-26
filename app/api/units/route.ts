@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
+import { syncCourtCount } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -42,5 +43,6 @@ export async function POST(req: NextRequest) {
   }
   await connectDB();
   const unit = await CourtUnit.create({ ...parsed.data, isActive: true });
+  await syncCourtCount(parsed.data.courtId);
   return NextResponse.json({ unit: serialize(unit) }, { status: 201 });
 }
