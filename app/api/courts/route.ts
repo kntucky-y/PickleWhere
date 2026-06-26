@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
+import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 
@@ -89,6 +90,18 @@ export async function POST(req: NextRequest) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
   }
+  // A venue needs at least one playing court, so create a default "Court 1"
+  // from the chosen type/price (otherwise type would be stuck at the schema
+  // default and the court couldn't take bookings).
+  body.numberOfCourts = 1;
   const court = await Court.create(body);
+  await CourtUnit.create({
+    courtId: court._id,
+    label: "Court 1",
+    surfaceType: court.surfaceType,
+    isIndoor: court.isIndoor,
+    pricing: { day: court.pricePerHour, night: court.pricePerHour, nightStart: 18 },
+    isActive: true,
+  });
   return NextResponse.json({ court: serialize(court) }, { status: 201 });
 }

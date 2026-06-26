@@ -9,6 +9,13 @@ import { BookingDTO, CourtDTO } from "@/types";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 
+const METHOD_LABEL: Record<string, string> = {
+  GCASH: "GCash",
+  QRPH: "QRPH",
+  INSTAPAY: "InstaPay",
+  MAYA: "Maya",
+};
+
 function CheckoutInner() {
   const router = useRouter();
   const sp = useSearchParams();
@@ -19,6 +26,7 @@ function CheckoutInner() {
   const [screenshot, setScreenshot] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [methodIdx, setMethodIdx] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -73,9 +81,20 @@ function CheckoutInner() {
     );
 
   const court = booking.courtId;
-  const qr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-    `GCash ${court.gcashNumber ?? ""} ${peso(booking.amount)} ${booking.bookingRef}`
+  // Prefer the court's configured payment methods; fall back to legacy GCash.
+  const methods = court.paymentMethods && court.paymentMethods.length > 0 ? court.paymentMethods : null;
+  const method = methods ? methods[Math.min(methodIdx, methods.length - 1)] : null;
+  const fallbackQr = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+    `${court.gcashNumber ?? ""} ${peso(booking.amount)} ${booking.bookingRef}`
   )}`;
+  const activeQr = method
+    ? method.qrUrl ||
+      `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+        `${METHOD_LABEL[method.type]} ${method.accountNumber ?? ""} ${peso(booking.amount)} ${booking.bookingRef}`
+      )}`
+    : fallbackQr;
+  const accountName = method?.accountName ?? court.gcashName ?? court.name;
+  const accountNumber = method?.accountNumber ?? court.gcashNumber ?? "—";
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex items-center justify-center">
@@ -84,7 +103,7 @@ function CheckoutInner() {
           <Icon name="qr_code_scanner" className="text-4xl text-deep-ink" fill />
           <div>
             <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase leading-none">Manual Payment</h1>
-            <p className="font-body-md text-body-md text-deep-ink mt-2 font-bold">GCash Verification</p>
+            <p className="font-body-md text-body-md text-deep-ink mt-2 font-bold">Scan QR &amp; verify</p>
           </div>
         </div>
 
@@ -94,8 +113,8 @@ function CheckoutInner() {
             <div className="bg-surface-container-low p-4 border border-deep-ink">
               <h2 className="font-headline-md text-headline-md text-court-green uppercase mb-4">Instructions</h2>
               <ol className="list-decimal list-inside font-body-md text-body-md text-on-surface-variant space-y-2">
-                <li>Open GCash → <strong>Send Money</strong> or <strong>Scan QR</strong>.</li>
-                <li>Send exactly <strong className="text-deep-ink">{peso(booking.amount)}</strong> to the number below.</li>
+                <li>Pick a payment option and <strong>scan its QR</strong> (or send to the account shown).</li>
+                <li>Send exactly <strong className="text-deep-ink">{peso(booking.amount)}</strong>.</li>
                 <li>Save the screenshot of the successful transaction.</li>
                 <li>Enter the <strong>Reference No.</strong> and upload the screenshot.</li>
               </ol>
@@ -119,18 +138,37 @@ function CheckoutInner() {
 
           {/* QR + form */}
           <div className="flex-1 flex flex-col gap-6">
-            <div className="flex flex-col items-center justify-center p-6 border-2 border-deep-ink bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr} alt="GCash QR" className="w-48 h-48 object-contain mb-4" />
-              <p className="font-label-bold text-label-bold text-deep-ink uppercase tracking-widest">Scan to Pay</p>
-              <p className="font-body-md text-body-md text-on-surface-variant mt-1">Account: {court.gcashName ?? court.name}</p>
-              <p className="font-body-md text-body-md text-on-surface-variant font-bold">{court.gcashNumber ?? "—"}</p>
+            <div className="border-2 border-deep-ink bg-white">
+              {methods && methods.length > 1 && (
+                <div className="flex flex-wrap gap-1 p-2 border-b-2 border-deep-ink">
+                  {methods.map((m, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setMethodIdx(i)}
+                      className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink transition-colors ${
+                        i === methodIdx ? "bg-pickle-volt text-deep-ink" : "bg-white text-on-surface-variant hover:bg-surface-container"
+                      }`}
+                    >
+                      {METHOD_LABEL[m.type]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-col items-center justify-center p-6">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={activeQr} alt="Payment QR" className="w-48 h-48 object-contain mb-4" />
+                <p className="font-label-bold text-label-bold text-deep-ink uppercase tracking-widest">
+                  {method ? `Pay via ${METHOD_LABEL[method.type]}` : "Scan to Pay"}
+                </p>
+                <p className="font-body-md text-body-md text-on-surface-variant mt-1">Account: {accountName}</p>
+                <p className="font-body-md text-body-md text-on-surface-variant font-bold">{accountNumber}</p>
+              </div>
             </div>
 
             <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-1">
                 <label className="font-label-bold text-label-bold text-deep-ink uppercase" htmlFor="reference">
-                  GCash Reference Number
+                  Payment Reference Number
                 </label>
                 <input
                   id="reference"

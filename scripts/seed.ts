@@ -348,6 +348,15 @@ async function main() {
       contactEmail: `hello@${c.slug}.ph`,
       gcashNumber: "0917 555 0123",
       gcashName: c.name,
+      paymentMethods: [
+        { type: "GCASH", accountName: c.name, accountNumber: "0917 555 0123" },
+        {
+          type: "QRPH",
+          accountName: c.name,
+          accountNumber: "0917 555 0123",
+          qrUrl: "https://placehold.co/300x300/004B23/CCFF00/png?text=QRPH",
+        },
+      ],
       isActive: true,
     });
     createdCourts.push(court);

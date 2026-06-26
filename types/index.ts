@@ -2,6 +2,15 @@
 
 export type SurfaceType = "hard" | "wood" | "synthetic" | "concrete" | "acrylic";
 
+export type PaymentMethodType = "GCASH" | "QRPH" | "INSTAPAY" | "MAYA";
+
+export interface PaymentMethod {
+  type: PaymentMethodType;
+  accountName?: string;
+  accountNumber?: string;
+  qrUrl?: string;
+}
+
 export interface CourtDTO {
   _id: string;
   name: string;
@@ -25,6 +34,7 @@ export interface CourtDTO {
   contactEmail: string;
   gcashNumber?: string;
   gcashName?: string;
+  paymentMethods?: PaymentMethod[];
   isBookable: boolean;
   isActive: boolean;
 }

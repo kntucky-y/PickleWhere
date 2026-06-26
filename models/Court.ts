@@ -20,9 +20,16 @@ export interface ICourt extends Document {
   contactName: string;
   contactPhone: string;
   contactEmail: string;
-  /** GCash details shown to players at checkout. */
+  /** Legacy GCash details (kept for back-compat; superseded by paymentMethods). */
   gcashNumber?: string;
   gcashName?: string;
+  /** Accepted payment options shown to players at checkout (each can carry a QR image). */
+  paymentMethods: {
+    type: "GCASH" | "QRPH" | "INSTAPAY" | "MAYA";
+    accountName?: string;
+    accountNumber?: string;
+    qrUrl?: string;
+  }[];
   /** Whether the operator has joined PickleWhere (bookable) or is discovery-only. */
   isBookable: boolean;
   adminId?: mongoose.Types.ObjectId;
@@ -30,6 +37,16 @@ export interface ICourt extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const PaymentMethodSchema = new Schema(
+  {
+    type: { type: String, enum: ["GCASH", "QRPH", "INSTAPAY", "MAYA"], required: true },
+    accountName: { type: String },
+    accountNumber: { type: String },
+    qrUrl: { type: String },
+  },
+  { _id: false }
+);
 
 const CourtSchema = new Schema<ICourt>(
   {
@@ -65,6 +82,7 @@ const CourtSchema = new Schema<ICourt>(
     contactEmail: { type: String, default: "" },
     gcashNumber: { type: String },
     gcashName: { type: String },
+    paymentMethods: { type: [PaymentMethodSchema], default: [] },
     isBookable: { type: Boolean, default: true },
     adminId: { type: Schema.Types.ObjectId, ref: "Admin" },
     isActive: { type: Boolean, default: true },

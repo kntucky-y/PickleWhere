@@ -6,6 +6,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
+import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
 
@@ -81,7 +82,8 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-8 space-y-6">
         {/* Photos */}
         <section className="bg-surface border-2 border-deep-ink p-6">
@@ -166,16 +168,6 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
         </section>
 
-        <section className="bg-surface border-2 border-deep-ink p-6 space-y-4">
-          <h2 className="font-headline-md text-headline-md uppercase">GCash Details</h2>
-          <Field label="GCash Number">
-            <input className={input} value={form.gcashNumber} onChange={(e) => set("gcashNumber", e.target.value)} />
-          </Field>
-          <Field label="GCash Account Name">
-            <input className={input} value={form.gcashName} onChange={(e) => set("gcashName", e.target.value)} />
-          </Field>
-        </section>
-
         <button
           onClick={save}
           disabled={saving}
@@ -184,6 +176,8 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           {saving ? "Saving…" : "Save Changes"} <Icon name="save" />
         </button>
       </div>
+      </div>
+      <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
     </div>
   );
 }

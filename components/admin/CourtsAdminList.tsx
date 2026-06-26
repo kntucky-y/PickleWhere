@@ -12,6 +12,8 @@ import { Icon } from "@/components/shared/Icon";
 const input =
   "w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
 
+const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
+
 const EMPTY = {
   name: "",
   city: "Cebu City",
@@ -20,6 +22,8 @@ const EMPTY = {
   lat: 10.3157,
   lng: 123.8854,
   isIndoor: true,
+  surfaceType: "hard",
+  amenities: "",
   isBookable: true,
 };
 
@@ -54,6 +58,8 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         pricePerHour: Number(form.pricePerHour),
         coordinates: { lat: Number(form.lat), lng: Number(form.lng) },
         isIndoor: form.isIndoor,
+        surfaceType: form.surfaceType,
+        amenities: form.amenities.split(",").map((a) => a.trim()).filter(Boolean),
         isBookable: form.isBookable,
       });
       toast.success("Court created.");
@@ -98,10 +104,17 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
           <Labeled label="Longitude">
             <input type="number" step="any" className={input} value={form.lng} onChange={(e) => set("lng", e.target.value)} />
           </Labeled>
-          <Labeled label="Court Type">
+          <Labeled label="Indoor / Outdoor">
             <select className={input} value={form.isIndoor ? "indoor" : "outdoor"} onChange={(e) => set("isIndoor", e.target.value === "indoor")}>
               <option value="indoor">Indoor</option>
               <option value="outdoor">Outdoor</option>
+            </select>
+          </Labeled>
+          <Labeled label="Surface Type">
+            <select className={input} value={form.surfaceType} onChange={(e) => set("surfaceType", e.target.value)}>
+              {SURFACES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
             </select>
           </Labeled>
           <Labeled label="Bookable online">
@@ -111,10 +124,18 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             </select>
           </Labeled>
           <div className="md:col-span-2">
+            <Labeled label="Amenities (comma-separated)">
+              <input className={input} value={form.amenities} onChange={(e) => set("amenities", e.target.value)} placeholder="Parking, Air-conditioned, Paddle Rental" />
+            </Labeled>
+          </div>
+          <div className="md:col-span-2 flex items-center justify-between gap-3">
+            <p className="font-body-md text-xs text-on-surface-variant">
+              Creates a first court (unit) with this type/price. Add more courts &amp; payment QR codes via Edit.
+            </p>
             <button
               type="submit"
               disabled={busy}
-              className="bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-3 px-6 hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50"
+              className="bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-3 px-6 hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex-shrink-0"
             >
               {busy ? "Creating…" : "Create Court"}
             </button>
@@ -156,9 +177,14 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                   </button>
                 </td>
                 <td className="p-3">
-                  <Link href={`/courts/${c.slug}`} className="text-court-green underline font-label-bold text-label-bold uppercase">
-                    View
-                  </Link>
+                  <div className="flex gap-3">
+                    <Link href={`/admin/courts/${c._id}`} className="text-deep-ink underline font-label-bold text-label-bold uppercase">
+                      Edit
+                    </Link>
+                    <Link href={`/courts/${c.slug}`} className="text-court-green underline font-label-bold text-label-bold uppercase">
+                      View
+                    </Link>
+                  </div>
                 </td>
               </tr>
             ))}
