@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface ISlot extends Document {
   courtId: mongoose.Types.ObjectId;
+  unitId: mongoose.Types.ObjectId; // the individual court this slot belongs to
   date: string; // 'YYYY-MM-DD'
   startTime: string; // '09:00'
   endTime: string; // '10:00'
@@ -15,6 +16,7 @@ export interface ISlot extends Document {
 const SlotSchema = new Schema<ISlot>(
   {
     courtId: { type: Schema.Types.ObjectId, ref: "Court", required: true },
+    unitId: { type: Schema.Types.ObjectId, ref: "CourtUnit", required: true },
     date: { type: String, required: true },
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
@@ -28,5 +30,6 @@ const SlotSchema = new Schema<ISlot>(
 );
 
 SlotSchema.index({ courtId: 1, date: 1 });
+SlotSchema.index({ unitId: 1, date: 1 });
 
 export default mongoose.models.Slot || mongoose.model<ISlot>("Slot", SlotSchema);

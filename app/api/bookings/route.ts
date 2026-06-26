@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
 import Slot from "@/models/Slot";
 import Court from "@/models/Court";
+import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { generateBookingRef } from "@/lib/utils";
 import { requireAdmin, requirePlayer } from "@/lib/session";
@@ -79,12 +80,12 @@ export async function POST(req: NextRequest) {
 
   const startHour = parseInt(slot.startTime.split(":")[0], 10);
 
-  // Multi-hour bookings consume consecutive hourly slots. Verify every hour is
-  // open before reserving any of them, then mark them all booked.
+  // Multi-hour bookings consume consecutive hourly slots ON THE SAME COURT (unit).
+  // Verify every hour is open before reserving any of them, then mark them booked.
   const consumed = [slot];
   for (let i = 1; i < data.durationHours; i++) {
     const next = await Slot.findOne({
-      courtId: data.courtId,
+      unitId: slot.unitId,
       date: slot.date,
       startTime: `${String(startHour + i).padStart(2, "0")}:00`,
     });
@@ -101,11 +102,18 @@ export async function POST(req: NextRequest) {
   const amount = consumed.reduce((sum, s) => sum + s.price, 0);
   const endHour = startHour + data.durationHours;
 
+  // Snapshot the unit label for receipts/admin.
+  const unit = slot.unitId
+    ? await CourtUnit.findById(slot.unitId).select("label").lean<{ label: string }>()
+    : null;
+
   // Attach the player account when one is logged in (guests stay accountless).
   const player = await requirePlayer();
 
   const booking = await Booking.create({
     courtId: data.courtId,
+    unitId: slot.unitId,
+    unitLabel: unit?.label,
     slotId: data.slotId,
     bookingRef: generateBookingRef(),
     date: slot.date,

@@ -3,56 +3,62 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { SlotDTO } from "@/types";
+import { CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate } from "@/lib/utils";
+import { priceForHour, priceLabel } from "@/lib/pricing";
 import { Icon } from "@/components/shared/Icon";
 
 export function AvailabilityManager({
-  courtId,
-  pricePerHour,
+  units,
   open,
   close,
 }: {
-  courtId: string;
-  pricePerHour: number;
+  units: CourtUnitDTO[];
   open: string;
   close: string;
 }) {
+  const [unitId, setUnitId] = useState(units[0]?._id);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
+  const unit = units.find((u) => u._id === unitId);
+
   const load = useCallback(async () => {
+    if (!unitId) return;
     setLoading(true);
-    const { data } = await axios.get(`/api/slots?courtId=${courtId}&date=${date}`);
+    const { data } = await axios.get(`/api/slots?unitId=${unitId}&date=${date}`);
     setSlots(data.slots);
     setLoading(false);
-  }, [courtId, date]);
+  }, [unitId, date]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   async function generate() {
+    if (!unit) return;
     setBusy(true);
     const openH = parseInt(open.split(":")[0], 10);
     const closeH = parseInt(close.split(":")[0], 10);
     const docs = [];
     for (let h = openH; h < closeH; h++) {
       docs.push({
+        unitId: unit._id,
         date,
         startTime: `${String(h).padStart(2, "0")}:00`,
         endTime: `${String(h + 1).padStart(2, "0")}:00`,
         durationHours: 1,
         maxBookings: 1,
-        price: pricePerHour,
+        // Price follows this court's day/night schedule.
+        price: priceForHour(unit.pricing, h),
         isAvailable: true,
       });
     }
     try {
       await axios.post("/api/slots", docs);
-      toast.success(`Generated ${docs.length} slots for ${formatDate(date)}.`);
+      toast.success(`Generated ${docs.length} slots for ${unit.label} on ${formatDate(date)}.`);
       load();
     } catch {
       toast.error("Could not generate slots.");
@@ -79,8 +85,35 @@ export function AvailabilityManager({
     }
   }
 
+  if (units.length === 0) {
+    return (
+      <div className="border-2 border-dashed border-outline p-10 text-center">
+        <Icon name="info" className="text-5xl text-outline mb-2" />
+        <p className="font-body-md text-on-surface-variant">
+          Add an individual court under Court Profile first, then manage its availability here.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      {/* Pick which individual court to manage. */}
+      <div className="flex flex-wrap gap-2">
+        {units.map((u) => (
+          <button
+            key={u._id}
+            onClick={() => setUnitId(u._id)}
+            className={`font-label-bold text-label-bold uppercase px-4 py-2 border-2 border-deep-ink transition-colors ${
+              u._id === unitId ? "bg-deep-ink text-white" : "bg-white text-deep-ink hover:bg-surface-container"
+            }`}
+          >
+            {u.label}
+            <span className="ml-2 normal-case text-[10px] opacity-80">{u.isIndoor ? "Indoor" : "Outdoor"}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="bg-surface border-2 border-deep-ink p-6 flex flex-col sm:flex-row sm:items-end gap-4">
         <div>
           <label className="block font-label-bold text-label-bold uppercase text-on-surface-variant mb-2">Date</label>
@@ -98,9 +131,11 @@ export function AvailabilityManager({
         >
           <Icon name="auto_awesome" /> Generate Hourly Slots
         </button>
-        <p className="font-body-md text-sm text-on-surface-variant sm:ml-auto">
-          Hours: {formatTime(open)}–{formatTime(close)} · {peso(pricePerHour)}/hr
-        </p>
+        {unit && (
+          <p className="font-body-md text-sm text-on-surface-variant sm:ml-auto">
+            Hours: {formatTime(open)}–{formatTime(close)} · {priceLabel(unit.pricing)}
+          </p>
+        )}
       </div>
 
       {loading ? (
@@ -109,7 +144,7 @@ export function AvailabilityManager({
         <div className="border-2 border-dashed border-outline p-10 text-center">
           <Icon name="event_busy" className="text-5xl text-outline mb-2" />
           <p className="font-body-md text-on-surface-variant">
-            No slots for {formatDate(date)}. Generate hourly slots above.
+            No slots for {unit?.label} on {formatDate(date)}. Generate hourly slots above.
           </p>
         </div>
       ) : (

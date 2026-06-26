@@ -3,10 +3,11 @@ import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { CourtDTO } from "@/types";
-import { getAllCourts } from "@/lib/data";
+import { getAllCourts, getCourtUnits } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { CourtProfileEditor } from "@/components/admin/CourtProfileEditor";
 import { CourtsAdminList } from "@/components/admin/CourtsAdminList";
+import { UnitsManager } from "@/components/admin/UnitsManager";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function AdminCourtPage() {
 
   await connectDB();
   const court = serialize<CourtDTO>(await Court.findById(session!.user.courtId).lean());
+  const units = await getCourtUnits(court._id);
 
   return (
     <AdminShell>
@@ -41,6 +43,7 @@ export default async function AdminCourtPage() {
         <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Court Profile Editor</h1>
       </header>
       <CourtProfileEditor court={court} />
+      <UnitsManager courtId={court._id} initial={units} />
     </AdminShell>
   );
 }

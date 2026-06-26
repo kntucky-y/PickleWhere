@@ -8,11 +8,53 @@ config({ path: ".env.local" });
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import Court from "../models/Court";
+import CourtUnit from "../models/CourtUnit";
 import Slot from "../models/Slot";
 import Booking from "../models/Booking";
 import Payment from "../models/Payment";
 import Admin from "../models/Admin";
 import { generateBookingRef } from "../lib/utils";
+import { priceForHour } from "../lib/pricing";
+
+type SurfaceType = "hard" | "wood" | "synthetic" | "concrete" | "acrylic";
+
+/**
+ * Build the individual playing courts for a venue. To showcase the feature we
+ * vary type and pricing: indoor venues (and any with lights) get night pricing,
+ * and multi-court venues get one "odd one out" of the opposite type at a flat
+ * rate. Capped at 4 units to keep seed slot volume reasonable.
+ */
+function buildUnits(court: {
+  isIndoor: boolean;
+  surfaceType: SurfaceType;
+  pricePerHour: number;
+  numberOfCourts: number;
+  amenities: string[];
+}) {
+  const count = Math.min(Math.max(court.numberOfCourts, 1), 4);
+  const base = court.pricePerHour;
+  const nightPremium = court.isIndoor || court.amenities.includes("Lights") ? 150 : 0;
+  const units = [];
+  for (let i = 0; i < count; i++) {
+    const variant = count >= 2 && i === count - 1; // last court is the contrast
+    const isIndoor = variant ? !court.isIndoor : court.isIndoor;
+    const surfaceType: SurfaceType = variant
+      ? isIndoor
+        ? "hard"
+        : "concrete"
+      : court.surfaceType;
+    const day = base;
+    // Night pricing applies to indoor units only; the contrast court stays flat.
+    const night = nightPremium && isIndoor && !variant ? base + nightPremium : day;
+    units.push({
+      label: `Court ${i + 1}`,
+      isIndoor,
+      surfaceType,
+      pricing: { day, night, nightStart: 18 },
+    });
+  }
+  return units;
+}
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -281,13 +323,25 @@ async function main() {
     Booking.deleteMany({}),
     Payment.deleteMany({}),
     Admin.deleteMany({}),
+    CourtUnit.deleteMany({}),
   ]);
   console.log("✔ cleared existing collections");
 
+  // Build venues + their individual courts (units). Venue summary fields
+  // (price/type/count) are denormalised from the units so search & cards work.
   const createdCourts = [];
+  const unitsByCourt: Record<string, any[]> = {};
   for (const c of courts) {
+    const unitSpecs = buildUnits(c);
+    const venueIsIndoor = unitSpecs.some((u) => u.isIndoor);
+    const fromPrice = Math.min(...unitSpecs.map((u) => u.pricing.day));
+
     const court = await Court.create({
       ...c,
+      isIndoor: venueIsIndoor,
+      surfaceType: unitSpecs[0].surfaceType,
+      numberOfCourts: unitSpecs.length,
+      pricePerHour: fromPrice,
       photos: [COURT_PHOTO, COURT_PHOTO, COURT_PHOTO, COURT_PHOTO],
       contactName: "Court Manager",
       contactPhone: "0917 123 4567",
@@ -297,8 +351,14 @@ async function main() {
       isActive: true,
     });
     createdCourts.push(court);
+
+    // Discovery-only venues still list their courts but get no bookable slots.
+    const units = await CourtUnit.insertMany(
+      unitSpecs.map((u) => ({ ...u, courtId: court._id, isActive: true }))
+    );
+    unitsByCourt[String(court._id)] = units;
   }
-  console.log(`✔ seeded ${createdCourts.length} courts`);
+  console.log(`✔ seeded ${createdCourts.length} venues with their courts (units)`);
 
   // Platform admin (no court) + one owner per bookable court.
   const passwordHash = await bcrypt.hash("password123", 10);
@@ -326,48 +386,56 @@ async function main() {
     `✔ seeded admins (admin: admin@picklewhere.ph · owner: ${demoOwner} · password123)`
   );
 
-  // Slots: hourly, today → +13 days, for the 3 bookable courts.
-  const slotsByCourt: Record<string, any[]> = {};
+  // Slots: hourly, today → +13 days, per individual court (unit). Price follows
+  // each unit's day/night schedule.
+  const slotsByUnit: Record<string, any[]> = {};
   for (const court of createdCourts.filter((c) => c.isBookable)) {
     const [openH] = court.operatingHours.open.split(":").map(Number);
     const [closeH] = court.operatingHours.close.split(":").map(Number);
-    const docs = [];
-    for (let day = 0; day < 14; day++) {
-      for (let h = openH; h < closeH; h++) {
-        // make a couple of slots "taken" deterministically for realism
-        const taken = (h === 9 || h === 16) && day < 3;
-        docs.push({
-          courtId: court._id,
-          date: dateStr(day),
-          startTime: `${String(h).padStart(2, "0")}:00`,
-          endTime: `${String(h + 1).padStart(2, "0")}:00`,
-          durationHours: 1,
-          maxBookings: court.numberOfCourts,
-          currentBookings: taken ? court.numberOfCourts : 0,
-          isAvailable: !taken,
-          price: court.pricePerHour,
-        });
+    const units = unitsByCourt[String(court._id)];
+    for (const unit of units) {
+      const docs = [];
+      for (let day = 0; day < 14; day++) {
+        for (let h = openH; h < closeH; h++) {
+          // make a couple of slots "taken" on the first unit for realism
+          const taken = unit.label === "Court 1" && (h === 9 || h === 16) && day < 3;
+          docs.push({
+            courtId: court._id,
+            unitId: unit._id,
+            date: dateStr(day),
+            startTime: `${String(h).padStart(2, "0")}:00`,
+            endTime: `${String(h + 1).padStart(2, "0")}:00`,
+            durationHours: 1,
+            maxBookings: 1,
+            currentBookings: taken ? 1 : 0,
+            isAvailable: !taken,
+            price: priceForHour(unit.pricing, h),
+          });
+        }
       }
+      const created = await Slot.insertMany(docs);
+      slotsByUnit[String(unit._id)] = created;
     }
-    const created = await Slot.insertMany(docs);
-    slotsByCourt[String(court._id)] = created;
   }
-  console.log("✔ seeded slots (14 days, hourly)");
+  console.log("✔ seeded slots (14 days, hourly, per court)");
 
-  // A sample PENDING booking + payment awaiting verification at Smash Arena.
-  const smash = createdCourts[0];
-  const sampleSlot = slotsByCourt[String(smash._id)].find(
+  // A sample PENDING booking + payment awaiting verification at the first venue.
+  const venue = createdCourts.find((c) => c.isBookable)!;
+  const firstUnit = unitsByCourt[String(venue._id)][0];
+  const sampleSlot = slotsByUnit[String(firstUnit._id)].find(
     (s) => s.date === dateStr(1) && s.startTime === "10:00"
   );
   const booking = await Booking.create({
-    courtId: smash._id,
+    courtId: venue._id,
+    unitId: firstUnit._id,
+    unitLabel: firstUnit.label,
     slotId: sampleSlot._id,
     bookingRef: generateBookingRef(),
     date: sampleSlot.date,
     startTime: sampleSlot.startTime,
     endTime: sampleSlot.endTime,
     durationHours: 1,
-    amount: smash.pricePerHour,
+    amount: sampleSlot.price,
     playerName: "Lady Cruz",
     playerEmail: "lady@example.com",
     playerPhone: "0917 222 3344",
@@ -375,8 +443,8 @@ async function main() {
   });
   const payment = await Payment.create({
     bookingId: booking._id,
-    courtId: smash._id,
-    amount: smash.pricePerHour,
+    courtId: venue._id,
+    amount: sampleSlot.price,
     gcashRef: "7000000231",
     screenshotUrl: "https://placehold.co/600x800/004B23/CCFF00/png?text=GCash+Receipt",
     status: "PENDING",

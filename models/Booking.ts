@@ -4,6 +4,8 @@ export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 
 export interface IBooking extends Document {
   courtId: mongoose.Types.ObjectId;
+  unitId?: mongoose.Types.ObjectId; // the individual court booked
+  unitLabel?: string; // snapshot of the unit label at booking time
   slotId: mongoose.Types.ObjectId;
   bookingRef: string;
   date: string;
@@ -26,6 +28,8 @@ export interface IBooking extends Document {
 const BookingSchema = new Schema<IBooking>(
   {
     courtId: { type: Schema.Types.ObjectId, ref: "Court", required: true },
+    unitId: { type: Schema.Types.ObjectId, ref: "CourtUnit" },
+    unitLabel: { type: String },
     slotId: { type: Schema.Types.ObjectId, ref: "Slot", required: true },
     bookingRef: { type: String, required: true, unique: true },
     date: { type: String, required: true },

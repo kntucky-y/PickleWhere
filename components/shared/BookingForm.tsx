@@ -9,9 +9,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { CourtDTO, SlotDTO } from "@/types";
+import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime } from "@/lib/booking";
+import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -30,17 +31,21 @@ function todayStr() {
 export function BookingForm({
   court,
   initialDate,
+  initialUnitId,
   initialSlotId,
   initialDuration,
 }: {
   court: CourtDTO;
   initialDate?: string;
+  initialUnitId?: string;
   initialSlotId?: string;
   initialDuration?: number;
 }) {
   const router = useRouter();
   const today = todayStr();
   const [date, setDate] = useState(initialDate && initialDate >= today ? initialDate : today);
+  const [units, setUnits] = useState<CourtUnitDTO[]>([]);
+  const [unitId, setUnitId] = useState<string | undefined>(initialUnitId);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   // Contiguous run of hours the player has tapped.
   const [anchorHour, setAnchorHour] = useState<number | null>(null);
@@ -75,13 +80,27 @@ export function BookingForm({
     }
   }, [player, reset]);
 
+  // Load the venue's individual courts; default to the one passed in (or first).
+  useEffect(() => {
+    let active = true;
+    axios.get(`/api/units?courtId=${court._id}`).then(({ data }) => {
+      if (!active) return;
+      setUnits(data.units);
+      setUnitId((prev) => prev ?? data.units[0]?._id);
+    });
+    return () => {
+      active = false;
+    };
+  }, [court._id]);
+
   // Reconstruct the selection passed from the court page (start slot + hours), once.
   const initialApplied = useRef(false);
 
   useEffect(() => {
+    if (!unitId) return;
     let active = true;
     setLoadingSlots(true);
-    axios.get(`/api/slots?courtId=${court._id}&date=${date}`).then(({ data }) => {
+    axios.get(`/api/slots?unitId=${unitId}&date=${date}`).then(({ data }) => {
       if (!active) return;
       setSlots(data.slots);
       setLoadingSlots(false);
@@ -101,7 +120,14 @@ export function BookingForm({
     return () => {
       active = false;
     };
-  }, [court._id, date, initialSlotId, initialDuration]);
+  }, [unitId, date, initialSlotId, initialDuration]);
+
+  const selectedUnit = units.find((u) => u._id === unitId);
+
+  function changeUnit(id: string) {
+    setUnitId(id);
+    clearSelection();
+  }
 
   /** Tap to set a start hour, then tap another hour to extend the block. */
   function pick(s: SlotDTO) {
@@ -246,6 +272,36 @@ export function BookingForm({
                 {formatDate(date)}
               </span>
             </div>
+            {/* Choose which individual court — types and pricing can differ. */}
+            {units.length > 1 && (
+              <div className="mb-5">
+                <label className="block font-label-bold text-label-bold uppercase text-on-surface-variant mb-2">
+                  Court
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {units.map((u) => {
+                    const sel = u._id === unitId;
+                    return (
+                      <button
+                        key={u._id}
+                        onClick={() => changeUnit(u._id)}
+                        className={`flex items-center justify-between px-3 py-2 border-2 transition-colors text-left ${
+                          sel ? "border-deep-ink bg-pickle-volt" : "border-outline bg-surface hover:border-deep-ink"
+                        }`}
+                      >
+                        <span className="font-button-text text-button-text uppercase text-deep-ink">
+                          {u.label}
+                          <span className="block font-body-md text-xs normal-case text-on-surface-variant">
+                            {u.isIndoor ? "Indoor" : "Outdoor"} · {u.surfaceType}
+                          </span>
+                        </span>
+                        <span className="font-body-md text-xs text-deep-ink text-right">{priceLabel(u.pricing)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between mb-6">
               <p className="font-body-md text-sm text-on-surface-variant">
                 Tap a start time, then tap a later time to book multiple hours.
@@ -306,7 +362,15 @@ export function BookingForm({
                 Booking Summary
               </h3>
               <div className="space-y-4 font-body-md text-body-md">
-                <Row label="Venue" value={`${court.name} (${court.isIndoor ? "Indoor" : "Outdoor"})`} />
+                <Row label="Venue" value={court.name} />
+                <Row
+                  label="Court"
+                  value={
+                    selectedUnit
+                      ? `${selectedUnit.label} (${selectedUnit.isIndoor ? "Indoor" : "Outdoor"})`
+                      : "—"
+                  }
+                />
                 <Row label="Date" value={formatDate(date)} />
                 <Row
                   label="Time"

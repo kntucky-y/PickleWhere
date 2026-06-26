@@ -44,7 +44,8 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
           </span>
         </div>
         <DetailRow label="Booking ID" value={booking.bookingRef} mono />
-        <DetailRow label="Court" value={court.name} />
+        <DetailRow label="Venue" value={court.name} />
+        {booking.unitLabel && <DetailRow label="Court" value={booking.unitLabel} />}
         <DetailRow label="Date" value={formatDate(booking.date)} />
         <DetailRow label="Time" value={`${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`} />
         <DetailRow label="Amount" value={peso(booking.amount)} />

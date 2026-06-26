@@ -9,7 +9,7 @@ export default async function BookPage({
   searchParams,
 }: {
   params: { slug: string };
-  searchParams: { date?: string; slotId?: string; duration?: string };
+  searchParams: { date?: string; unitId?: string; slotId?: string; duration?: string };
 }) {
   const court = await getCourtBySlug(params.slug);
   if (!court) notFound();
@@ -21,6 +21,7 @@ export default async function BookPage({
     <BookingForm
       court={court}
       initialDate={searchParams.date}
+      initialUnitId={searchParams.unitId}
       initialSlotId={searchParams.slotId}
       initialDuration={Number.isFinite(initialDuration) && initialDuration > 0 ? initialDuration : undefined}
     />

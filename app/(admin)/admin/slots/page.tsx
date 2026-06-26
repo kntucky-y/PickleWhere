@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { CourtDTO } from "@/types";
+import { getCourtUnits } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AvailabilityManager } from "@/components/admin/AvailabilityManager";
 
@@ -15,6 +16,7 @@ export default async function AdminSlotsPage() {
   if (session!.user.role !== "OWNER") redirect("/admin/courts");
   await connectDB();
   const court = serialize<CourtDTO>(await Court.findById(session!.user.courtId).lean());
+  const units = await getCourtUnits(court._id);
 
   return (
     <AdminShell>
@@ -25,8 +27,7 @@ export default async function AdminSlotsPage() {
         <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Availability</h1>
       </header>
       <AvailabilityManager
-        courtId={court._id}
-        pricePerHour={court.pricePerHour}
+        units={units}
         open={court.operatingHours.open}
         close={court.operatingHours.close}
       />

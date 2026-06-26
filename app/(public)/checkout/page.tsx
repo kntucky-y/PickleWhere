@@ -102,7 +102,10 @@ function CheckoutInner() {
             </div>
             <div className="border-t border-b border-deep-ink py-4">
               <h3 className="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-widest mb-3">Booking Summary</h3>
-              <p className="font-body-md text-body-md font-bold text-deep-ink mb-1">{court.name}</p>
+              <p className="font-body-md text-body-md font-bold text-deep-ink mb-1">
+                {court.name}
+                {booking.unitLabel ? ` · ${booking.unitLabel}` : ""}
+              </p>
               <p className="text-on-surface-variant font-body-md text-sm mb-4">
                 {formatDate(booking.date)} • {formatTime(booking.startTime)} – {formatTime(booking.endTime)}
               </p>

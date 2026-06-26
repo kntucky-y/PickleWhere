@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getCourtBySlug } from "@/lib/data";
+import { getCourtBySlug, getCourtUnits } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CourtMap } from "@/components/shared/CourtMap";
 import { amenityIcon } from "@/lib/amenities";
+import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
 export default async function CourtDetailPage({ params }: { params: { slug: string } }) {
   const court = await getCourtBySlug(params.slug);
   if (!court) notFound();
+
+  const units = await getCourtUnits(court._id);
 
   const gallery = [court.photos[0], court.photos[1], court.photos[2], court.photos[3]].filter(Boolean);
 
@@ -72,6 +75,33 @@ export default async function CourtDetailPage({ params }: { params: { slug: stri
               <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.numberOfCourts} Courts Available</span>
             </div>
           </section>
+
+          {units.length > 0 && (
+            <section>
+              <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-deep-ink pb-2 mb-4">
+                Courts at this Venue
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {units.map((u) => (
+                  <div key={u._id} className="border-2 border-deep-ink bg-surface-container-low p-4 flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-headline-md text-[18px] uppercase text-deep-ink">{u.label}</span>
+                      <span className="font-label-bold text-label-bold uppercase border border-deep-ink px-2 py-1">
+                        {u.isIndoor ? "Indoor" : "Outdoor"}
+                      </span>
+                    </div>
+                    <span className="font-body-md text-body-md text-on-surface-variant capitalize">{u.surfaceType} surface</span>
+                    <span className="font-button-text text-button-text text-court-green">{priceLabel(u.pricing)}</span>
+                    {hasNightPricing(u.pricing) && (
+                      <span className="font-body-md text-xs text-on-surface-variant">
+                        Night rate from {nightStartLabel(u.pricing)}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section>
             <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-deep-ink pb-2 mb-4">Amenities</h2>

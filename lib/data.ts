@@ -4,8 +4,9 @@ import Slot from "@/models/Slot";
 import Booking from "@/models/Booking";
 import Payment from "@/models/Payment"; // ensure model is registered for populate()
 import Admin from "@/models/Admin";
+import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "./serialize";
-import { CourtDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
+import { CourtDTO, CourtUnitDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
 
 void Payment;
 
@@ -32,6 +33,13 @@ export async function getCourtBySlug(slug: string): Promise<CourtDTO | null> {
   await connectDB();
   const court = await Court.findOne({ slug, isActive: true }).lean();
   return court ? serialize<CourtDTO>(court) : null;
+}
+
+/** Active individual courts (units) for a venue. */
+export async function getCourtUnits(courtId: string): Promise<CourtUnitDTO[]> {
+  await connectDB();
+  const units = await CourtUnit.find({ courtId, isActive: true }).sort({ label: 1 }).lean();
+  return serialize<CourtUnitDTO[]>(units);
 }
 
 export async function getSlots(courtId: string, date: string): Promise<SlotDTO[]> {

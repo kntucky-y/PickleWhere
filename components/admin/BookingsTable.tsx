@@ -11,6 +11,7 @@ type Row = {
   bookingRef: string;
   playerName: string;
   playerEmail: string;
+  unitLabel?: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -63,7 +64,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
         <table className="w-full border-collapse min-w-[760px]">
           <thead className="bg-deep-ink text-white">
             <tr>
-              {["Booking ID", "Player", "Date", "Time", "Amount", "Status", "Actions"].map((h) => (
+              {["Booking ID", "Player", "Court", "Date", "Time", "Amount", "Status", "Actions"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
                   {h}
                 </th>
@@ -73,7 +74,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-8 text-center font-body-md text-on-surface-variant">
+                <td colSpan={8} className="p-8 text-center font-body-md text-on-surface-variant">
                   No bookings.
                 </td>
               </tr>
@@ -85,6 +86,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                   {b.playerName}
                   <span className="block text-xs text-on-surface-variant">{b.playerEmail}</span>
                 </td>
+                <td className="p-3">{b.unitLabel ?? "—"}</td>
                 <td className="p-3">{formatDate(b.date)}</td>
                 <td className="p-3">{formatTime(b.startTime)}–{formatTime(b.endTime)}</td>
                 <td className="p-3">{peso(b.amount)}</td>

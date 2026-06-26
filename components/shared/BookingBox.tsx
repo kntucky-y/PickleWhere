@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { CourtDTO, SlotDTO } from "@/types";
+import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
+import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
 
 function nextDays(n: number) {
@@ -27,18 +28,35 @@ export function BookingBox({ court }: { court: CourtDTO }) {
   const router = useRouter();
   const days = nextDays(7);
   const [date, setDate] = useState(days[0].date);
+  const [units, setUnits] = useState<CourtUnitDTO[]>([]);
+  const [unitId, setUnitId] = useState<string | undefined>();
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   // The player builds a contiguous run of hours by tapping slots.
   const [anchorHour, setAnchorHour] = useState<number | null>(null);
   const [selected, setSelected] = useState<SlotDTO[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Load the venue's individual courts; default to the first.
   useEffect(() => {
+    let active = true;
+    axios.get(`/api/units?courtId=${court._id}`).then(({ data }) => {
+      if (!active) return;
+      setUnits(data.units);
+      setUnitId((prev) => prev ?? data.units[0]?._id);
+    });
+    return () => {
+      active = false;
+    };
+  }, [court._id]);
+
+  // Slots are per individual court + date.
+  useEffect(() => {
+    if (!unitId) return;
     let active = true;
     setLoading(true);
     setAnchorHour(null);
     setSelected([]);
-    axios.get(`/api/slots?courtId=${court._id}&date=${date}`).then(({ data }) => {
+    axios.get(`/api/slots?unitId=${unitId}&date=${date}`).then(({ data }) => {
       if (active) {
         setSlots(data.slots);
         setLoading(false);
@@ -47,7 +65,9 @@ export function BookingBox({ court }: { court: CourtDTO }) {
     return () => {
       active = false;
     };
-  }, [court._id, date]);
+  }, [unitId, date]);
+
+  const selectedUnit = units.find((u) => u._id === unitId);
 
   /** Tap to set a start hour, then tap another hour to extend the block. */
   function pick(s: SlotDTO) {
@@ -96,7 +116,9 @@ export function BookingBox({ court }: { court: CourtDTO }) {
     <div className="sticky top-24 bg-surface border-2 border-deep-ink shadow-hard-lg p-6">
       <div className="flex justify-between items-end mb-6 border-b-2 border-surface-variant pb-4">
         <div>
-          <span className="font-display-lg text-headline-md text-deep-ink">{peso(court.pricePerHour)}</span>
+          <span className="font-display-lg text-headline-md text-deep-ink">
+            {peso(selectedUnit?.pricing.day ?? court.pricePerHour)}
+          </span>
           <span className="font-body-md text-body-md text-on-surface-variant">/ hour</span>
         </div>
         <div className="text-right">
@@ -106,6 +128,37 @@ export function BookingBox({ court }: { court: CourtDTO }) {
           </span>
         </div>
       </div>
+
+      {/* Choose which individual court — types and pricing can differ. */}
+      {units.length > 1 && (
+        <div className="mb-6">
+          <h3 className="font-label-bold text-label-bold uppercase text-deep-ink mb-2">Choose a Court</h3>
+          <div className="flex flex-col gap-2">
+            {units.map((u) => {
+              const sel = u._id === unitId;
+              return (
+                <button
+                  key={u._id}
+                  onClick={() => setUnitId(u._id)}
+                  className={`flex items-center justify-between px-3 py-2 border-2 transition-colors text-left ${
+                    sel
+                      ? "border-deep-ink bg-pickle-volt"
+                      : "border-outline bg-surface hover:border-deep-ink"
+                  }`}
+                >
+                  <span className="font-button-text text-button-text uppercase text-deep-ink">
+                    {u.label}
+                    <span className="ml-2 font-body-md text-xs normal-case text-on-surface-variant">
+                      {u.isIndoor ? "Indoor" : "Outdoor"} · {u.surfaceType}
+                    </span>
+                  </span>
+                  <span className="font-body-md text-xs text-deep-ink text-right">{priceLabel(u.pricing)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Date strip */}
       <div className="mb-6 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
@@ -184,7 +237,7 @@ export function BookingBox({ court }: { court: CourtDTO }) {
         onClick={() =>
           startSlot &&
           router.push(
-            `/courts/${court.slug}/book?date=${date}&slotId=${startSlot._id}&duration=${duration}`
+            `/courts/${court.slug}/book?date=${date}&unitId=${unitId}&slotId=${startSlot._id}&duration=${duration}`
           )
         }
         className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"

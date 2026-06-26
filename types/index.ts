@@ -29,9 +29,20 @@ export interface CourtDTO {
   isActive: boolean;
 }
 
+export interface CourtUnitDTO {
+  _id: string;
+  courtId: string;
+  label: string;
+  surfaceType: SurfaceType;
+  isIndoor: boolean;
+  pricing: { day: number; night: number; nightStart: number };
+  isActive: boolean;
+}
+
 export interface SlotDTO {
   _id: string;
   courtId: string;
+  unitId: string;
   date: string;
   startTime: string;
   endTime: string;
@@ -47,6 +58,8 @@ export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 export interface BookingDTO {
   _id: string;
   courtId: string | CourtDTO;
+  unitId?: string;
+  unitLabel?: string;
   slotId: string;
   bookingRef: string;
   date: string;
