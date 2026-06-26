@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 const createSchema = z.object({
   courtId: z.string(),
   slotId: z.string(),
-  durationHours: z.number().int().min(1).max(6).default(1),
+  // Upper bound is just a sanity cap; real limit is consecutive availability.
+  durationHours: z.number().int().min(1).max(24).default(1),
   playerName: z.string().min(2),
   playerEmail: z.string().email(),
   playerPhone: z.string().min(7),
@@ -96,7 +97,8 @@ export async function POST(req: NextRequest) {
     consumed.push(next);
   }
 
-  const amount = slot.price * data.durationHours;
+  // Sum the actual per-hour prices of every consumed slot.
+  const amount = consumed.reduce((sum, s) => sum + s.price, 0);
   const endHour = startHour + data.durationHours;
 
   // Attach the player account when one is logged in (guests stay accountless).

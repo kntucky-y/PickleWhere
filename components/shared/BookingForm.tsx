@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { CourtDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate } from "@/lib/utils";
+import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { Icon } from "./Icon";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -24,26 +25,6 @@ type FormValues = z.infer<typeof formSchema>;
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
-}
-
-/** Hours that can be booked back-to-back starting at `start`, given open slots. */
-function maxConsecutiveHours(slots: SlotDTO[], start?: SlotDTO): number {
-  if (!start) return 1;
-  const open = new Map(
-    slots
-      .filter((s) => s.isAvailable && s.currentBookings < s.maxBookings)
-      .map((s) => [parseInt(s.startTime.split(":")[0], 10), s])
-  );
-  const startHour = parseInt(start.startTime.split(":")[0], 10);
-  let hours = 0;
-  while (open.has(startHour + hours) && hours < 6) hours++;
-  return Math.max(1, hours);
-}
-
-/** Add `hours` to an "HH:mm" start time → "HH:00" end time. */
-function addHours(start: string, hours: number): string {
-  const endHour = parseInt(start.split(":")[0], 10) + hours;
-  return `${String(endHour).padStart(2, "0")}:00`;
 }
 
 export function BookingForm({
@@ -61,8 +42,9 @@ export function BookingForm({
   const today = todayStr();
   const [date, setDate] = useState(initialDate && initialDate >= today ? initialDate : today);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
-  const [slotId, setSlotId] = useState<string | undefined>(initialSlotId);
-  const [duration, setDuration] = useState(initialDuration && initialDuration > 0 ? initialDuration : 1);
+  // Contiguous run of hours the player has tapped.
+  const [anchorHour, setAnchorHour] = useState<number | null>(null);
+  const [selected, setSelected] = useState<SlotDTO[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
@@ -93,29 +75,59 @@ export function BookingForm({
     }
   }, [player, reset]);
 
+  // Reconstruct the selection passed from the court page (start slot + hours), once.
+  const initialApplied = useRef(false);
+
   useEffect(() => {
     let active = true;
     setLoadingSlots(true);
     axios.get(`/api/slots?courtId=${court._id}&date=${date}`).then(({ data }) => {
-      if (active) {
-        setSlots(data.slots);
-        setLoadingSlots(false);
+      if (!active) return;
+      setSlots(data.slots);
+      setLoadingSlots(false);
+      if (!initialApplied.current && initialSlotId) {
+        initialApplied.current = true;
+        const range = rangeFromStart(
+          data.slots,
+          initialSlotId,
+          initialDuration && initialDuration > 0 ? initialDuration : 1
+        );
+        if (range.length) {
+          setAnchorHour(slotHour(range[0].startTime));
+          setSelected(range);
+        }
       }
     });
     return () => {
       active = false;
     };
-  }, [court._id, date]);
+  }, [court._id, date, initialSlotId, initialDuration]);
 
-  const selectedSlot = slots.find((s) => s._id === slotId);
-  const maxHours = maxConsecutiveHours(slots, selectedSlot);
+  /** Tap to set a start hour, then tap another hour to extend the block. */
+  function pick(s: SlotDTO) {
+    const h = slotHour(s.startTime);
+    if (anchorHour === null) {
+      setAnchorHour(h);
+      setSelected([s]);
+      return;
+    }
+    const range = buildRange(slots, anchorHour, h);
+    if (range) setSelected(range);
+    else {
+      setAnchorHour(h);
+      setSelected([s]);
+    }
+  }
 
-  // Keep the chosen duration within what's actually bookable from the slot.
-  useEffect(() => {
-    if (duration > maxHours) setDuration(maxHours);
-  }, [maxHours, duration]);
+  function clearSelection() {
+    setAnchorHour(null);
+    setSelected([]);
+  }
 
-  const total = (selectedSlot?.price ?? court.pricePerHour) * duration;
+  const startSlot = selected[0];
+  const duration = selected.length;
+  const total = startSlot ? rangeTotal(selected) : court.pricePerHour;
+  const selectedHours = new Set(selected.map((s) => slotHour(s.startTime)));
 
   const calendarDays = useMemo(() => {
     const year = viewMonth.getFullYear();
@@ -132,7 +144,7 @@ export function BookingForm({
   }, [viewMonth, today]);
 
   async function onSubmit(values: FormValues) {
-    if (!slotId) {
+    if (!startSlot) {
       toast.error("Please select a time slot.");
       return;
     }
@@ -140,7 +152,7 @@ export function BookingForm({
     try {
       const { data } = await axios.post("/api/bookings", {
         courtId: court._id,
-        slotId,
+        slotId: startSlot._id,
         durationHours: duration,
         ...values,
       });
@@ -203,8 +215,7 @@ export function BookingForm({
                     key={i}
                     onClick={() => {
                       setDate(cell.dateStr);
-                      setSlotId(undefined);
-                      setDuration(1);
+                      clearSelection();
                     }}
                     className={`aspect-square flex items-center justify-center font-button-text text-button-text transition-all ${
                       date === cell.dateStr
@@ -227,13 +238,26 @@ export function BookingForm({
           </div>
 
           <div className="bg-surface border-2 border-deep-ink p-6 md:p-8">
-            <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between mb-2 gap-4">
               <h2 className="font-headline-md text-headline-md text-deep-ink uppercase flex items-center gap-3">
                 <Icon name="schedule" className="text-court-green" /> Select Time
               </h2>
               <span className="font-label-bold text-label-bold text-on-surface-variant uppercase bg-surface-container px-3 py-1 border border-deep-ink">
                 {formatDate(date)}
               </span>
+            </div>
+            <div className="flex items-center justify-between mb-6">
+              <p className="font-body-md text-sm text-on-surface-variant">
+                Tap a start time, then tap a later time to book multiple hours.
+              </p>
+              {selected.length > 0 && (
+                <button
+                  onClick={clearSelection}
+                  className="font-label-bold text-label-bold uppercase text-court-green hover:underline"
+                >
+                  Clear
+                </button>
+              )}
             </div>
             {loadingSlots ? (
               <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">Loading slots…</p>
@@ -244,8 +268,8 @@ export function BookingForm({
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {slots.map((s) => {
-                  const open = s.isAvailable && s.currentBookings < s.maxBookings;
-                  const sel = slotId === s._id;
+                  const open = isOpen(s);
+                  const sel = selectedHours.has(slotHour(s.startTime));
                   if (!open)
                     return (
                       <div
@@ -258,10 +282,7 @@ export function BookingForm({
                   return (
                     <button
                       key={s._id}
-                      onClick={() => {
-                        setSlotId(s._id);
-                        setDuration(1);
-                      }}
+                      onClick={() => pick(s)}
                       className={`py-3 font-button-text text-button-text transition-colors ${
                         sel
                           ? "border-2 border-deep-ink bg-pickle-volt text-deep-ink shadow-hard-sm"
@@ -290,26 +311,15 @@ export function BookingForm({
                 <Row
                   label="Time"
                   value={
-                    selectedSlot
-                      ? `${formatTime(selectedSlot.startTime)} – ${formatTime(addHours(selectedSlot.startTime, duration))}`
+                    startSlot
+                      ? `${formatTime(startSlot.startTime)} – ${formatTime(rangeEndTime(selected))}`
                       : "—"
                   }
                 />
-                <div className="flex justify-between items-center">
-                  <span className="text-on-primary-container">Duration</span>
-                  <select
-                    value={duration}
-                    disabled={!selectedSlot}
-                    onChange={(e) => setDuration(Number(e.target.value))}
-                    className="bg-court-green border-2 border-pickle-volt/40 text-white font-bold px-2 py-1 focus:ring-0 rounded-none disabled:opacity-50"
-                  >
-                    {Array.from({ length: maxHours }, (_, i) => i + 1).map((h) => (
-                      <option key={h} value={h} className="text-deep-ink">
-                        {h} Hour{h > 1 ? "s" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Row
+                  label="Duration"
+                  value={startSlot ? `${duration} Hour${duration > 1 ? "s" : ""}` : "—"}
+                />
               </div>
               <div className="mt-8 pt-6 border-t-2 border-pickle-volt/30 flex justify-between items-end">
                 <span className="font-label-bold text-label-bold uppercase text-on-primary-container tracking-widest">Total Due</span>
@@ -346,7 +356,7 @@ export function BookingForm({
               </div>
               <button
                 type="submit"
-                disabled={submitting || !slotId}
+                disabled={submitting || !startSlot}
                 className="w-full mt-8 bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-4 hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-2 shadow-hard disabled:opacity-40"
               >
                 {submitting ? "Creating booking…" : "Continue to Payment"}

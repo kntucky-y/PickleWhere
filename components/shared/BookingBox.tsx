@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { CourtDTO, SlotDTO } from "@/types";
 import { peso, formatTime } from "@/lib/utils";
+import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { Icon } from "./Icon";
 
 function nextDays(n: number) {
@@ -22,34 +23,21 @@ function nextDays(n: number) {
   return out;
 }
 
-/** Hours that can be booked back-to-back starting at `start`, given open slots. */
-function maxConsecutiveHours(slots: SlotDTO[], start: SlotDTO | null): number {
-  if (!start) return 1;
-  const open = new Map(
-    slots
-      .filter((s) => s.isAvailable && s.currentBookings < s.maxBookings)
-      .map((s) => [parseInt(s.startTime.split(":")[0], 10), s])
-  );
-  const startHour = parseInt(start.startTime.split(":")[0], 10);
-  let hours = 0;
-  while (open.has(startHour + hours) && hours < 6) hours++;
-  return Math.max(1, hours);
-}
-
 export function BookingBox({ court }: { court: CourtDTO }) {
   const router = useRouter();
   const days = nextDays(7);
   const [date, setDate] = useState(days[0].date);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
-  const [selected, setSelected] = useState<SlotDTO | null>(null);
-  const [duration, setDuration] = useState(1);
+  // The player builds a contiguous run of hours by tapping slots.
+  const [anchorHour, setAnchorHour] = useState<number | null>(null);
+  const [selected, setSelected] = useState<SlotDTO[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setSelected(null);
-    setDuration(1);
+    setAnchorHour(null);
+    setSelected([]);
     axios.get(`/api/slots?courtId=${court._id}&date=${date}`).then(({ data }) => {
       if (active) {
         setSlots(data.slots);
@@ -61,9 +49,28 @@ export function BookingBox({ court }: { court: CourtDTO }) {
     };
   }, [court._id, date]);
 
-  const maxHours = maxConsecutiveHours(slots, selected);
-  const hourPrice = selected?.price ?? court.pricePerHour;
-  const total = hourPrice * duration;
+  /** Tap to set a start hour, then tap another hour to extend the block. */
+  function pick(s: SlotDTO) {
+    const h = slotHour(s.startTime);
+    if (anchorHour === null) {
+      setAnchorHour(h);
+      setSelected([s]);
+      return;
+    }
+    const range = buildRange(slots, anchorHour, h);
+    if (range) {
+      setSelected(range);
+    } else {
+      // Gap or taken slot in between — restart the block here.
+      setAnchorHour(h);
+      setSelected([s]);
+    }
+  }
+
+  const duration = selected.length;
+  const startSlot = selected[0];
+  const total = rangeTotal(selected);
+  const selectedHours = new Set(selected.map((s) => slotHour(s.startTime)));
 
   if (!court.isBookable) {
     return (
@@ -118,7 +125,10 @@ export function BookingBox({ court }: { court: CourtDTO }) {
         ))}
       </div>
 
-      <h3 className="font-label-bold text-label-bold uppercase text-deep-ink mb-2">Available Slots</h3>
+      <div className="flex items-baseline justify-between mb-2">
+        <h3 className="font-label-bold text-label-bold uppercase text-deep-ink">Available Slots</h3>
+        <span className="font-body-md text-xs text-on-surface-variant">Tap start, then end</span>
+      </div>
       {loading ? (
         <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">Loading slots…</p>
       ) : slots.length === 0 ? (
@@ -128,16 +138,13 @@ export function BookingBox({ court }: { court: CourtDTO }) {
       ) : (
         <div className="grid grid-cols-3 gap-2 mb-8">
           {slots.map((s) => {
-            const open = s.isAvailable && s.currentBookings < s.maxBookings;
-            const isSel = selected?._id === s._id;
+            const open = isOpen(s);
+            const isSel = selectedHours.has(slotHour(s.startTime));
             return (
               <button
                 key={s._id}
                 disabled={!open}
-                onClick={() => {
-                  setSelected(s);
-                  setDuration(1);
-                }}
+                onClick={() => pick(s)}
                 className={`py-2 transition-all font-button-text text-button-text ${
                   !open
                     ? "border border-outline-variant bg-surface-container-low text-on-surface-variant opacity-50 cursor-not-allowed line-through"
@@ -153,40 +160,36 @@ export function BookingBox({ court }: { court: CourtDTO }) {
         </div>
       )}
 
-      {/* Duration — auto-calculates the total. Capped by consecutive open slots. */}
-      <div className="flex justify-between items-center mb-4">
-        <span className="font-label-bold text-label-bold text-deep-ink uppercase">Duration</span>
-        <select
-          value={duration}
-          disabled={!selected}
-          onChange={(e) => setDuration(Number(e.target.value))}
-          className="border-2 border-deep-ink bg-surface text-deep-ink font-button-text text-button-text px-2 py-1 focus:ring-0 rounded-none disabled:opacity-40"
-        >
-          {Array.from({ length: maxHours }, (_, i) => i + 1).map((h) => (
-            <option key={h} value={h}>
-              {h} hr{h > 1 ? "s" : ""}
-            </option>
-          ))}
-        </select>
-      </div>
-
+      {/* Selection summary — total auto-sums across the chosen hours. */}
+      {startSlot && (
+        <div className="flex justify-between items-center mb-2 font-body-md text-body-md text-on-surface-variant">
+          <span>
+            {formatTime(startSlot.startTime)} – {formatTime(rangeEndTime(selected))}
+          </span>
+          <span>
+            {duration} hr{duration > 1 ? "s" : ""}
+          </span>
+        </div>
+      )}
       <div className="flex justify-between items-center mb-4">
         <span className="font-label-bold text-label-bold text-deep-ink uppercase">
-          Total ({duration} hr{duration > 1 ? "s" : ""})
+          Total{startSlot ? ` (${duration} hr${duration > 1 ? "s" : ""})` : ""}
         </span>
-        <span className="font-headline-md text-headline-md text-deep-ink">{peso(total)}</span>
+        <span className="font-headline-md text-headline-md text-deep-ink">
+          {peso(startSlot ? total : court.pricePerHour)}
+        </span>
       </div>
       <button
-        disabled={!selected}
+        disabled={!startSlot}
         onClick={() =>
-          selected &&
+          startSlot &&
           router.push(
-            `/courts/${court.slug}/book?date=${date}&slotId=${selected._id}&duration=${duration}`
+            `/courts/${court.slug}/book?date=${date}&slotId=${startSlot._id}&duration=${duration}`
           )
         }
         className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"
       >
-        {selected ? "Book this court" : "Select a slot"}
+        {startSlot ? "Book this court" : "Select a slot"}
         <Icon name="arrow_forward" />
       </button>
       <p className="text-center text-on-surface-variant mt-2 text-sm">No account required · pay via GCash</p>
