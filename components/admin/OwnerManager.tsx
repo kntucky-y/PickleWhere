@@ -75,12 +75,25 @@ export function OwnerManager({ initial, courts }: { initial: Owner[]; courts: Co
         <Labeled label="Temporary Password">
           <input type="text" className={input} required minLength={6} value={form.password} onChange={(e) => set("password", e.target.value)} />
         </Labeled>
-        <Labeled label="Assign to Court">
-          <select className={input} required value={form.courtId} onChange={(e) => set("courtId", e.target.value)}>
-            {courts.map((c) => (
-              <option key={c._id} value={c._id}>{c.name}</option>
-            ))}
-          </select>
+        <Labeled label="Claim / Assign Court">
+          {courts.length === 0 ? (
+            <p className="font-body-md text-sm text-on-surface-variant border-2 border-dashed border-outline p-3">
+              No unclaimed courts. Add one under{" "}
+              <a href="/admin/courts" className="text-court-green underline">Courts</a> first, then onboard its owner.
+            </p>
+          ) : (
+            <select className={input} required value={form.courtId} onChange={(e) => set("courtId", e.target.value)}>
+              {courts.map((c) => (
+                <option key={c._id} value={c._id}>
+                  {c.name} · {c.isBookable ? "Bookable" : "Discovery"} ({c.city})
+                </option>
+              ))}
+            </select>
+          )}
+          <p className="font-body-md text-xs text-on-surface-variant mt-2">
+            Assigning links this owner to the existing listing. They get full access to it the
+            moment they sign in — including any court that&apos;s currently discovery-only.
+          </p>
         </Labeled>
         <button
           type="submit"

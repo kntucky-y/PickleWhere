@@ -43,6 +43,10 @@ export async function POST(req: NextRequest) {
 
   const court = await Court.findById(parsed.data.courtId);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+  // Don't silently take over a court that already has an owner.
+  if (court.adminId) {
+    return NextResponse.json({ error: "That court already has an owner." }, { status: 409 });
+  }
 
   const exists = await Admin.findOne({ email: parsed.data.email.toLowerCase() });
   if (exists) return NextResponse.json({ error: "Email already in use" }, { status: 409 });
@@ -55,7 +59,8 @@ export async function POST(req: NextRequest) {
     passwordHash: await bcrypt.hash(parsed.data.password, 10),
   });
 
-  // Link the court back to its owner.
+  // Claim the court for this owner. Their session reads courtId at login, so
+  // they get access on sign-in — even if the listing was discovery-only.
   court.adminId = created._id;
   await court.save();
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/session";
-import { getOwners, getAllCourts } from "@/lib/data";
+import { getOwners, getUnclaimedCourts } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { OwnerManager } from "@/components/admin/OwnerManager";
 
@@ -10,7 +10,7 @@ export default async function AdminOwnersPage() {
   const session = await getAdminSession();
   if (session!.user.role !== "ADMIN") redirect("/admin");
 
-  const [owners, courts] = await Promise.all([getOwners(), getAllCourts()]);
+  const [owners, courts] = await Promise.all([getOwners(), getUnclaimedCourts()]);
 
   return (
     <AdminShell>

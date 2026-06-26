@@ -189,6 +189,22 @@ export async function getAllCourts(): Promise<CourtDTO[]> {
   return serialize<CourtDTO[]>(courts);
 }
 
+/**
+ * Courts with no owner yet — the ones an admin can assign to a new owner.
+ * Includes existing "discovery only" listings, so onboarding an owner can
+ * simply claim the venue that already exists rather than duplicating it.
+ */
+export async function getUnclaimedCourts(): Promise<CourtDTO[]> {
+  await connectDB();
+  const courts = await Court.find({
+    isActive: true,
+    $or: [{ adminId: { $exists: false } }, { adminId: null }],
+  })
+    .sort({ isBookable: 1, name: 1 })
+    .lean();
+  return serialize<CourtDTO[]>(courts);
+}
+
 /** Partner ("list your court") applications for the admin review queue. */
 export async function getApplications() {
   await connectDB();
