@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/session";
-import { getApplications } from "@/lib/data";
+import { getApplications, getUnclaimedCourts } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { ApplicationsInbox } from "@/components/admin/ApplicationsInbox";
 
@@ -10,7 +10,10 @@ export default async function AdminApplicationsPage() {
   const session = await getAdminSession();
   if (session!.user.role !== "ADMIN") redirect("/admin");
 
-  const applications = await getApplications();
+  const [applications, unclaimedCourts] = await Promise.all([
+    getApplications(),
+    getUnclaimedCourts(),
+  ]);
 
   return (
     <AdminShell>
@@ -20,7 +23,7 @@ export default async function AdminApplicationsPage() {
         </span>
         <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Applications</h1>
       </header>
-      <ApplicationsInbox initial={applications} />
+      <ApplicationsInbox initial={applications} unclaimedCourts={unclaimedCourts} />
     </AdminShell>
   );
 }

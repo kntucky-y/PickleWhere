@@ -5,7 +5,12 @@ import mongoose, { Schema, Document } from "mongoose";
  * "List your court" page; reviewed by platform admins who then onboard the
  * owner (create their account + venue).
  */
-export type ApplicationStatus = "PENDING" | "CONTACTED" | "APPROVED" | "REJECTED";
+export type ApplicationStatus =
+  | "PENDING"
+  | "CONTACTED"
+  | "APPROVED"
+  | "REJECTED"
+  | "ONBOARDED";
 
 export interface IPartnerApplication extends Document {
   venueName: string;
@@ -17,6 +22,15 @@ export interface IPartnerApplication extends Document {
   numberOfCourts?: number;
   message?: string;
   status: ApplicationStatus;
+  // Set when an admin approves: the court this owner will manage.
+  courtId?: mongoose.Types.ObjectId;
+  // One-time owner-setup invite. Only the hash is stored; the raw token is emailed.
+  inviteTokenHash?: string;
+  invitedAt?: Date;
+  inviteExpiresAt?: Date;
+  // Set when the owner completes setup — consumes the invite (single-use).
+  onboardedAt?: Date;
+  ownerId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -33,9 +47,15 @@ const PartnerApplicationSchema = new Schema<IPartnerApplication>(
     message: { type: String },
     status: {
       type: String,
-      enum: ["PENDING", "CONTACTED", "APPROVED", "REJECTED"],
+      enum: ["PENDING", "CONTACTED", "APPROVED", "REJECTED", "ONBOARDED"],
       default: "PENDING",
     },
+    courtId: { type: Schema.Types.ObjectId, ref: "Court" },
+    inviteTokenHash: { type: String },
+    invitedAt: { type: Date },
+    inviteExpiresAt: { type: Date },
+    onboardedAt: { type: Date },
+    ownerId: { type: Schema.Types.ObjectId, ref: "Admin" },
   },
   { timestamps: true }
 );

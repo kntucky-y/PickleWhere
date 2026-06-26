@@ -4,6 +4,7 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
+import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 
 type Application = {
@@ -16,30 +17,84 @@ type Application = {
   address?: string;
   numberOfCourts?: number;
   message?: string;
-  status: "PENDING" | "CONTACTED" | "APPROVED" | "REJECTED";
+  status: "PENDING" | "CONTACTED" | "APPROVED" | "REJECTED" | "ONBOARDED";
+  courtId?: string | { _id: string } | null;
   createdAt: string;
 };
 
-const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "REJECTED"] as const;
+const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "ONBOARDED", "REJECTED"] as const;
 
 const BADGE: Record<string, string> = {
   PENDING: "bg-clay-orange text-white",
   CONTACTED: "bg-surface-variant text-deep-ink",
-  APPROVED: "bg-court-green text-white",
+  APPROVED: "bg-pickle-volt text-deep-ink",
+  ONBOARDED: "bg-court-green text-white",
   REJECTED: "bg-error text-white",
 };
 
-export function ApplicationsInbox({ initial }: { initial: Application[] }) {
+export function ApplicationsInbox({
+  initial,
+  unclaimedCourts,
+}: {
+  initial: Application[];
+  unclaimedCourts: CourtDTO[];
+}) {
   const [apps, setApps] = useState(initial);
   const [filter, setFilter] = useState<(typeof STATUSES)[number]>("All");
+  // Which application's approve panel is open, plus the chosen assignment.
+  const [approving, setApproving] = useState<string | null>(null);
+  const [mode, setMode] = useState<"create" | "existing">("create");
+  const [courtId, setCourtId] = useState<string>(unclaimedCourts[0]?._id ?? "");
+  const [busy, setBusy] = useState(false);
+
+  function patch(id: string, body: any) {
+    return axios.patch(`/api/applications/${id}`, body);
+  }
 
   async function setStatus(id: string, status: Application["status"]) {
     try {
-      await axios.patch(`/api/applications/${id}`, { status });
+      await patch(id, { status });
       setApps((a) => a.map((x) => (x._id === id ? { ...x, status } : x)));
       toast.success(`Marked ${status.toLowerCase()}.`);
     } catch {
       toast.error("Update failed.");
+    }
+  }
+
+  async function reject(id: string) {
+    const reason = prompt("Reason for rejection? (optional — included in the email)") ?? undefined;
+    try {
+      await patch(id, { status: "REJECTED", reason });
+      setApps((a) => a.map((x) => (x._id === id ? { ...x, status: "REJECTED" } : x)));
+      toast.success("Rejected — applicant emailed.");
+    } catch {
+      toast.error("Update failed.");
+    }
+  }
+
+  async function confirmApprove(id: string) {
+    setBusy(true);
+    try {
+      const body = mode === "create" ? { status: "APPROVED", createCourt: true } : { status: "APPROVED", courtId };
+      await patch(id, body);
+      setApps((a) => a.map((x) => (x._id === id ? { ...x, status: "APPROVED" } : x)));
+      setApproving(null);
+      toast.success("Approved — owner invite emailed.");
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Approve failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend(app: Application) {
+    const cid = typeof app.courtId === "object" ? app.courtId?._id : app.courtId;
+    if (!cid) return toast.error("No court assigned to resend.");
+    try {
+      await patch(app._id, { status: "APPROVED", courtId: cid });
+      toast.success("Invite resent.");
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Could not resend.");
     }
   }
 
@@ -105,14 +160,87 @@ export function ApplicationsInbox({ initial }: { initial: Application[] }) {
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
-                <Action label="Mark Contacted" onClick={() => setStatus(a._id, "CONTACTED")} />
-                <Action label="Approve" onClick={() => setStatus(a._id, "APPROVED")} primary />
-                <Action label="Reject" onClick={() => setStatus(a._id, "REJECTED")} danger />
-                <button onClick={() => remove(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Delete">
-                  <Icon name="delete" />
-                </button>
-              </div>
+              {/* Approve panel */}
+              {approving === a._id ? (
+                <div className="border-2 border-deep-ink bg-surface-container-low p-4 space-y-3">
+                  <p className="font-label-bold text-label-bold uppercase">Assign a court</p>
+                  <label className="flex items-center gap-2 font-body-md text-body-md">
+                    <input type="radio" checked={mode === "create"} onChange={() => setMode("create")} />
+                    Create a new court from this application
+                  </label>
+                  <label className="flex items-start gap-2 font-body-md text-body-md">
+                    <input
+                      type="radio"
+                      checked={mode === "existing"}
+                      onChange={() => setMode("existing")}
+                      disabled={unclaimedCourts.length === 0}
+                      className="mt-1"
+                    />
+                    <span className="flex-1">
+                      Assign an existing unclaimed court
+                      {unclaimedCourts.length === 0 ? (
+                        <span className="block text-xs text-on-surface-variant">(none available)</span>
+                      ) : (
+                        <select
+                          value={courtId}
+                          onChange={(e) => setCourtId(e.target.value)}
+                          disabled={mode !== "existing"}
+                          className="mt-1 w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md rounded-none disabled:opacity-50"
+                        >
+                          {unclaimedCourts.map((c) => (
+                            <option key={c._id} value={c._id}>
+                              {c.name} · {c.isBookable ? "Bookable" : "Discovery"} ({c.city})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </span>
+                  </label>
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={() => confirmApprove(a._id)}
+                      disabled={busy || (mode === "existing" && !courtId)}
+                      className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-4 py-2 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors disabled:opacity-50"
+                    >
+                      {busy ? "Sending…" : "Confirm & Send Invite"}
+                    </button>
+                    <button
+                      onClick={() => setApproving(null)}
+                      className="font-button-text text-button-text uppercase px-4 py-2 border-2 border-deep-ink hover:bg-surface-container"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2 items-center">
+                  {(a.status === "PENDING" || a.status === "CONTACTED") && (
+                    <>
+                      {a.status === "PENDING" && (
+                        <Action label="Mark Contacted" onClick={() => setStatus(a._id, "CONTACTED")} />
+                      )}
+                      <Action label="Approve" onClick={() => { setMode("create"); setApproving(a._id); }} primary />
+                      <Action label="Reject" onClick={() => reject(a._id)} danger />
+                    </>
+                  )}
+                  {a.status === "APPROVED" && (
+                    <>
+                      <span className="font-label-bold text-label-bold uppercase text-court-green flex items-center gap-1">
+                        <Icon name="mail" className="text-base" /> Invite sent
+                      </span>
+                      <Action label="Resend Invite" onClick={() => resend(a)} />
+                    </>
+                  )}
+                  {a.status === "ONBOARDED" && (
+                    <span className="font-label-bold text-label-bold uppercase text-court-green flex items-center gap-1">
+                      <Icon name="check_circle" className="text-base" fill /> Owner active
+                    </span>
+                  )}
+                  <button onClick={() => remove(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Delete">
+                    <Icon name="delete" />
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -141,15 +269,12 @@ function Action({
   danger?: boolean;
 }) {
   const cls = primary
-    ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white"
+    ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white border-deep-ink"
     : danger
     ? "border-error text-error hover:bg-error hover:text-white"
-    : "hover:bg-surface-container";
+    : "border-deep-ink hover:bg-surface-container";
   return (
-    <button
-      onClick={onClick}
-      className={`font-button-text text-button-text uppercase px-4 py-2 border-2 ${primary || !danger ? "border-deep-ink" : ""} transition-colors ${cls}`}
-    >
+    <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 border-2 transition-colors ${cls}`}>
       {label}
     </button>
   );

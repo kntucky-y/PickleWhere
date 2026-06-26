@@ -2,16 +2,74 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import PartnerApplication from "@/models/PartnerApplication";
+import Court from "@/models/Court";
+import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
+import { createInviteToken } from "@/lib/invite";
+import { env } from "@/lib/env";
+import { sendOwnerInvite, sendApplicationRejected } from "@/lib/mailgun";
 
 export const dynamic = "force-dynamic";
 
 const patchSchema = z.object({
   status: z.enum(["PENDING", "CONTACTED", "APPROVED", "REJECTED"]),
+  // Approve: assign an existing unclaimed court OR create a fresh one from the application.
+  courtId: z.string().optional(),
+  createCourt: z.boolean().optional(),
+  reason: z.string().optional(),
 });
 
+/** Unique slug from a venue name (append a short suffix on collision). */
+async function uniqueSlug(name: string): Promise<string> {
+  const base =
+    name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "court";
+  let slug = base;
+  let n = 1;
+  while (await Court.exists({ slug })) slug = `${base}-${++n}`;
+  return slug;
+}
+
+/** Build a discovery court (not bookable yet) from an application's details. */
+async function createCourtFromApplication(app: {
+  venueName: string;
+  city: string;
+  address?: string;
+  numberOfCourts?: number;
+  contactName: string;
+  email: string;
+  phone: string;
+}) {
+  const court = await Court.create({
+    name: app.venueName,
+    slug: await uniqueSlug(app.venueName),
+    address: app.address || app.city,
+    city: app.city,
+    municipality: app.city,
+    // Owner refines the exact pin later in the Court Profile editor.
+    coordinates: { lat: 10.3157, lng: 123.8854 },
+    pricePerHour: 200,
+    numberOfCourts: 1,
+    contactName: app.contactName,
+    contactEmail: app.email,
+    contactPhone: app.phone,
+    isBookable: false, // discovery until the owner finishes setup & opts in
+    isActive: true,
+  });
+  await CourtUnit.create({
+    courtId: court._id,
+    label: "Court 1",
+    surfaceType: court.surfaceType,
+    isIndoor: court.isIndoor,
+    pricing: { day: court.pricePerHour, night: court.pricePerHour, nightStart: 18 },
+    isActive: true,
+  });
+  return court;
+}
+
 // PATCH /api/applications/[id] — move an application through the pipeline (admin only).
+//   APPROVED → assign/create a court, generate a one-time owner invite, email it.
+//   REJECTED → email the applicant.
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -20,14 +78,71 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
+  const { status, courtId, createCourt, reason } = parsed.data;
+
   await connectDB();
-  const application = await PartnerApplication.findByIdAndUpdate(
-    params.id,
-    { status: parsed.data.status },
-    { new: true }
-  ).lean();
+  const application = await PartnerApplication.findById(params.id);
   if (!application) return NextResponse.json({ error: "Application not found" }, { status: 404 });
-  return NextResponse.json({ application: serialize(application) });
+
+  if (status === "APPROVED") {
+    if (application.onboardedAt) {
+      return NextResponse.json({ error: "This owner has already completed setup." }, { status: 409 });
+    }
+
+    // Resolve the court to assign.
+    let court;
+    if (createCourt) {
+      court = await createCourtFromApplication(application);
+    } else if (courtId) {
+      court = await Court.findById(courtId);
+      if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+      if (court.adminId) {
+        return NextResponse.json({ error: "That court already has an owner." }, { status: 409 });
+      }
+    } else {
+      return NextResponse.json(
+        { error: "Assign a court: pass courtId or createCourt." },
+        { status: 400 }
+      );
+    }
+
+    // Fresh single-use invite (also covers "resend" on an already-approved app).
+    const { raw, hash, expiresAt } = createInviteToken();
+    application.status = "APPROVED";
+    application.courtId = court._id;
+    application.inviteTokenHash = hash;
+    application.invitedAt = new Date();
+    application.inviteExpiresAt = expiresAt;
+    await application.save();
+
+    const setupUrl = `${env.NEXTAUTH_URL}/owner/setup?token=${raw}`;
+    await sendOwnerInvite({
+      to: application.email,
+      contactName: application.contactName,
+      venueName: application.venueName,
+      courtName: court.name,
+      setupUrl,
+    });
+
+    return NextResponse.json({ application: serialize(application.toObject()) });
+  }
+
+  if (status === "REJECTED") {
+    application.status = "REJECTED";
+    await application.save();
+    await sendApplicationRejected({
+      to: application.email,
+      contactName: application.contactName,
+      venueName: application.venueName,
+      reason,
+    });
+    return NextResponse.json({ application: serialize(application.toObject()) });
+  }
+
+  // PENDING / CONTACTED — status-only, no email.
+  application.status = status;
+  await application.save();
+  return NextResponse.json({ application: serialize(application.toObject()) });
 }
 
 // DELETE /api/applications/[id] — remove an application (admin only).

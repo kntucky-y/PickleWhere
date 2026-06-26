@@ -81,6 +81,50 @@ export async function sendPartnerApplicationAck(params: {
   );
 }
 
+export async function sendOwnerInvite(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+  courtName: string;
+  setupUrl: string;
+}) {
+  const { to, contactName, venueName, courtName, setupUrl } = params;
+  return send(
+    to,
+    `You're approved — set up your PickleWhere owner account`,
+    `<p>Hi ${contactName},</p>
+     <p>Great news — your application to list <strong>${venueName}</strong> on PickleWhere has been
+        <strong>approved</strong>. We've assigned your court: <strong>${courtName}</strong>.</p>
+     <p>Click the button below to create your owner account and set your password. This link works
+        <strong>once</strong> and expires in <strong>7 days</strong>.</p>
+     <p><a href="${setupUrl}"
+           style="display:inline-block;background:#CCFF00;color:#121212;font-weight:700;
+                  text-decoration:none;padding:12px 24px;border:2px solid #121212;text-transform:uppercase">
+        Set up my account</a></p>
+     <p>Or paste this link into your browser:<br/>${setupUrl}</p>
+     <p>— PickleWhere</p>`
+  );
+}
+
+export async function sendApplicationRejected(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+  reason?: string;
+}) {
+  const { to, contactName, venueName, reason } = params;
+  return send(
+    to,
+    `Update on your PickleWhere application — ${venueName}`,
+    `<p>Hi ${contactName},</p>
+     <p>Thank you for your interest in listing <strong>${venueName}</strong> on PickleWhere.
+        After review, we're unable to approve your application at this time.</p>
+     ${reason ? `<p><strong>Note:</strong> ${reason}</p>` : ""}
+     <p>You're welcome to reach out or re-apply in the future.</p>
+     <p>— PickleWhere</p>`
+  );
+}
+
 export async function sendPaymentRejected(params: {
   to: string;
   playerName: string;
