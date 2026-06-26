@@ -108,6 +108,15 @@ export function BookingBox({ court }: { court: CourtDTO }) {
             <Icon name="call" className="text-court-green" /> {court.contactPhone}
           </p>
         )}
+        <div className="mt-4 pt-4 border-t-2 border-surface-variant">
+          <p className="font-body-md text-sm text-on-surface-variant mb-2">Manage this court?</p>
+          <a
+            href="/partner"
+            className="inline-flex items-center gap-2 font-button-text text-button-text uppercase border-2 border-deep-ink px-4 py-2 hover:bg-pickle-volt transition-colors"
+          >
+            List it on PickleWhere <Icon name="arrow_forward" className="text-base" />
+          </a>
+        </div>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import Booking from "@/models/Booking";
 import Payment from "@/models/Payment"; // ensure model is registered for populate()
 import Admin from "@/models/Admin";
 import CourtUnit from "@/models/CourtUnit";
+import PartnerApplication from "@/models/PartnerApplication";
 import { serialize } from "./serialize";
 import { CourtDTO, CourtUnitDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
 
@@ -186,6 +187,18 @@ export async function getAllCourts(): Promise<CourtDTO[]> {
   await connectDB();
   const courts = await Court.find({}).sort({ createdAt: -1 }).lean();
   return serialize<CourtDTO[]>(courts);
+}
+
+/** Partner ("list your court") applications for the admin review queue. */
+export async function getApplications() {
+  await connectDB();
+  const applications = await PartnerApplication.find({}).sort({ createdAt: -1 }).lean();
+  return serialize<any[]>(applications);
+}
+
+export async function getPendingApplicationCount(): Promise<number> {
+  await connectDB();
+  return PartnerApplication.countDocuments({ status: "PENDING" });
 }
 
 /** Owner accounts with their linked court name — drives the Owners admin page. */

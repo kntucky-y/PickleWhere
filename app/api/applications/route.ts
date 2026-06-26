@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { connectDB } from "@/lib/db";
+import PartnerApplication from "@/models/PartnerApplication";
+import { serialize } from "@/lib/serialize";
+import { requirePlatformAdmin } from "@/lib/session";
+import { sendPartnerApplicationAlert, sendPartnerApplicationAck } from "@/lib/mailgun";
+
+export const dynamic = "force-dynamic";
+
+const createSchema = z.object({
+  venueName: z.string().min(2, "Enter your venue name"),
+  contactName: z.string().min(2, "Enter your name"),
+  email: z.string().email("Enter a valid email"),
+  phone: z.string().min(7, "Enter a valid mobile number"),
+  city: z.string().min(2, "Enter your city"),
+  address: z.string().optional(),
+  numberOfCourts: z.coerce.number().int().positive().optional(),
+  message: z.string().optional(),
+});
+
+// POST /api/applications — a court owner applies to join (public, no login).
+export async function POST(req: NextRequest) {
+  await connectDB();
+  const parsed = createSchema.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+  }
+  const data = parsed.data;
+  const application = await PartnerApplication.create(data);
+
+  // Notify the team and acknowledge the applicant (no-ops if Mailgun is stubbed).
+  await Promise.allSettled([
+    sendPartnerApplicationAlert(data),
+    sendPartnerApplicationAck({ to: data.email, contactName: data.contactName, venueName: data.venueName }),
+  ]);
+
+  return NextResponse.json({ application: serialize(application) }, { status: 201 });
+}
+
+// GET /api/applications — review queue (platform admin only).
+export async function GET(req: NextRequest) {
+  const admin = await requirePlatformAdmin();
+  if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
+  await connectDB();
+  const status = req.nextUrl.searchParams.get("status");
+  const query: Record<string, any> = {};
+  if (status) query.status = status;
+  const applications = await PartnerApplication.find(query).sort({ createdAt: -1 }).lean();
+  return NextResponse.json({ applications: serialize(applications) });
+}

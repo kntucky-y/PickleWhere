@@ -142,6 +142,12 @@ async function PlatformDashboard() {
           Manage Owners
         </Link>
         <Link
+          href="/admin/applications"
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
+        >
+          Review Applications
+        </Link>
+        <Link
           href="/admin/analytics"
           className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
         >

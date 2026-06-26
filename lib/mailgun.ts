@@ -40,6 +40,47 @@ export async function sendBookingConfirmation(params: {
   );
 }
 
+export async function sendPartnerApplicationAlert(params: {
+  venueName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  city: string;
+  numberOfCourts?: number;
+  message?: string;
+}) {
+  const { venueName, contactName, email, phone, city, numberOfCourts, message } = params;
+  return send(
+    env.ADMIN_NOTIFY_EMAIL,
+    `New court application — ${venueName}`,
+    `<p>A court owner wants to join PickleWhere.</p>
+     <p><strong>Venue:</strong> ${venueName}<br/>
+        <strong>Contact:</strong> ${contactName}<br/>
+        <strong>Email:</strong> ${email}<br/>
+        <strong>Phone:</strong> ${phone}<br/>
+        <strong>City:</strong> ${city}<br/>
+        ${numberOfCourts ? `<strong>Courts:</strong> ${numberOfCourts}<br/>` : ""}
+        ${message ? `<strong>Message:</strong> ${message}` : ""}</p>
+     <p>Review it in the admin portal under Applications.</p>`
+  );
+}
+
+export async function sendPartnerApplicationAck(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+}) {
+  const { to, contactName, venueName } = params;
+  return send(
+    to,
+    `We received your PickleWhere application — ${venueName}`,
+    `<p>Hi ${contactName},</p>
+     <p>Thanks for your interest in listing <strong>${venueName}</strong> on PickleWhere.
+        Our team will review your details and reach out shortly to get you set up.</p>
+     <p>— PickleWhere</p>`
+  );
+}
+
 export async function sendPaymentRejected(params: {
   to: string;
   playerName: string;

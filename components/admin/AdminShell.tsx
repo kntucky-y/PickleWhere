@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/session";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
+import { getPendingApplicationCount } from "@/lib/data";
 import { AdminSidebar } from "./AdminSidebar";
 
 /** Server shell for all operator pages: guards the session and renders the sidebar. */
@@ -17,6 +18,10 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
     ? await Court.findById(session.user.courtId).select("name").lean<{ name: string }>()
     : null;
 
+  // Pending partner applications drive the sidebar badge (admins only).
+  const pendingApplications =
+    session.user.role === "ADMIN" ? await getPendingApplicationCount() : 0;
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-surface-off-white">
       <AdminSidebar
@@ -26,6 +31,7 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
           role: session.user.role as "ADMIN" | "OWNER",
           courtName: court?.name,
         }}
+        badges={{ applications: pendingApplications }}
       />
       <main className="flex-1 overflow-x-hidden">
         <div className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-8">

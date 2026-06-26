@@ -9,7 +9,7 @@ import { Icon } from "@/components/shared/Icon";
 
 type Role = "ADMIN" | "OWNER";
 
-const NAV: { href: string; label: string; icon: string; roles: Role[] }[] = [
+const NAV: { href: string; label: string; icon: string; roles: Role[]; badgeKey?: string }[] = [
   { href: "/admin", label: "Dashboard", icon: "dashboard", roles: ["ADMIN", "OWNER"] },
   { href: "/admin/courts", label: "Courts", icon: "stadium", roles: ["ADMIN"] },
   { href: "/admin/bookings", label: "Bookings", icon: "event_note", roles: ["ADMIN", "OWNER"] },
@@ -17,13 +17,16 @@ const NAV: { href: string; label: string; icon: string; roles: Role[] }[] = [
   { href: "/admin/slots", label: "Availability", icon: "calendar_today", roles: ["OWNER"] },
   { href: "/admin/courts", label: "Court Profile", icon: "stadium", roles: ["OWNER"] },
   { href: "/admin/owners", label: "Owners", icon: "group", roles: ["ADMIN"] },
+  { href: "/admin/applications", label: "Applications", icon: "inbox", roles: ["ADMIN"], badgeKey: "applications" },
   { href: "/admin/analytics", label: "Analytics", icon: "analytics", roles: ["ADMIN"] },
 ];
 
 export function AdminSidebar({
   user,
+  badges = {},
 }: {
   user: { name: string; role: Role; courtName?: string };
+  badges?: Record<string, number>;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -72,6 +75,11 @@ export function AdminSidebar({
           >
             <Icon name={n.icon} />
             {n.label}
+            {n.badgeKey && badges[n.badgeKey] > 0 && (
+              <span className="ml-auto bg-clay-orange text-white text-[10px] font-label-bold px-1.5 border border-deep-ink">
+                {badges[n.badgeKey]}
+              </span>
+            )}
           </Link>
         ))}
         <button

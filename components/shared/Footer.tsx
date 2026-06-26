@@ -2,9 +2,9 @@ import Link from "next/link";
 
 const links = [
   { href: "/about", label: "About" },
+  { href: "/partner", label: "List Your Court" },
   { href: "/admin/login", label: "For Operators" },
   { href: "/help", label: "Help" },
-  { href: "/contact", label: "Contact" },
 ];
 
 export function Footer() {
