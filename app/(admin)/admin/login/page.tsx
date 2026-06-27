@@ -80,8 +80,10 @@ export default function AdminLoginPage() {
           </form>
           <div className="border-t-2 border-deep-ink bg-surface-container px-6 py-3 text-center">
             <p className="font-body-md text-sm text-on-surface-variant">
-              Admin: <strong>admin@picklewhere.ph</strong> · Owner:{" "}
-              <strong>owner@the-courts-of-cebu.ph</strong> · <strong>password123</strong>
+              Court owner?{" "}
+              <Link href="/partner" className="text-court-green font-bold underline">
+                List your court
+              </Link>
             </p>
           </div>
         </div>

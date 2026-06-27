@@ -91,23 +91,26 @@ async function main() {
   console.log(`✔ imported ${docs.length} discovery courts across ${lgus.length} LGUs`);
   console.log(`   LGUs: ${lgus.join(", ")}`);
 
-  // Ensure a platform admin exists (idempotent) so the DB is usable on day one.
-  const hasAdmin = await Admin.exists({ role: "ADMIN" });
-  if (!hasAdmin) {
-    const email = (process.env.ADMIN_EMAIL || "admin@picklewhere.ph").toLowerCase();
-    const password = process.env.ADMIN_PASSWORD || "changeme123";
+  // Ensure the platform admin matches the configured credentials (idempotent).
+  const email = (process.env.ADMIN_EMAIL || "adminpicklewhere@gmail.com").toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  let admin = await Admin.findOne({ role: "ADMIN" });
+  if (!admin) {
     await Admin.create({
       email,
-      passwordHash: await bcrypt.hash(password, 10),
+      passwordHash: await bcrypt.hash(password || "changeme123", 10),
       role: "ADMIN",
       name: "Platform Admin",
+      isActive: true,
     });
     console.log(`✔ created platform admin: ${email}`);
-    if (!process.env.ADMIN_PASSWORD) {
-      console.log("   ⚠ using default password 'changeme123' — change it after first login.");
-    }
+    if (!password) console.log("   ⚠ default password 'changeme123' — set ADMIN_PASSWORD and re-run.");
   } else {
-    console.log("✔ platform admin already exists (left as-is)");
+    admin.email = email;
+    admin.isActive = true;
+    if (password) admin.passwordHash = await bcrypt.hash(password, 10);
+    await admin.save();
+    console.log(`✔ platform admin set to ${email}${password ? " (password updated)" : ""}`);
   }
 
   await mongoose.disconnect();
