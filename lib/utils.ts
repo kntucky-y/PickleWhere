@@ -13,6 +13,23 @@ export function generateBookingRef(): string {
   return `PW-${ref}`;
 }
 
+/**
+ * Local calendar date as "YYYY-MM-DD". Use this instead of
+ * `new Date().toISOString().slice(0,10)`, which returns the UTC date and rolls
+ * back a day in UTC+8 (Cebu) — the cause of off-by-one booking dates.
+ */
+export function toDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** Today's local calendar date as "YYYY-MM-DD". */
+export function todayStr(): string {
+  return toDateStr(new Date());
+}
+
 /** Format a YYYY-MM-DD string as e.g. "Jun 25, 2026". */
 export function formatDate(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00");

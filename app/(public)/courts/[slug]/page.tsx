@@ -10,7 +10,13 @@ import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
-export default async function CourtDetailPage({ params }: { params: { slug: string } }) {
+export default async function CourtDetailPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { date?: string };
+}) {
   const court = await getCourtBySlug(params.slug);
   if (!court) notFound();
 
@@ -135,7 +141,7 @@ export default async function CourtDetailPage({ params }: { params: { slug: stri
         </div>
 
         <div className="lg:col-span-4">
-          <BookingBox court={court} />
+          <BookingBox court={court} initialDate={searchParams.date} />
         </div>
       </div>
     </main>

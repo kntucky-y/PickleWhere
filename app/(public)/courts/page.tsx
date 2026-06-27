@@ -153,7 +153,10 @@ function SearchInner() {
               No courts match your filters. Try widening your search.
             </p>
           )}
-          {courts.map((c) => (
+          {courts.map((c) => {
+            // Carry the chosen date through to the court detail / booking flow.
+            const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
+            return (
             <article
               key={c._id}
               onMouseEnter={() => setActiveId(c._id)}
@@ -167,13 +170,13 @@ function SearchInner() {
               <div className="absolute top-2 right-2 z-10">
                 <BookmarkButton courtId={c._id} />
               </div>
-              <Link href={`/courts/${c.slug}`} className="h-40 border-b-2 border-deep-ink w-full relative overflow-hidden block">
+              <Link href={courtHref} className="h-40 border-b-2 border-deep-ink w-full relative overflow-hidden block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={c.photos[0]} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
               </Link>
               <div className="p-4 flex flex-col gap-2">
                 <div className="flex justify-between items-start gap-2">
-                  <Link href={`/courts/${c.slug}`}>
+                  <Link href={courtHref}>
                     <h4 className="font-headline-md text-[22px] uppercase leading-tight">{c.name}</h4>
                   </Link>
                   <div className="bg-pickle-volt text-deep-ink px-2 py-1 border border-deep-ink font-button-text text-[12px] shrink-0">
@@ -200,7 +203,7 @@ function SearchInner() {
                   )}
                 </div>
                 <Link
-                  href={`/courts/${c.slug}`}
+                  href={courtHref}
                   className={`mt-1 w-full text-center font-button-text text-button-text uppercase py-2 border-2 border-deep-ink transition-colors ${
                     c.isBookable ? "bg-pickle-volt text-deep-ink hover:bg-surface-container" : "bg-white text-deep-ink hover:bg-surface"
                   }`}
@@ -209,7 +212,8 @@ function SearchInner() {
                 </Link>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </aside>
       <CompareBar />

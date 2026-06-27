@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/db";
 import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
@@ -86,6 +87,11 @@ export async function PATCH(
       });
     }
   }
+
+  // Invalidate the cached operator views that depend on booking/payment state.
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin");
 
   return NextResponse.json({ payment: serialize(payment) });
 }

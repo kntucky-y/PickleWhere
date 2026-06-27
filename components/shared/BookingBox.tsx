@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
-import { peso, formatTime } from "@/lib/utils";
+import { peso, formatTime, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
@@ -15,7 +15,7 @@ function nextDays(n: number) {
     const d = new Date();
     d.setDate(d.getDate() + i);
     out.push({
-      date: d.toISOString().slice(0, 10),
+      date: toDateStr(d),
       dow: i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" }),
       day: String(d.getDate()),
       isToday: i === 0,
@@ -24,10 +24,13 @@ function nextDays(n: number) {
   return out;
 }
 
-export function BookingBox({ court }: { court: CourtDTO }) {
+export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDate?: string }) {
   const router = useRouter();
   const days = nextDays(7);
-  const [date, setDate] = useState(days[0].date);
+  // Carry a date chosen on the search page (guard: must be today or later).
+  const [date, setDate] = useState(
+    initialDate && initialDate >= todayStr() ? initialDate : days[0].date
+  );
   const [units, setUnits] = useState<CourtUnitDTO[]>([]);
   const [unitId, setUnitId] = useState<string | undefined>();
   const [slots, setSlots] = useState<SlotDTO[]>([]);
@@ -69,9 +72,15 @@ export function BookingBox({ court }: { court: CourtDTO }) {
 
   const selectedUnit = units.find((u) => u._id === unitId);
 
-  /** Tap to set a start hour, then tap another hour to extend the block. */
+  /** Tap to set a start hour, then tap another hour to extend the block.
+   *  Tapping the single selected hour again clears it (toggle off). */
   function pick(s: SlotDTO) {
     const h = slotHour(s.startTime);
+    if (selected.length === 1 && slotHour(selected[0].startTime) === h) {
+      setAnchorHour(null);
+      setSelected([]);
+      return;
+    }
     if (anchorHour === null) {
       setAnchorHour(h);
       setSelected([s]);

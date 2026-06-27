@@ -125,6 +125,21 @@ export async function sendApplicationRejected(params: {
   );
 }
 
+export async function sendPasswordOtp(params: { to: string; code: string }) {
+  const { to, code } = params;
+  return send(
+    to,
+    `Your PickleWhere password reset code`,
+    `<p>Hi,</p>
+     <p>Use this code to reset your PickleWhere password:</p>
+     <p style="font-size:28px;font-weight:700;letter-spacing:6px;
+               background:#CCFF00;border:2px solid #121212;display:inline-block;
+               padding:10px 20px">${code}</p>
+     <p>This code expires in 10 minutes. If you didn't request a reset, you can ignore this email.</p>
+     <p>— PickleWhere</p>`
+  );
+}
+
 export async function sendPaymentRejected(params: {
   to: string;
   playerName: string;

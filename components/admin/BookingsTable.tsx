@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { peso, formatDate, formatTime } from "@/lib/utils";
@@ -29,8 +30,24 @@ const BADGE: Record<string, string> = {
 const FILTERS = ["All", "PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"];
 
 export function BookingsTable({ initial }: { initial: Row[] }) {
+  const router = useRouter();
   const [rows, setRows] = useState(initial);
   const [filter, setFilter] = useState("All");
+
+  // Keep `rows` in sync when the server re-renders fresh data (e.g. after a
+  // payment is approved elsewhere and the page is revisited/refocused).
+  useEffect(() => {
+    setRows(initial);
+  }, [initial]);
+
+  // Pull fresh data whenever this view is shown or the tab regains focus, so a
+  // payment approved on the Payments page reflects here without a hard reload.
+  useEffect(() => {
+    router.refresh();
+    const onFocus = () => router.refresh();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [router]);
 
   async function setStatus(id: string, status: string) {
     try {

@@ -10,7 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
-import { peso, formatTime, formatDate } from "@/lib/utils";
+import { peso, formatTime, formatDate, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
@@ -23,10 +23,6 @@ const formSchema = z.object({
   playerEmail: z.string().email("Enter a valid email"),
 });
 type FormValues = z.infer<typeof formSchema>;
-
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function BookingForm({
   court,
@@ -129,9 +125,14 @@ export function BookingForm({
     clearSelection();
   }
 
-  /** Tap to set a start hour, then tap another hour to extend the block. */
+  /** Tap to set a start hour, then tap another hour to extend the block.
+   *  Tapping the single selected hour again clears it (toggle off). */
   function pick(s: SlotDTO) {
     const h = slotHour(s.startTime);
+    if (selected.length === 1 && slotHour(selected[0].startTime) === h) {
+      clearSelection();
+      return;
+    }
     if (anchorHour === null) {
       setAnchorHour(h);
       setSelected([s]);
@@ -163,7 +164,7 @@ export function BookingForm({
     const cells: ({ day: number; dateStr: string; selectable: boolean } | null)[] = [];
     for (let i = 0; i < firstDow; i++) cells.push(null);
     for (let d = 1; d <= daysInMonth; d++) {
-      const ds = new Date(year, month, d).toISOString().slice(0, 10);
+      const ds = toDateStr(new Date(year, month, d));
       cells.push({ day: d, dateStr: ds, selectable: ds >= today });
     }
     return cells;

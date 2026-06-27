@@ -71,6 +71,12 @@ export default function AdminLoginPage() {
               {loading ? "Signing in…" : "Sign In"}
               <Icon name="arrow_forward" />
             </button>
+            <Link
+              href="/forgot?type=admin"
+              className="block text-center font-label-bold text-label-bold uppercase text-court-green hover:underline"
+            >
+              Forgot password?
+            </Link>
           </form>
           <div className="border-t-2 border-deep-ink bg-surface-container px-6 py-3 text-center">
             <p className="font-body-md text-sm text-on-surface-variant">

@@ -1,14 +1,25 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from "@react-google-maps/api";
-import { useState } from "react";
 import { CourtDTO } from "@/types";
-import { peso } from "@/lib/utils";
 
 type Court = CourtDTO & { distanceKm?: number };
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
+
+/** Neo-brutalist teardrop pin as an SVG string. Active = pickle-volt body. */
+function pinSvg(active: boolean): string {
+  const body = active ? "#CCFF00" : "#004B23";
+  const dot = active ? "#004B23" : "#CCFF00";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="48" viewBox="0 0 36 48">
+    <path d="M18 1C9 1 1.5 8.2 1.5 17.5 1.5 29 18 46 18 46s16.5-17 16.5-28.5C34.5 8.2 27 1 18 1z" fill="${body}" stroke="#121212" stroke-width="2.5"/>
+    <circle cx="18" cy="17.5" r="6.5" fill="${dot}" stroke="#121212" stroke-width="2"/>
+  </svg>`;
+}
+
+const pinDataUri = (active: boolean) =>
+  `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(pinSvg(active))}`;
 
 /** Live Google Map when a key is configured. */
 function LiveMap({
@@ -34,39 +45,53 @@ function LiveMap({
     return <div className="w-full h-full flex items-center justify-center bg-surface-variant">Loading map…</div>;
   }
 
+  const icon = (active: boolean): google.maps.Icon => {
+    const w = active ? 46 : 36;
+    const h = active ? 61 : 48;
+    return {
+      url: pinDataUri(active),
+      scaledSize: new google.maps.Size(w, h),
+      anchor: new google.maps.Point(w / 2, h),
+    };
+  };
+
   return (
     <GoogleMap
       mapContainerStyle={{ width: "100%", height: "100%" }}
       center={center}
-      zoom={12}
+      zoom={courts.length === 1 ? 15 : 12}
       options={{ disableDefaultUI: true, zoomControl: true }}
     >
-      {courts.map((c) => (
-        <MarkerF
-          key={c._id}
-          position={c.coordinates}
-          onClick={() => {
-            setOpen(c._id);
-            onSelect?.(c._id);
-          }}
-          label={{ text: peso(c.pricePerHour), className: "font-bold", color: activeId === c._id ? "#004B23" : "#121212" }}
-        >
-          {open === c._id && (
-            <InfoWindowF position={c.coordinates} onCloseClick={() => setOpen(null)}>
-              <div>
-                <strong>{c.name}</strong>
-                <br />
-                {c.city} · {peso(c.pricePerHour)}/hr
-              </div>
-            </InfoWindowF>
-          )}
-        </MarkerF>
-      ))}
+      {courts.map((c) => {
+        const active = activeId === c._id;
+        return (
+          <MarkerF
+            key={c._id}
+            position={c.coordinates}
+            icon={icon(active)}
+            zIndex={active ? 999 : undefined}
+            onClick={() => {
+              setOpen(c._id);
+              onSelect?.(c._id);
+            }}
+          >
+            {open === c._id && (
+              <InfoWindowF position={c.coordinates} onCloseClick={() => setOpen(null)}>
+                <div style={{ fontWeight: 700 }}>
+                  {c.name}
+                  <br />
+                  <span style={{ fontWeight: 400 }}>{c.city}</span>
+                </div>
+              </InfoWindowF>
+            )}
+          </MarkerF>
+        );
+      })}
     </GoogleMap>
   );
 }
 
-/** Stub map — styled grid with positioned price pins. Used until a Maps key is set. */
+/** Stub map — styled grid with positioned pins. Used until a Maps key is set. */
 function StubMap({
   courts,
   activeId,
@@ -76,7 +101,6 @@ function StubMap({
   activeId?: string;
   onSelect?: (id: string) => void;
 }) {
-  // Normalise coordinates into the box (Metro Cebu bounds).
   const lats = courts.map((c) => c.coordinates.lat);
   const lngs = courts.map((c) => c.coordinates.lng);
   const minLat = Math.min(...lats, 10.2), maxLat = Math.max(...lats, 10.4);
@@ -97,17 +121,13 @@ function StubMap({
           <button
             key={c._id}
             onClick={() => onSelect?.(c._id)}
-            className="absolute -translate-x-1/2 -translate-y-1/2 group"
-            style={pos(c)}
-          >
-            <div
-              className={`font-headline-md text-[16px] px-3 py-1 border-2 border-deep-ink transition-colors shadow-hard ${
-                active ? "bg-pickle-volt text-deep-ink scale-110" : "bg-deep-ink text-pickle-volt group-hover:bg-pickle-volt group-hover:text-deep-ink"
-              }`}
-            >
-              {peso(c.pricePerHour)}
-            </div>
-          </button>
+            aria-label={c.name}
+            title={c.name}
+            className="absolute -translate-x-1/2 -translate-y-full origin-bottom transition-transform hover:scale-110"
+            style={{ ...pos(c), zIndex: active ? 50 : 10 }}
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{ __html: pinSvg(active) }}
+          />
         );
       })}
     </div>

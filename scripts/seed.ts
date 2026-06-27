@@ -13,7 +13,7 @@ import Slot from "../models/Slot";
 import Booking from "../models/Booking";
 import Payment from "../models/Payment";
 import Admin from "../models/Admin";
-import { generateBookingRef } from "../lib/utils";
+import { generateBookingRef, toDateStr } from "../lib/utils";
 import { priceForHour } from "../lib/pricing";
 
 type SurfaceType = "hard" | "wood" | "synthetic" | "concrete" | "acrylic";
@@ -306,7 +306,7 @@ const courts = [
 function dateStr(offsetDays: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return toDateStr(d); // local calendar date — matches the booking UI
 }
 
 async function main() {
