@@ -309,11 +309,26 @@ function dateStr(offsetDays: number): string {
   return toDateStr(d); // local calendar date — matches the booking UI
 }
 
+/** Demo seed is destructive — only allow it against a local database. */
+function assertLocalDb(uri: string) {
+  const host = (uri.match(/^mongodb(?:\+srv)?:\/\/(?:[^@/]+@)?([^/?]+)/)?.[1] ?? "").toLowerCase();
+  const isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|mongo)(:|$)/.test(host);
+  if (!isLocal && process.env.ALLOW_REMOTE_SEED !== "1") {
+    console.error(
+      `✖ Refusing to seed a non-local database (host: ${host}).\n` +
+        `  'npm run seed' wipes all collections — it's for local dev only.\n` +
+        `  Point MONGODB_URI at localhost, or set ALLOW_REMOTE_SEED=1 to override.`
+    );
+    process.exit(1);
+  }
+}
+
 async function main() {
   if (!MONGODB_URI) {
     console.error("✖ MONGODB_URI is not set. Add it to .env.local and retry.");
     process.exit(1);
   }
+  assertLocalDb(MONGODB_URI);
   await mongoose.connect(MONGODB_URI);
   console.log("✔ connected to MongoDB");
 
