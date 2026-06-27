@@ -26,9 +26,18 @@ export async function connectDB() {
   if (!cached.promise) {
     cached.promise = mongoose.connect(MONGODB_URI, {
       bufferCommands: false,
+      serverSelectionTimeoutMS: 10000,
     });
   }
 
-  cached.conn = await cached.promise;
+  try {
+    cached.conn = await cached.promise;
+  } catch (err) {
+    // Don't cache a failed connection — otherwise a warm serverless instance
+    // keeps replaying the same failure (e.g. a transient Atlas/whitelist hiccup
+    // at cold start) forever. Reset so the next request retries from scratch.
+    cached.promise = null;
+    throw err;
+  }
   return cached.conn;
 }
