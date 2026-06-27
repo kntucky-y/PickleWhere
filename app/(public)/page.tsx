@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const steps = [
   { icon: "location_on", title: "Find a court", body: "Browse courts across Metro Cebu based on your location, preferred surface, and amenities." },
   { icon: "event_available", title: "Book a slot", body: "Check real-time availability and secure your preferred time block instantly." },
-  { icon: "sports_tennis", title: "Pay & play", body: "Send your GCash payment, get verified by the court, grab your paddle, and play." },
+  { icon: "pickleball", title: "Pay & play", body: "Send your GCash payment, get verified by the court, grab your paddle, and play." },
 ];
 
 export default async function HomePage() {

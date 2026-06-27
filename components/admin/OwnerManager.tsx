@@ -20,6 +20,14 @@ type Owner = {
  */
 export function OwnerManager({ initial }: { initial: Owner[] }) {
   const [owners, setOwners] = useState(initial);
+  const [query, setQuery] = useState("");
+
+  const q = query.trim().toLowerCase();
+  const visible = q
+    ? owners.filter((o) =>
+        [o.name, o.email, o.courtId?.name].some((v) => v?.toLowerCase().includes(q))
+      )
+    : owners;
 
   async function toggleActive(o: Owner) {
     try {
@@ -49,12 +57,33 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
         <a href="/admin/applications" className="text-court-green underline">application</a>.
       </p>
 
+      {owners.length > 0 && (
+        <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2">
+          <Icon name="search" className="text-outline" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search owners by name, email, or court…"
+            className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
+          />
+          {query && (
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-outline hover:text-deep-ink">
+              <Icon name="close" className="text-base" />
+            </button>
+          )}
+        </div>
+      )}
+
       {owners.length === 0 ? (
         <p className="font-body-md text-on-surface-variant border-2 border-dashed border-outline p-6 text-center">
           No owners yet — approve an application to onboard one.
         </p>
+      ) : visible.length === 0 ? (
+        <p className="font-body-md text-on-surface-variant border-2 border-dashed border-outline p-6 text-center">
+          No owners match &ldquo;{query}&rdquo;.
+        </p>
       ) : (
-        owners.map((o) => (
+        visible.map((o) => (
           <div key={o._id} className="bg-surface border-2 border-deep-ink p-4 flex items-center justify-between gap-4">
             <div>
               <div className="font-headline-md text-[16px] uppercase">{o.name}</div>

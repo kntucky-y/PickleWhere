@@ -9,7 +9,7 @@ import {
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
-import { formatTime, peso } from "@/lib/utils";
+import { formatTime, peso, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export default async function AdminDashboard() {
   if (session!.user.role === "ADMIN") return <PlatformDashboard />;
 
   const courtId = session!.user.courtId!;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
 
   const [stats, pending, todayBookings] = await Promise.all([
     getAdminStats(courtId),
@@ -45,7 +45,7 @@ export default async function AdminDashboard() {
       {/* Stat cards */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
         <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
-        <StatCard label="Today's Bookings" value={stats.todayBookings} icon="sports_tennis" accentClass="text-court-green" />
+        <StatCard label="Today's Bookings" value={stats.todayBookings} icon="pickleball" accentClass="text-court-green" />
         <StatCard label="Utilization" value={`${stats.utilization}%`} icon="analytics" highlight />
       </section>
 
@@ -123,7 +123,7 @@ async function PlatformDashboard() {
         <StatCard label="Active Courts" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" />
         <StatCard label="Court Owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" />
         <StatCard label="Total Bookings" value={stats.totalBookings} icon="event_note" highlight />
-        <StatCard label="Bookable Courts" value={stats.bookableCourts} icon="sports_tennis" accentClass="text-court-green" />
+        <StatCard label="Bookable Courts" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" />
         <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
         <StatCard label="Verified Revenue" value={peso(stats.revenue)} icon="payments" highlight />
       </section>

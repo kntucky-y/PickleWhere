@@ -25,9 +25,13 @@ export function toDateStr(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-/** Today's local calendar date as "YYYY-MM-DD". */
+/**
+ * Today's calendar date in Cebu (Asia/Manila) as "YYYY-MM-DD" — independent of
+ * the server timezone, so dashboard "today" stats are correct on Vercel (UTC)
+ * and match the dates clients (in Cebu) store.
+ */
 export function todayStr(): string {
-  return toDateStr(new Date());
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 }
 
 /** Format a YYYY-MM-DD string as e.g. "Jun 25, 2026". */

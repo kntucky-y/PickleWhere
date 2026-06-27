@@ -31,7 +31,7 @@ export default function PlayerLoginPage() {
       <div className="w-full max-w-md">
         <div className="bg-surface border-2 border-deep-ink shadow-hard-lg">
           <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 flex items-center gap-3">
-            <Icon name="sports_tennis" className="text-3xl text-deep-ink" fill />
+            <Icon name="pickleball" className="text-3xl text-deep-ink" />
             <div>
               <h1 className="font-headline-md text-headline-md text-deep-ink uppercase leading-none">Player Login</h1>
               <p className="font-label-bold text-label-bold text-deep-ink uppercase mt-1">Track your bookings</p>

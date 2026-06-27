@@ -33,8 +33,16 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
 
   const set = (k: keyof typeof form, v: any) => setForm((f) => ({ ...f, [k]: v }));
+
+  const q = query.trim().toLowerCase();
+  const visible = q
+    ? courts.filter((c) =>
+        [c.name, c.city, c.address].some((v) => v?.toLowerCase().includes(q))
+      )
+    : courts;
 
   async function toggle(court: CourtDTO, field: "isActive" | "isBookable") {
     const next = !court[field];
@@ -75,10 +83,24 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+        <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2 flex-1 sm:max-w-sm">
+          <Icon name="search" className="text-outline" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search courts by name, city, or address…"
+            className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
+          />
+          {query && (
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-outline hover:text-deep-ink">
+              <Icon name="close" className="text-base" />
+            </button>
+          )}
+        </div>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-5 py-3 bg-pickle-volt hover:bg-court-green hover:text-white transition-colors flex items-center gap-2"
+          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-5 py-3 bg-pickle-volt hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
         >
           <Icon name={showForm ? "close" : "add"} /> {showForm ? "Cancel" : "New Court"}
         </button>
@@ -143,6 +165,11 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         </form>
       )}
 
+      <p className="font-label-bold text-label-bold uppercase text-on-surface-variant">
+        {visible.length} {visible.length === 1 ? "court" : "courts"}
+        {q && ` matching “${query}”`}
+      </p>
+
       <div className="border-2 border-deep-ink overflow-x-auto">
         <table className="w-full border-collapse min-w-[720px]">
           <thead className="bg-deep-ink text-white">
@@ -155,7 +182,14 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             </tr>
           </thead>
           <tbody>
-            {courts.map((c) => (
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={6} className="p-8 text-center font-body-md text-on-surface-variant">
+                  No courts match &ldquo;{query}&rdquo;.
+                </td>
+              </tr>
+            )}
+            {visible.map((c) => (
               <tr key={c._id} className="border-t-2 border-deep-ink font-body-md text-body-md">
                 <td className="p-3 font-bold">{c.name}</td>
                 <td className="p-3">{c.city}</td>

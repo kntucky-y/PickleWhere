@@ -7,6 +7,7 @@ import Admin from "@/models/Admin";
 import CourtUnit from "@/models/CourtUnit";
 import PartnerApplication from "@/models/PartnerApplication";
 import { serialize } from "./serialize";
+import { todayStr } from "./utils";
 import { CourtDTO, CourtUnitDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
 
 void Payment;
@@ -66,7 +67,7 @@ export async function getBookingByRef(
 
 export async function getAdminStats(courtId: string) {
   await connectDB();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);
 

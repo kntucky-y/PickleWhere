@@ -5,7 +5,7 @@ export function amenityIcon(amenity: string): string {
   if (a.includes("air") || a.includes("a/c") || a.includes("condition")) return "ac_unit";
   if (a.includes("restroom") || a.includes("toilet")) return "wc";
   if (a.includes("shower")) return "shower";
-  if (a.includes("rental") || a.includes("paddle")) return "sports_tennis";
+  if (a.includes("rental") || a.includes("paddle")) return "pickleball";
   if (a.includes("water")) return "local_drink";
   if (a.includes("light")) return "lightbulb";
   if (a.includes("cafe") || a.includes("food")) return "restaurant";

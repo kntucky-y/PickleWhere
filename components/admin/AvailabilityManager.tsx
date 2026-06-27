@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { CourtUnitDTO, SlotDTO } from "@/types";
-import { peso, formatTime, formatDate } from "@/lib/utils";
+import { peso, formatTime, formatDate, todayStr } from "@/lib/utils";
 import { priceForHour, priceLabel } from "@/lib/pricing";
 import { Icon } from "@/components/shared/Icon";
 
@@ -18,7 +18,7 @@ export function AvailabilityManager({
   close: string;
 }) {
   const [unitId, setUnitId] = useState(units[0]?._id);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(todayStr());
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);

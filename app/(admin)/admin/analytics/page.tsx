@@ -31,7 +31,7 @@ export default async function AdminAnalyticsPage() {
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
         <Stat label="Total Courts" value={stats.totalCourts} icon="stadium" />
-        <Stat label="Bookable Courts" value={stats.bookableCourts} icon="sports_tennis" />
+        <Stat label="Bookable Courts" value={stats.bookableCourts} icon="pickleball" />
         <Stat label="Court Owners" value={stats.totalOwners} icon="group" />
         <Stat label="Total Bookings" value={stats.totalBookings} icon="event_note" />
         <Stat label="Pending Payments" value={stats.pendingPayments} icon="payments" />
