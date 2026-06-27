@@ -1680,8 +1680,8 @@
     "city": "Liloan",
     "municipality": "Liloan",
     "coordinates": {
-      "lat": 10.3157,
-      "lng": 123.8854
+      "lat": 10.376586503051682, 
+      "lng": 124.00562255971509
     },
     "pricePerHour": 150,
     "surfaceType": "concrete",
