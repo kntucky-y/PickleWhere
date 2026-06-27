@@ -16,12 +16,14 @@ type Court = CourtDTO & { distanceKm?: number };
 type CourtType = "all" | "indoor" | "outdoor";
 type Sort = "rating" | "price" | "price-desc" | "distance";
 
-const CITIES = ["All Metro Cebu", "Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City"];
+const ALL_CITIES = "All Metro Cebu";
 
 function SearchInner() {
   const sp = useSearchParams();
   const [q, setQ] = useState(sp.get("q") ?? "");
-  const [city, setCity] = useState(sp.get("city") ?? "All Metro Cebu");
+  const [city, setCity] = useState(sp.get("city") ?? ALL_CITIES);
+  // LGUs that actually have courts — loaded from the DB so the filter tracks data.
+  const [cities, setCities] = useState<string[]>([ALL_CITIES]);
   const [date, setDate] = useState(sp.get("date") ?? "");
   const [type, setType] = useState<CourtType>("all");
   const [maxPrice, setMaxPrice] = useState(500);
@@ -48,6 +50,13 @@ function SearchInner() {
     fetchCourts();
   }, [fetchCourts]);
 
+  useEffect(() => {
+    axios
+      .get("/api/cities")
+      .then(({ data }) => setCities([ALL_CITIES, ...data.cities]))
+      .catch(() => {});
+  }, []);
+
   return (
     <main className="flex-grow flex flex-col md:flex-row w-full max-w-container-max mx-auto md:h-[calc(100vh-69px)]">
       {/* Filters */}
@@ -63,7 +72,7 @@ function SearchInner() {
               onChange={(e) => setCity(e.target.value)}
               className="w-full bg-surface border-2 border-deep-ink px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none"
             >
-              {CITIES.map((c) => (
+              {cities.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

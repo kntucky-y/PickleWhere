@@ -20,7 +20,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
       <Link href={`/courts/${court.slug}`} className="block h-48 border-b-2 border-deep-ink overflow-hidden relative">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={court.photos[0]}
+          src={court.photos[0] ?? "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=80"}
           alt={court.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />

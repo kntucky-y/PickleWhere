@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "import:courts": "tsx scripts/import-courts.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

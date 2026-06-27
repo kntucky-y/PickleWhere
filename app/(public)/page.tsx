@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getPopularCourts } from "@/lib/data";
+import { getPopularCourts, getCities } from "@/lib/data";
 import { CourtCard } from "@/components/shared/CourtCard";
 import { HeroSearch } from "@/components/shared/HeroSearch";
 import { Icon } from "@/components/shared/Icon";
@@ -7,13 +7,13 @@ import { Icon } from "@/components/shared/Icon";
 export const dynamic = "force-dynamic";
 
 const steps = [
-  { icon: "location_on", title: "Find a court", body: "Browse available courts in Cebu based on your location, preferred surface, and amenities." },
+  { icon: "location_on", title: "Find a court", body: "Browse courts across Metro Cebu based on your location, preferred surface, and amenities." },
   { icon: "event_available", title: "Book a slot", body: "Check real-time availability and secure your preferred time block instantly." },
   { icon: "sports_tennis", title: "Pay & play", body: "Send your GCash payment, get verified by the court, grab your paddle, and play." },
 ];
 
 export default async function HomePage() {
-  const popular = await getPopularCourts(3);
+  const [popular, cities] = await Promise.all([getPopularCourts(3), getCities()]);
 
   return (
     <main>
@@ -23,22 +23,24 @@ export default async function HomePage() {
           <h1 className="font-display-lg text-display-lg text-pickle-volt uppercase mb-6 leading-none tracking-tighter">
             Find &amp; book a<br />
             pickleball court<br />
-            near you in Cebu
+            across Metro Cebu
           </h1>
           <div className="md:flex md:justify-start justify-center flex">
             <HeroSearch />
           </div>
-          <div className="mt-6 flex flex-wrap gap-2 justify-center md:justify-start">
-            {["Cebu City", "Mandaue City", "Lapu-Lapu City", "Talisay City"].map((c) => (
-              <Link
-                key={c}
-                href={`/courts?city=${encodeURIComponent(c)}`}
-                className="bg-white/10 hover:bg-pickle-volt hover:text-deep-ink border-2 border-white/40 text-white px-4 py-1 font-label-bold text-label-bold uppercase transition-colors"
-              >
-                {c}
-              </Link>
-            ))}
-          </div>
+          {cities.length > 0 && (
+            <div className="mt-6 flex flex-wrap gap-2 justify-center md:justify-start">
+              {cities.map((c) => (
+                <Link
+                  key={c}
+                  href={`/courts?city=${encodeURIComponent(c)}`}
+                  className="bg-white/10 hover:bg-pickle-volt hover:text-deep-ink border-2 border-white/40 text-white px-4 py-1 font-label-bold text-label-bold uppercase transition-colors"
+                >
+                  {c}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

@@ -1,0 +1,1889 @@
+[
+  {
+    "name": "HQ Pickleball Cebu",
+    "slug": "hq-pickleball-cebu",
+    "description": "24-hour outdoor facility with a professional gritty (PPA-style) surface and free parking along Archbishop Reyes Ave.",
+    "address": "8WF4+43F, Archbishop Reyes Ave, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.3226095,
+      "lng": 123.9049703
+    },
+    "pricePerHour": 600,
+    "surfaceType": "acrylic",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Free parking",
+      "Paddle rentals",
+      "Online booking"
+    ],
+    "photos": [],
+    "rating": 3.5,
+    "reviewCount": 24
+  },
+  {
+    "name": "Nomads Pickleball",
+    "slug": "nomads-pickleball",
+    "description": "Intimate 2-court venue with a silica surface, clean CRs, benches and free WiFi; convenient booking but fills weeks ahead.",
+    "address": "070 R. Duterte St, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.3060053,
+      "lng": 123.8758355
+    },
+    "pricePerHour": 450,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 2,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Paddle rentals",
+      "WiFi",
+      "Clean CR",
+      "Benches",
+      "Parking",
+      "Online booking"
+    ],
+    "photos": [],
+    "rating": 4.6,
+    "reviewCount": 10,
+    "contactPhone": "0995 256 1806"
+  },
+  {
+    "name": "The Courts of Cebu",
+    "slug": "the-courts-of-cebu",
+    "description": "Large 8-court US-standard indoor facility in Mabolo with strong ventilation, bright lighting, ample parking and P50 unlimited water refill.",
+    "address": "Pres. Magsaysay St, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.3286974,
+      "lng": 123.917798
+    },
+    "pricePerHour": 550,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 8,
+    "operatingHours": {
+      "open": "10:00",
+      "close": "22:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Ample parking",
+      "Rentals",
+      "Water refill",
+      "No booking fee"
+    ],
+    "photos": [],
+    "rating": 4.2,
+    "reviewCount": 31,
+    "contactPhone": "0918 338 7438"
+  },
+  {
+    "name": "Velocity Pickleball Hub",
+    "slug": "velocity-pickleball-hub",
+    "description": "Centrally located club behind QC Pavilion on Gorordo Ave; accessible from major business parks with a friendly community.",
+    "address": "Behind QC Pavilion, Gorordo Ave, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.3166646,
+      "lng": 123.8998912
+    },
+    "pricePerHour": 550,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Accessible",
+      "Open play",
+      "Water for sale"
+    ],
+    "photos": [],
+    "rating": 4,
+    "reviewCount": 11
+  },
+  {
+    "name": "Net and Paddle Pickleball Club",
+    "slug": "net-and-paddle-pickleball-club",
+    "description": "One of Cebu City's largest clubs (up to 16 courts) with strong ventilation, big fans, good lighting, covered parking and food/drinks on-site.",
+    "address": "101 Tupas St, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.2920405,
+      "lng": 123.8891953
+    },
+    "pricePerHour": 1,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 16,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Covered parking",
+      "Food & drinks",
+      "Clean CR",
+      "Open play",
+      "Booking",
+      "Paddle Rent"
+    ],
+    "photos": [],
+    "rating": 4.6,
+    "reviewCount": 23,
+    "contactPhone": "0917 311 8202"
+  },
+  {
+    "name": "Dinkin' Park - Cebu",
+    "slug": "dinkin-park-cebu",
+    "description": "Tournament-grade, spacious, well-maintained courts in Basak San Nicolas with an adjacent coffee shop/bar.",
+    "address": "Grand Orchard South, Cebu S Rd, Basak San Nicolas, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.290175,
+      "lng": 123.8729151
+    },
+    "pricePerHour": 500,
+    "surfaceType": "acrylic",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Coffee shop/bar",
+      "Spacious",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 4.5,
+    "reviewCount": 16
+  },
+  {
+    "name": "ULRAK Pickleball Hub - Tambayan District",
+    "slug": "ulrak-pickleball-hub-tambayan-district",
+    "description": "8 indoor US-standard courts in Duljo with rentals, parking and open play; near-24-hour daily access.",
+    "address": "69 N. Bacalso Ave, Duljo (Pob.), Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.2756602,
+      "lng": 123.8523262
+    },
+    "pricePerHour": 500,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 8,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "04:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0,
+    "contactPhone": "0939 927 5311"
+  },
+  {
+    "name": "IT Park Pickleball Court",
+    "slug": "it-park-pickleball-court",
+    "description": "Public street court in Apas — the city closed off the street and painted lines; first-come, no formal management.",
+    "address": "8WM5+PV6, Apas, Cebu City, 6000 Cebu",
+    "city": "Cebu City",
+    "municipality": "Cebu City",
+    "coordinates": {
+      "lat": 10.3342883,
+      "lng": 123.9096297
+    },
+    "pricePerHour": 0,
+    "surfaceType": "concrete",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Public/free",
+      "Walk-in"
+    ],
+    "photos": [],
+    "rating": 1,
+    "reviewCount": 1
+  },
+  {
+    "name": "The Pickle Point Cebu",
+    "slug": "the-pickle-point-cebu",
+    "description": "Aesthetic outdoor 2-court spot in Centro Mandaue with good ventilation; drinks and snacks for sale, great for private groups.",
+    "address": "Centro, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3265347,
+      "lng": 123.9427513
+    },
+    "pricePerHour": 400,
+    "surfaceType": "concrete",
+    "isIndoor": false,
+    "numberOfCourts": 2,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "CR",
+      "Drinks & snacks"
+    ],
+    "photos": [],
+    "rating": 4.8,
+    "reviewCount": 9
+  },
+  {
+    "name": "Pickaball Sports Center",
+    "slug": "pickaball-sports-center",
+    "description": "7 indoor US-standard courts with a grippy surface and ample court spacing; ventilation is a known weak point.",
+    "address": "8WVV+VXC, PC St, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.344684,
+      "lng": 123.945003
+    },
+    "pricePerHour": 600,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 7,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Showers",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 3.5,
+    "reviewCount": 16
+  },
+  {
+    "name": "SweetSpot Pickleball Courts Cebu",
+    "slug": "sweetspot-pickleball-courts-cebu",
+    "description": "Candy-palette themed courts at HVG IT Park with good lighting and clean CRs; rear courts run hot.",
+    "address": "HVG IT Park, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3167206,
+      "lng": 123.9220919
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 5,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Clean CR",
+      "Fans",
+      "Lighting",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 4.1,
+    "reviewCount": 17
+  },
+  {
+    "name": "Pickle at The Kiln",
+    "slug": "pickle-at-the-kiln",
+    "description": "Premium silica-floor courts in Banilad with wide spacing, good lighting, secured/gated location and friendly staff.",
+    "address": "Hernan Cortes St, Banilad, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3356214,
+      "lng": 123.923472
+    },
+    "pricePerHour": 0,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "Secured/gated",
+      "Regulated players"
+    ],
+    "photos": [],
+    "rating": 4.4,
+    "reviewCount": 9
+  },
+  {
+    "name": "Kitchenline Pickleball Center",
+    "slug": "kitchenline-pickleball-center",
+    "description": "Well-known Mandaue facility with on-site cafe, coaching, merch, and paddle & ball rentals; advance booking needed.",
+    "address": "A. Soriano Ave, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3231343,
+      "lng": 123.9446851
+    },
+    "pricePerHour": 500,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "01:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Cafe",
+      "Coaching",
+      "Merch",
+      "Rentals",
+      "Parking",
+      "Booking"
+    ],
+    "photos": [],
+    "rating": 4.4,
+    "reviewCount": 27,
+    "contactPhone": "0945 882 1522"
+  },
+  {
+    "name": "Pickle Up Mandaue",
+    "slug": "pickle-up-mandaue",
+    "description": "24-hour pickleball court in Mandaue.",
+    "address": "8WJX+GQC, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3312973,
+      "lng": 123.9496539
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "MYM Sports Hub",
+    "slug": "mym-sports-hub",
+    "description": "5-court hub (incl. one enclosed court) with air-conditioned lounge, racket rentals and top-tier service in Opao.",
+    "address": "G Ouano St, Opao, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3277284,
+      "lng": 123.957204
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 5,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Aircon lounge",
+      "CR",
+      "Racket rental",
+      "Parking",
+      "Booking"
+    ],
+    "photos": [],
+    "rating": 4.8,
+    "reviewCount": 5
+  },
+  {
+    "name": "SMASH! Cebu",
+    "slug": "smash-cebu",
+    "description": "3 indoor US-standard courts in Mandaue with rentals, parking and open play.",
+    "address": "8WHP+FQP, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.328712,
+      "lng": 123.9369419
+    },
+    "pricePerHour": 500,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1
+  },
+  {
+    "name": "Warehouse Sports Club",
+    "slug": "warehouse-sports-club",
+    "description": "5 indoor painted courts that locals favor for ventilation over pricier nearby venues; paddle rentals and parking.",
+    "address": "9W7M+R4Q, H. Abellana, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3649732,
+      "lng": 123.9332831
+    },
+    "pricePerHour": 300,
+    "surfaceType": "concrete",
+    "isIndoor": true,
+    "numberOfCourts": 5,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "23:30",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Paddle rentals",
+      "Parking",
+      "Ventilation"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 10
+  },
+  {
+    "name": "State of Mind Pickleball",
+    "slug": "state-of-mind-pickleball",
+    "description": "4 indoor US-standard courts on St. Therese Dr with rentals, parking and open play; 24-hour access.",
+    "address": "8 St. Therese Dr, Mandaue, 6014 Cebu",
+    "city": "Mandaue City",
+    "municipality": "Mandaue City",
+    "coordinates": {
+      "lat": 10.3410696,
+      "lng": 123.9242541
+    },
+    "pricePerHour": 750,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 4,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "BTC Pickleball Lapu-Lapu",
+    "slug": "btc-pickleball-lapu-lapu",
+    "description": "Large complex (~12 fenced/private courts) open late with parking, a small store and event rentals; lighting is a known issue.",
+    "address": "1851 Pool St, Bankal, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.3083048,
+      "lng": 123.9953468
+    },
+    "pricePerHour": 500,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 12,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "Store",
+      "Event rentals",
+      "Fenced courts"
+    ],
+    "photos": [],
+    "rating": 2.7,
+    "reviewCount": 6,
+    "contactPhone": "0917 321 5781"
+  },
+  {
+    "name": "Lapu-Lapu City Cebu Pickleball Club",
+    "slug": "lapu-lapu-city-cebu-pickleball-club",
+    "description": "Private single-court venue in Provident Homes with a covered clubhouse pavilion, kitchenette and seating; beginner-friendly.",
+    "address": "Provident Homes, Kinalumsan, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.2958159,
+      "lng": 123.9452022
+    },
+    "pricePerHour": 180,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 6,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Covered pavilion",
+      "Kitchenette",
+      "Seating",
+      "Private"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 8,
+    "contactPhone": "0915 961 8329"
+  },
+  {
+    "name": "Mactan Pickleball Club",
+    "slug": "mactan-pickleball-club",
+    "description": "Garden-set venue inside a plant store/cafe with 3 mostly-shaded courts, koi ponds and jazz ambiance.",
+    "address": "Cebu Plant Company, Casanta, Soong, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.304846,
+      "lng": 124.0043842
+    },
+    "pricePerHour": 500,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Cafe",
+      "Garden",
+      "Shaded courts",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 4,
+    "contactPhone": "0917 149 1999"
+  },
+  {
+    "name": "Zions Pickleball",
+    "slug": "zions-pickleball",
+    "description": "Highly-rated courts in Celadon Town with great ambiance and popular open play; widely called the best in Lapu-Lapu.",
+    "address": "Celadon Town, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.2948594,
+      "lng": 123.9861375
+    },
+    "pricePerHour": 450,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Open play",
+      "Clean",
+      "Parking",
+      "Booking"
+    ],
+    "photos": [],
+    "rating": 4.9,
+    "reviewCount": 61,
+    "contactPhone": "0917 134 8104"
+  },
+  {
+    "name": "Runway View Pickleball Court",
+    "slug": "runway-view-pickleball-court",
+    "description": "Standard-size outdoor court with a runway view, parking and reasonable rates near the airport.",
+    "address": "8X4J+HXJ, General Aviation Rd, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.3060866,
+      "lng": 123.9821727
+    },
+    "pricePerHour": 350,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "16:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "Accessible"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 4,
+    "contactPhone": "0917 120 3106"
+  },
+  {
+    "name": "PickleBear Pickleball Court",
+    "slug": "picklebear-pickleball-court",
+    "description": "Premium insulated indoor court near Mactan Airport with a quality net, vending machine and big parking.",
+    "address": "Mactan Airport Rd, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.3102362,
+      "lng": 123.9976353
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "Vending machine",
+      "Insulated ceiling"
+    ],
+    "photos": [],
+    "rating": 4.8,
+    "reviewCount": 6
+  },
+  {
+    "name": "Hangar Pickleball Club",
+    "slug": "hangar-pickleball-club",
+    "description": "US-standard court using anti-slip silica sand for a consistent bounce near General Aviation Rd.",
+    "address": "Hangar, Back Gate - Deca 4, General Aviation Rd, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.3083861,
+      "lng": 123.9844858
+    },
+    "pricePerHour": 0,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Silica surface",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 4,
+    "reviewCount": 2
+  },
+  {
+    "name": "Side Out Pickleball Court Cebu",
+    "slug": "side-out-pickleball-court-cebu",
+    "description": "Pickleball court in Pajo, Lapu-Lapu with long daily operating hours.",
+    "address": "8X76+F2G, Pajo St, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.3136784,
+      "lng": 123.9600937
+    },
+    "pricePerHour": 300,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "23:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0,
+    "contactPhone": "0917 120 3106"
+  },
+  {
+    "name": "Dink Island Pickleball Mactan",
+    "slug": "dink-island-pickleball-mactan",
+    "description": "Outdoor island-vibe venue with silica-sand (non-skid) courts, great lighting, seats and tables.",
+    "address": "7XP8+X2X, Pak-Pakan Rd, Lapu-Lapu, 6015 Cebu",
+    "city": "Lapu-Lapu City",
+    "municipality": "Lapu-Lapu City",
+    "coordinates": {
+      "lat": 10.2874828,
+      "lng": 123.9650964
+    },
+    "pricePerHour": 0,
+    "surfaceType": "acrylic",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Seats & tables",
+      "Lighting",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 5
+  },
+  {
+    "name": "The Courtside Cebu",
+    "slug": "the-courtside-cebu",
+    "description": "Fully covered, all-weather courts at Starmall Talisay with a strong community and reliable bookings.",
+    "address": "N. Bacalso, Starmall Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.2592053,
+      "lng": 123.8235058
+    },
+    "pricePerHour": 400,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 2,
+    "operatingHours": {
+      "open": "10:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Covered courts",
+      "Open play",
+      "Booking"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 16,
+    "contactPhone": "0927 552 8537"
+  },
+  {
+    "name": "PKELL Grounds",
+    "slug": "pkell-grounds",
+    "description": "Exclusive Talisay court with friendly owners; great for private groups.",
+    "address": "28 Galaxy St, Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.249572,
+      "lng": 123.8619886
+    },
+    "pricePerHour": 300,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Private/exclusive"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1,
+    "contactPhone": "0961 449 3475"
+  },
+  {
+    "name": "JB Pickleball Court",
+    "slug": "jb-pickleball-court",
+    "description": "Spacious court in Linao, Talisay, ideal for exclusive family pickleball parties.",
+    "address": "7R78+44J, Linao, Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.2627638,
+      "lng": 123.8153795
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "22:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Spacious",
+      "Private/exclusive"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 2,
+    "contactPhone": "0950 800 1282"
+  },
+  {
+    "name": "YB Pickleball Court",
+    "slug": "yb-pickleball-court",
+    "description": "Pickleball court in Mohon, Talisay with 24-hour access.",
+    "address": "7R3C+G2R, Mohon, Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.254057,
+      "lng": 123.8199259
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1
+  },
+  {
+    "name": "Dink City Cebu",
+    "slug": "dink-city-cebu",
+    "description": "Clean, well-maintained court in Talisay with competitive energy; beginner-friendly and open to everyone.",
+    "address": "V.H. Garces St, Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.2625306,
+      "lng": 123.8553477
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Open play",
+      "Beginner-friendly"
+    ],
+    "photos": [],
+    "rating": 4.9,
+    "reviewCount": 13
+  },
+  {
+    "name": "Pickleball Court at Breakpoint",
+    "slug": "pickleball-court-at-breakpoint",
+    "description": "Pickleball court at Sta. Rita Ville, Dumlog, Talisay with long daily hours.",
+    "address": "Sta. Rita Ville, Jose Rizal St, Dumlog, Talisay, 6045 Cebu",
+    "city": "Talisay City",
+    "municipality": "Talisay City",
+    "coordinates": {
+      "lat": 10.2482266,
+      "lng": 123.842209
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "10:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "Match Point 2.0",
+    "slug": "match-point-20",
+    "description": "High-ceiling warehouse facility in Jugan with one of Cebu's best gritty surfaces, wide spacing, snack area and full meals; hot during the day.",
+    "address": "Jugan, Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3781159,
+      "lng": 123.9729215
+    },
+    "pricePerHour": 400,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Snack area/meals",
+      "Cold drinks",
+      "Parking",
+      "FB booking"
+    ],
+    "photos": [],
+    "rating": 4.1,
+    "reviewCount": 29,
+    "contactPhone": "0947 884 0746"
+  },
+  {
+    "name": "CSports Pickleball",
+    "slug": "csports-pickleball",
+    "description": "7 indoor US-standard courts in Tayud with good ambiance and responsive booking; open very late on weekends.",
+    "address": "Purok 4 Libo St, Tayud, Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3592958,
+      "lng": 123.9743215
+    },
+    "pricePerHour": 350,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 7,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "01:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play",
+      "Responsive booking"
+    ],
+    "photos": [],
+    "rating": 4.4,
+    "reviewCount": 5,
+    "contactPhone": "0917 725 6453"
+  },
+  {
+    "name": "The Smash Yard",
+    "slug": "the-smash-yard",
+    "description": "Pickleball venue in Consolacion.",
+    "address": "Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3751864,
+      "lng": 123.9743605
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 4.8,
+    "reviewCount": 5
+  },
+  {
+    "name": "The Courtyard Pickleball Club",
+    "slug": "the-courtyard-pickleball-club",
+    "description": "Pickleball club at The Courtyard, Pitogo, Consolacion with long daily hours.",
+    "address": "The Courtyard, Pitogo, Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3804379,
+      "lng": 123.9696605
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "22:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "Paduwa Pickle Club",
+    "slug": "paduwa-pickle-club",
+    "description": "7 indoor US-standard courts on Diversion Road, Consolacion with rentals, parking and open play.",
+    "address": "9XV6+7F9, Diversion Rd, Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.39316,
+      "lng": 123.9612243
+    },
+    "pricePerHour": 300,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 7,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1,
+    "contactPhone": "0917 712 5363"
+  },
+  {
+    "name": "PaddleHub Cebu",
+    "slug": "paddlehub-cebu",
+    "description": "3 indoor US-standard courts in Consolacion with 24-hour access, rentals, parking and open play.",
+    "address": "Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3157,
+      "lng": 123.8854
+    },
+    "pricePerHour": 400,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "00:00",
+      "close": "23:59",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "Orosia Pickleball Courts",
+    "slug": "orosia-pickleball-courts",
+    "description": "3 indoor US-standard courts in Consolacion with rentals, parking and open play.",
+    "address": "Consolacion, 6001 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.378626,
+      "lng": 123.9628397
+    },
+    "pricePerHour": 400,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 3,
+    "operatingHours": {
+      "open": "10:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Rentals",
+      "Parking",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0,
+    "contactPhone": "0928 982 8299"
+  },
+  {
+    "name": "All Day Dink Pickleball",
+    "slug": "all-day-dink-pickleball",
+    "description": "2 outdoor painted courts in Casili, Consolacion with open play and parking.",
+    "address": "Cambiohan St, Hilltop Casili, Consolacion, 6000 Cebu",
+    "city": "Consolacion",
+    "municipality": "Consolacion",
+    "coordinates": {
+      "lat": 10.3702514,
+      "lng": 123.9520272
+    },
+    "pricePerHour": 300,
+    "surfaceType": "concrete",
+    "isIndoor": false,
+    "numberOfCourts": 2,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "23:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Open play",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1,
+    "contactPhone": "0956 643 8760"
+  },
+  {
+    "name": "Match Point - Badminton and Pickleball Court",
+    "slug": "match-point-badminton-and-pickleball-court",
+    "description": "Highly-rated Liloan court with quality surfacing, accurate regulation markings, great lighting, coaches and active open play.",
+    "address": "92V2+2FC, Liloan, 6002 Cebu",
+    "city": "Liloan",
+    "municipality": "Liloan",
+    "coordinates": {
+      "lat": 10.3924518,
+      "lng": 124.0012472
+    },
+    "pricePerHour": 500,
+    "surfaceType": "acrylic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "00:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Coaches",
+      "Rentals",
+      "Wide parking",
+      "Open play",
+      "Booking"
+    ],
+    "photos": [],
+    "rating": 4.9,
+    "reviewCount": 49,
+    "contactPhone": "0947 884 0746"
+  },
+  {
+    "name": "Eastland Estate Pickleball Court",
+    "slug": "eastland-estate-pickleball-court",
+    "description": "Pickleball court at Eastland Estate, Liloan.",
+    "address": "Eastland Yati, 9XVH+6HX, Liloan, 6002 Cebu",
+    "city": "Liloan",
+    "municipality": "Liloan",
+    "coordinates": {
+      "lat": 10.3931184,
+      "lng": 123.9789933
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "06:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "Manna Racket Center",
+    "slug": "manna-racket-center",
+    "description": "Multi-sport racket center in San Vicente, Liloan with quality courts, coaching and rental equipment (badminton + pickleball).",
+    "address": "Tabaylawom St, San Vicente, Liloan, 6002 Cebu",
+    "city": "Liloan",
+    "municipality": "Liloan",
+    "coordinates": {
+      "lat": 10.4053848,
+      "lng": 123.9703799
+    },
+    "pricePerHour": 200,
+    "surfaceType": "hard",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "09:00",
+      "close": "23:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Coaching",
+      "Racket rentals",
+      "Queuing",
+      "Responsive"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 11,
+    "contactPhone": "0966 910 1402"
+  },
+  {
+    "name": "BUDZminton & Pickleball Court",
+    "slug": "budzminton-and-pickleball-court",
+    "description": "Affordable green-rubber court in Liloan with enough parking; one ride from Skina Yati.",
+    "address": "Liloan, 6002 Cebu",
+    "city": "Liloan",
+    "municipality": "Liloan",
+    "coordinates": {
+      "lat": 10.3846663,
+      "lng": 123.9921836
+    },
+    "pricePerHour": 300,
+    "surfaceType": "synthetic",
+    "isIndoor": true,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "08:00",
+      "close": "23:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Parking",
+      "Affordable",
+      "Badminton + pickleball"
+    ],
+    "photos": [],
+    "rating": 4.8,
+    "reviewCount": 4,
+    "contactPhone": "0977 786 8842"
+  },
+  {
+    "name": "Hillhouse Multi-Purpose Court",
+    "slug": "hillhouse-multi-purpose-court",
+    "description": "Public multipurpose court on Kapaz St, Catarman opened for pickleball; budget-friendly day and night rates.",
+    "address": "Kapaz St, Catarman, Liloan, 6002 Cebu",
+    "city": "Liloan",
+    "municipality": "Liloan",
+    "coordinates": {
+      "lat": 10.3157,
+      "lng": 123.8854
+    },
+    "pricePerHour": 150,
+    "surfaceType": "concrete",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Budget-friendly",
+      "Day/night use"
+    ],
+    "photos": [],
+    "rating": 0,
+    "reviewCount": 0
+  },
+  {
+    "name": "The Pickle Pod Courts",
+    "slug": "the-pickle-pod-courts",
+    "description": "Courts within Villa Rammelyn Garden and Resort, Lower Calajoan, Minglanilla; a local favorite.",
+    "address": "Villa Rammelyn Garden and Resort, M. Selma St, Lower Calajoan, Minglanilla, 6046 Cebu",
+    "city": "Minglanilla",
+    "municipality": "Minglanilla",
+    "coordinates": {
+      "lat": 10.2403899,
+      "lng": 123.806576
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "09:00",
+      "close": "01:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Resort setting",
+      "Parking"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1,
+    "contactPhone": "0995 377 4072"
+  },
+  {
+    "name": "Jacob's Pickleball Open Court",
+    "slug": "jacobs-pickleball-open-court",
+    "description": "Affordable open court in Tungkop, Minglanilla at P250/hour with paddle rental and a clean CR with shower; evening hours.",
+    "address": "6QPM+F5H, Tungkop Barangay Rd, Minglanilla, 6046 Cebu",
+    "city": "Minglanilla",
+    "municipality": "Minglanilla",
+    "coordinates": {
+      "lat": 10.23632,
+      "lng": 123.7828849
+    },
+    "pricePerHour": 250,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "21:00",
+      "close": "01:00",
+      "days": [
+        "Sun",
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri"
+      ]
+    },
+    "amenities": [
+      "Paddle rental",
+      "Clean CR with shower"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1
+  },
+  {
+    "name": "Pals' Pickle-ball Court",
+    "slug": "pals-pickle-ball-court",
+    "description": "Welcoming, well-maintained court for 'southies' with affordable rates and friendly staff; great for solo open play.",
+    "address": "18 de Julio St, Minglanilla, 6046 Cebu",
+    "city": "Minglanilla",
+    "municipality": "Minglanilla",
+    "coordinates": {
+      "lat": 10.2487409,
+      "lng": 123.795153
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Affordable",
+      "Paddle rental",
+      "Open play"
+    ],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1
+  },
+  {
+    "name": "City of Naga Pickleball Court",
+    "slug": "city-of-naga-pickleball-court",
+    "description": "Breezy outdoor public court in East Poblacion, Naga.",
+    "address": "6Q56+267, East Poblacion, Naga, 6037 Cebu",
+    "city": "Naga City",
+    "municipality": "Naga City",
+    "coordinates": {
+      "lat": 10.2075471,
+      "lng": 123.7605485
+    },
+    "pricePerHour": 0,
+    "surfaceType": "concrete",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [
+      "Outdoor",
+      "Public"
+    ],
+    "photos": [],
+    "rating": 4,
+    "reviewCount": 1
+  },
+  {
+    "name": "Alferez Pickleball Hub",
+    "slug": "alferez-pickleball-hub",
+    "description": "Pickleball hub in South Poblacion, Naga.",
+    "address": "South Poblacion, Naga, 6037 Cebu",
+    "city": "Naga City",
+    "municipality": "Naga City",
+    "coordinates": {
+      "lat": 10.1990122,
+      "lng": 123.7566533
+    },
+    "pricePerHour": 0,
+    "surfaceType": "hard",
+    "isIndoor": false,
+    "numberOfCourts": 1,
+    "operatingHours": {
+      "open": "07:00",
+      "close": "21:00",
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ]
+    },
+    "amenities": [],
+    "photos": [],
+    "rating": 5,
+    "reviewCount": 1
+  }
+]

@@ -23,7 +23,9 @@ export async function getCourts(filter: Record<string, any> = {}): Promise<Court
 
 export async function getPopularCourts(limit = 3): Promise<CourtDTO[]> {
   await connectDB();
-  const courts = await Court.find({ isActive: true, isBookable: true })
+  // Top-rated active courts — includes discovery-only listings so the homepage
+  // still showcases venues before any are bookable.
+  const courts = await Court.find({ isActive: true })
     .sort({ rating: -1 })
     .limit(limit)
     .lean();
