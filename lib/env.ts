@@ -17,9 +17,6 @@ export const env = {
   // Inbox that receives "list your court" partner applications.
   ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL || "adminpicklewhere@gmail.com",
 
-  GCASH_NUMBER: process.env.GCASH_NUMBER || "0917 000 0000",
-  GCASH_NAME: process.env.GCASH_NAME || "PickleWhere Demo",
-
   NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
 } as const;
 
