@@ -16,7 +16,13 @@ function ForgotInner() {
 
 export default function ForgotPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center font-body-md">Loading…</div>}>
+    <Suspense
+      fallback={
+        <main className="flex-grow flex items-center justify-center px-4 py-16">
+          <div className="w-full max-w-md min-h-[460px]" />
+        </main>
+      }
+    >
       <ForgotInner />
     </Suspense>
   );

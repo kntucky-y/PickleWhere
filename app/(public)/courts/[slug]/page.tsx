@@ -50,7 +50,7 @@ export default async function CourtDetailPage({
   return (
     <main className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 w-full">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-outline font-label-bold text-label-bold uppercase mb-4 flex-wrap">
+      <div className="flex items-center gap-2 text-on-surface-variant font-label-bold text-label-bold uppercase mb-4 flex-wrap">
         <Link className="hover:text-court-green" href="/">Home</Link>
         <Icon name="chevron_right" className="text-[16px]" />
         <Link className="hover:text-court-green" href={`/courts?city=${encodeURIComponent(court.city)}`}>{court.city}</Link>

@@ -32,7 +32,11 @@ export default function ComparePage() {
     });
   }, [compared, mounted, remove]);
 
-  if (!mounted) return <div className="p-12 text-center font-body-md">Loading…</div>;
+  // Reserve height so the footer doesn't jump once the client mounts (CLS).
+  if (!mounted)
+    return (
+      <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12 min-h-[70vh]" />
+    );
 
   const rows: { label: string; render: (c: CourtDTO) => React.ReactNode }[] = [
     { label: "Photo", render: (c) => (
