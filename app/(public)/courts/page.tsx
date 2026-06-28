@@ -73,6 +73,7 @@ function SearchInner() {
           <div>
             <label className="block font-label-bold text-label-bold uppercase text-on-surface-variant mb-2">City or Area</label>
             <select
+              aria-label="City or area"
               value={city}
               onChange={(e) => setCity(e.target.value)}
               className="w-full bg-surface border-2 border-deep-ink px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none"
@@ -87,6 +88,7 @@ function SearchInner() {
             <div className="relative">
               <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
               <input
+                aria-label="Search by court name"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Court name…"
@@ -99,6 +101,7 @@ function SearchInner() {
             <div className="relative">
               <Icon name="calendar_today" className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
               <input
+                aria-label="Availability date"
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
@@ -128,6 +131,7 @@ function SearchInner() {
               <span className="text-court-green">{maxPrice >= 500 ? "₱500+" : peso(maxPrice)}</span>
             </label>
             <input
+              aria-label="Maximum price per hour"
               type="range"
               min={100}
               max={500}
@@ -152,6 +156,7 @@ function SearchInner() {
             {loading ? "Searching…" : `${courts.length} Courts Found`}
           </h3>
           <select
+            aria-label="Sort courts"
             value={sort}
             onChange={(e) => setSort(e.target.value as Sort)}
             className="font-label-bold text-label-bold uppercase text-court-green bg-transparent border-none focus:ring-0 cursor-pointer"
@@ -162,12 +167,25 @@ function SearchInner() {
           </select>
         </div>
         <div className="flex-grow md:overflow-y-auto p-4 space-y-4">
+          {/* Reserve height on first load so the footer doesn't jump (CLS). */}
+          {loading &&
+            courts.length === 0 &&
+            Array.from({ length: 6 }).map((_, i) => (
+              <div key={`sk-${i}`} className="border-2 border-deep-ink bg-white animate-pulse">
+                <div className="h-40 bg-surface-variant border-b-2 border-deep-ink" />
+                <div className="p-4 space-y-3">
+                  <div className="h-5 bg-surface-variant w-2/3" />
+                  <div className="h-4 bg-surface-variant w-1/2" />
+                  <div className="h-9 bg-surface-variant" />
+                </div>
+              </div>
+            ))}
           {!loading && courts.length === 0 && (
             <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
               No courts match your filters. Try widening your search.
             </p>
           )}
-          {courts.map((c) => {
+          {courts.map((c, i) => {
             // Carry the chosen date through to the court detail / booking flow.
             const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
             return (
@@ -190,6 +208,7 @@ function SearchInner() {
                   alt={c.name}
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
+                  priority={i === 0}
                   className="object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               </Link>
@@ -218,7 +237,9 @@ function SearchInner() {
                 <div className="flex items-center justify-between mt-1">
                   <CompareToggle courtId={c._id} />
                   {!c.isBookable && (
-                    <span className="font-label-bold text-[10px] uppercase text-clay-orange">Discovery only</span>
+                    <span className="font-label-bold text-[10px] uppercase bg-clay-orange text-white px-2 py-0.5 border border-deep-ink">
+                      Discovery only
+                    </span>
                   )}
                 </div>
                 <Link

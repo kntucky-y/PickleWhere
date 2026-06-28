@@ -25,6 +25,7 @@ export function HeroSearch() {
       <div className="flex-grow flex items-center px-4 py-3 border-b-2 md:border-b-0 md:border-r-2 border-deep-ink bg-white focus-within:bg-surface-off-white transition-colors">
         <Icon name="search" className="text-deep-ink mr-3" />
         <input
+          aria-label="Search by location or court name"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="w-full bg-transparent border-none focus:ring-0 text-deep-ink font-body-lg text-body-lg placeholder-outline outline-none"
@@ -35,6 +36,7 @@ export function HeroSearch() {
       <div className="flex items-center px-4 py-3 border-b-2 md:border-b-0 md:border-r-2 border-deep-ink bg-white">
         <Icon name="calendar_today" className="text-deep-ink mr-3" />
         <input
+          aria-label="Date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className="bg-transparent border-none focus:ring-0 text-deep-ink font-body-lg text-body-lg outline-none cursor-pointer"
