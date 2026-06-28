@@ -1,14 +1,16 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getCourtBySlug, getCourtUnits } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
-import { CourtMap } from "@/components/shared/CourtMap";
+import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { amenityIcon } from "@/lib/amenities";
 import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
 
-export const dynamic = "force-dynamic";
+// ISR: court detail is near-static — cache per slug, refresh every 10 min.
+export const revalidate = 600;
 
 export default async function CourtDetailPage({
   params,
@@ -22,7 +24,9 @@ export default async function CourtDetailPage({
 
   const units = await getCourtUnits(court._id);
 
+  const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=75";
   const gallery = [court.photos[0], court.photos[1], court.photos[2], court.photos[3]].filter(Boolean);
+  const heroPhoto = gallery[0] ?? FALLBACK_PHOTO;
 
   return (
     <main className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 w-full">
@@ -57,14 +61,25 @@ export default async function CourtDetailPage({
       {/* Bento gallery */}
       <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[400px] mb-12">
         <div className="md:col-span-2 md:row-span-2 border border-deep-ink relative overflow-hidden group h-64 md:h-auto">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={gallery[0]} alt={court.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <Image
+            src={heroPhoto}
+            alt={court.name}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
+          />
           <div className="absolute bottom-4 left-4 bg-deep-ink text-pickle-volt font-label-bold text-label-bold px-3 py-1 uppercase">Main Court</div>
         </div>
         {gallery.slice(1, 4).map((src, i) => (
           <div key={i} className={`border border-deep-ink relative overflow-hidden group h-40 md:h-auto ${i === 2 ? "md:col-span-2" : "md:col-span-1"}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={src} alt={`${court.name} photo ${i + 2}`} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <Image
+              src={src}
+              alt={`${court.name} photo ${i + 2}`}
+              fill
+              sizes="(max-width: 768px) 100vw, 25vw"
+              className="object-cover transition-transform duration-500 group-hover:scale-105"
+            />
           </div>
         ))}
       </div>

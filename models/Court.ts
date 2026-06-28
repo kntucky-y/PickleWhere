@@ -92,6 +92,9 @@ const CourtSchema = new Schema<ICourt>(
 
 CourtSchema.index({ city: 1, municipality: 1 });
 CourtSchema.index({ pricePerHour: 1 });
+// Common public queries: filter by active + city/price, and sort by rating.
+CourtSchema.index({ isActive: 1, city: 1, pricePerHour: 1 });
+CourtSchema.index({ isActive: 1, rating: -1 });
 
 export default mongoose.models.Court ||
   mongoose.model<ICourt>("Court", CourtSchema);

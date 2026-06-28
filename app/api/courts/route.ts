@@ -5,6 +5,8 @@ import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 
+// Run per request (no build-time DB dependency); GET responses are still
+// CDN-cached via the Cache-Control header. POST is admin-gated, never cached.
 export const dynamic = "force-dynamic";
 
 /** Haversine distance in km. */
@@ -75,7 +77,10 @@ export async function GET(req: NextRequest) {
     return b.rating - a.rating;
   });
 
-  return NextResponse.json({ courts, count: courts.length });
+  return NextResponse.json(
+    { courts, count: courts.length },
+    { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" } }
+  );
 }
 
 // POST /api/courts — create a court (platform admin only).

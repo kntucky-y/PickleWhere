@@ -1,9 +1,12 @@
 import Link from "next/link";
+import Image from "next/image";
 import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { BookmarkButton } from "./BookmarkButton";
 import { CompareToggle } from "./CompareToggle";
+
+const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&q=70";
 
 type Court = CourtDTO & { distanceKm?: number };
 
@@ -18,11 +21,12 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
   return (
     <div className="border-2 border-deep-ink bg-white flex flex-col shadow-hard group">
       <Link href={`/courts/${court.slug}`} className="block h-48 border-b-2 border-deep-ink overflow-hidden relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={court.photos[0] ?? "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=80"}
+        <Image
+          src={court.photos[0] ?? FALLBACK_PHOTO}
           alt={court.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          fill
+          sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
         <div className={`absolute top-2 right-2 ${badge.className} font-label-bold text-label-bold px-3 py-1 uppercase border border-deep-ink`}>
           {badge.label}

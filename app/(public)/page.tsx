@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { getPopularCourts, getCities } from "@/lib/data";
+import { CourtDTO } from "@/types";
 import { CourtCard } from "@/components/shared/CourtCard";
 import { HeroSearch } from "@/components/shared/HeroSearch";
 import { Icon } from "@/components/shared/Icon";
 
-export const dynamic = "force-dynamic";
+// ISR: courts/cities change rarely — serve cached HTML, refresh every 10 min.
+export const revalidate = 600;
 
 const steps = [
   { icon: "location_on", title: "Find a court", body: "Browse courts across Metro Cebu based on your location, preferred surface, and amenities." },
@@ -13,7 +15,15 @@ const steps = [
 ];
 
 export default async function HomePage() {
-  const [popular, cities] = await Promise.all([getPopularCourts(3), getCities()]);
+  // Resilient: if the DB is briefly unavailable at build/render, show the shell
+  // and let ISR refill it on the next revalidation rather than failing the page.
+  let popular: CourtDTO[] = [];
+  let cities: string[] = [];
+  try {
+    [popular, cities] = await Promise.all([getPopularCourts(3), getCities()]);
+  } catch {
+    /* render with empty data; ISR revalidates later */
+  }
 
   return (
     <main>

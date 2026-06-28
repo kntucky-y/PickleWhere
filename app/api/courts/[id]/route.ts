@@ -5,6 +5,8 @@ import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/session";
 
+// Run per request (no build-time DB dependency); GET responses are CDN-cached
+// via Cache-Control. PATCH/DELETE are admin-gated, never cached.
 export const dynamic = "force-dynamic";
 
 /** Resolve a court by Mongo _id or by slug. */
@@ -22,7 +24,10 @@ export async function GET(
   await connectDB();
   const court = await findCourt(params.id);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
-  return NextResponse.json({ court: serialize(court) });
+  return NextResponse.json(
+    { court: serialize(court) },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+  );
 }
 
 export async function PATCH(

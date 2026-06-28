@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import axios from "axios";
 import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { useCompareStore } from "@/store/bookmarks";
+
+const COMPARE_FALLBACK = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&q=70";
 
 export default function ComparePage() {
   const { compared, remove } = useCompareStore();
@@ -33,8 +36,9 @@ export default function ComparePage() {
 
   const rows: { label: string; render: (c: CourtDTO) => React.ReactNode }[] = [
     { label: "Photo", render: (c) => (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={c.photos[0]} alt={c.name} className="w-full h-20 object-cover border border-deep-ink" />
+      <div className="relative w-full h-20 border border-deep-ink overflow-hidden">
+        <Image src={c.photos[0] ?? COMPARE_FALLBACK} alt={c.name} fill sizes="200px" className="object-cover" />
+      </div>
     ) },
     { label: "Price / hour", render: (c) => <b className="text-court-green">{peso(c.pricePerHour)}</b> },
     { label: "Location", render: (c) => c.city },

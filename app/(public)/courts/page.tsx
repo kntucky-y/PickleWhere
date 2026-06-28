@@ -2,12 +2,15 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import axios from "axios";
+
+const COURT_FALLBACK = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&q=70";
 import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
-import { CourtMap } from "@/components/shared/CourtMap";
+import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CompareToggle } from "@/components/shared/CompareToggle";
 import { useCompareStore } from "@/store/bookmarks";
@@ -46,8 +49,10 @@ function SearchInner() {
     setLoading(false);
   }, [q, city, type, maxPrice, sort]);
 
+  // Debounce so typing/sliding fires one request, not one per keystroke.
   useEffect(() => {
-    fetchCourts();
+    const t = setTimeout(fetchCourts, 300);
+    return () => clearTimeout(t);
   }, [fetchCourts]);
 
   useEffect(() => {
@@ -180,8 +185,13 @@ function SearchInner() {
                 <BookmarkButton courtId={c._id} />
               </div>
               <Link href={courtHref} className="h-40 border-b-2 border-deep-ink w-full relative overflow-hidden block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.photos[0]} alt={c.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <Image
+                  src={c.photos[0] ?? COURT_FALLBACK}
+                  alt={c.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                />
               </Link>
               <div className="p-4 flex flex-col gap-2">
                 <div className="flex justify-between items-start gap-2">
