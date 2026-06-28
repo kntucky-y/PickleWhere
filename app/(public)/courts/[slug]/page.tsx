@@ -25,8 +25,27 @@ export default async function CourtDetailPage({
   const units = await getCourtUnits(court._id);
 
   const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=75";
-  const gallery = [court.photos[0], court.photos[1], court.photos[2], court.photos[3]].filter(Boolean);
-  const heroPhoto = gallery[0] ?? FALLBACK_PHOTO;
+  // Up to 4 real photos; always show at least one so the gallery is never empty.
+  const photos = court.photos.filter(Boolean).slice(0, 4);
+  const gallery = photos.length ? photos : [FALLBACK_PHOTO];
+  const count = gallery.length;
+
+  // The grid template + cell spans adapt to how many photos exist, so there's
+  // no empty space when a court has fewer than 4 images.
+  const gridClass =
+    count === 1
+      ? "md:grid-cols-1"
+      : count === 2
+      ? "md:grid-cols-2"
+      : count === 3
+      ? "md:grid-cols-3 md:grid-rows-2"
+      : "md:grid-cols-4 md:grid-rows-2";
+  const cellClass = (i: number) => {
+    if (count <= 2) return "h-64 md:h-auto";
+    if (i === 0) return "md:col-span-2 md:row-span-2 h-64 md:h-auto"; // hero
+    if (count === 4 && i === 3) return "md:col-span-2 h-44 md:h-auto"; // wide bottom-right
+    return "md:col-span-1 h-44 md:h-auto";
+  };
 
   return (
     <main className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 w-full">
@@ -58,28 +77,23 @@ export default async function CourtDetailPage({
         <BookmarkButton courtId={court._id} withLabel />
       </div>
 
-      {/* Bento gallery */}
-      <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[400px] mb-12">
-        <div className="md:col-span-2 md:row-span-2 border border-deep-ink relative overflow-hidden group h-64 md:h-auto">
-          <Image
-            src={heroPhoto}
-            alt={court.name}
-            fill
-            priority
-            sizes="(max-width: 768px) 100vw, 50vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          <div className="absolute bottom-4 left-4 bg-deep-ink text-pickle-volt font-label-bold text-label-bold px-3 py-1 uppercase">Main Court</div>
-        </div>
-        {gallery.slice(1, 4).map((src, i) => (
-          <div key={i} className={`border border-deep-ink relative overflow-hidden group h-40 md:h-auto ${i === 2 ? "md:col-span-2" : "md:col-span-1"}`}>
+      {/* Gallery — layout adapts to the number of photos (1–4). */}
+      <div className={`grid grid-cols-1 ${gridClass} gap-4 md:h-[400px] mb-12`}>
+        {gallery.map((src, i) => (
+          <div key={i} className={`border border-deep-ink relative overflow-hidden group ${cellClass(i)}`}>
             <Image
               src={src}
-              alt={`${court.name} photo ${i + 2}`}
+              alt={i === 0 ? court.name : `${court.name} photo ${i + 1}`}
               fill
-              sizes="(max-width: 768px) 100vw, 25vw"
+              priority={i === 0}
+              sizes={i === 0 ? "(max-width: 768px) 100vw, 50vw" : "(max-width: 768px) 100vw, 25vw"}
               className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
+            {i === 0 && (
+              <div className="absolute bottom-4 left-4 bg-deep-ink text-pickle-volt font-label-bold text-label-bold px-3 py-1 uppercase">
+                Main Court
+              </div>
+            )}
           </div>
         ))}
       </div>
