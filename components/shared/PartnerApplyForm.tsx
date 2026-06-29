@@ -19,18 +19,50 @@ export function PartnerApplyForm() {
     numberOfCourts: "",
     message: "",
   });
+  const [documents, setDocuments] = useState<{ name: string; url: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  async function onFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const room = 3 - documents.length;
+    if (room <= 0) return toast.error("Up to 3 documents.");
+    setUploading(true);
+    try {
+      for (const file of files.slice(0, room)) {
+        if (file.size > 8 * 1024 * 1024) {
+          toast.error(`${file.name} is over 8MB.`);
+          continue;
+        }
+        const dataUri: string = await new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result as string);
+          r.onerror = rej;
+          r.readAsDataURL(file);
+        });
+        const { data } = await axios.post("/api/applications/upload", { file: dataUri });
+        setDocuments((d) => [...d, { name: file.name, url: data.url }]);
+      }
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (documents.length === 0) return toast.error("Please attach at least one proof document.");
     setSubmitting(true);
     try {
       await axios.post("/api/applications", {
         ...form,
         numberOfCourts: form.numberOfCourts ? Number(form.numberOfCourts) : undefined,
+        documents: documents.map((d) => d.url),
       });
       setDone(true);
     } catch (e: any) {
@@ -83,9 +115,39 @@ export function PartnerApplyForm() {
       <Field label="Anything else? (optional)">
         <textarea rows={4} className={input} value={form.message} onChange={(e) => set("message", e.target.value)} placeholder="Tell us about your courts, hours, or pricing." />
       </Field>
+
+      {/* Proof of ownership — required. */}
+      <Field label="Proof of Ownership (required)">
+        <p className="font-body-md text-sm text-on-surface-variant mb-3 normal-case">
+          Attach 1–3 documents to verify you own/manage the venue — e.g. business permit, valid ID,
+          or a lease/land title. Images or PDF, up to 8MB each.
+        </p>
+        {documents.length > 0 && (
+          <ul className="space-y-2 mb-3">
+            {documents.map((d, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 border-2 border-deep-ink bg-white px-3 py-2">
+                <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm truncate">
+                  <Icon name="description" className="text-base flex-shrink-0" /> <span className="truncate">{d.name}</span>
+                </a>
+                <button type="button" onClick={() => setDocuments((x) => x.filter((_, j) => j !== i))} className="text-error flex-shrink-0" aria-label="Remove">
+                  <Icon name="close" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {documents.length < 3 && (
+          <label className="inline-flex items-center gap-2 border-2 border-dashed border-deep-ink px-4 py-3 cursor-pointer hover:bg-surface-container transition-colors font-button-text text-button-text uppercase text-deep-ink">
+            <Icon name="upload" />
+            {uploading ? "Uploading…" : "Upload document"}
+            <input type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={onFiles} disabled={uploading} />
+          </label>
+        )}
+      </Field>
+
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || uploading || documents.length === 0}
         className="w-full bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {submitting ? "Submitting…" : "Submit Application"}

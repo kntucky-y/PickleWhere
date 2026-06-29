@@ -5,6 +5,7 @@ import {
   getPendingPayments,
   getCourtBookings,
   getPlatformStats,
+  getAllCourts,
 } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
@@ -109,7 +110,16 @@ export default async function AdminDashboard() {
 }
 
 async function PlatformDashboard() {
-  const stats = await getPlatformStats();
+  const [stats, courts] = await Promise.all([getPlatformStats(), getAllCourts()]);
+
+  // "Discovered" = visible on the platform (isActive); "Active" = accepting
+  // bookings (isBookable).
+  const byCity = courts.reduce<Record<string, number>>((acc, c) => {
+    acc[c.city] = (acc[c.city] ?? 0) + 1;
+    return acc;
+  }, {});
+  const maxCity = Math.max(1, ...Object.values(byCity));
+
   return (
     <AdminShell>
       <header>
@@ -120,39 +130,35 @@ async function PlatformDashboard() {
       </header>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-        <StatCard label="Active Courts" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" />
+        <StatCard label="Discovered" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" />
         <StatCard label="Court Owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" />
         <StatCard label="Total Bookings" value={stats.totalBookings} icon="event_note" highlight />
-        <StatCard label="Bookable Courts" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" />
+        <StatCard label="Active" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" />
         <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
         <StatCard label="Verified Revenue" value={peso(stats.revenue)} icon="payments" highlight />
       </section>
 
-      <section className="flex flex-wrap gap-4">
-        <Link
-          href="/admin/courts"
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
-        >
-          Manage Courts
-        </Link>
-        <Link
-          href="/admin/owners"
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
-        >
-          Manage Owners
-        </Link>
-        <Link
-          href="/admin/applications"
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
-        >
-          Review Applications
-        </Link>
-        <Link
-          href="/admin/analytics"
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 hover:bg-pickle-volt transition-colors"
-        >
-          View Analytics
-        </Link>
+      {/* Analytics — lives here at the bottom of the dashboard, not a separate tab. */}
+      <section className="bg-surface border-2 border-deep-ink p-6">
+        <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-4 border-deep-ink pb-2 mb-6">
+          Courts by City
+        </h2>
+        <div className="space-y-3">
+          {Object.entries(byCity)
+            .sort((a, b) => b[1] - a[1])
+            .map(([city, count]) => (
+              <div key={city} className="flex items-center gap-3">
+                <span className="w-40 font-label-bold text-label-bold uppercase text-deep-ink">{city}</span>
+                <div className="flex-1 bg-surface-variant border-2 border-deep-ink h-6">
+                  <div
+                    className="bg-pickle-volt h-full border-r-2 border-deep-ink"
+                    style={{ width: `${(count / maxCity) * 100}%` }}
+                  />
+                </div>
+                <span className="font-headline-md text-[16px] text-deep-ink w-8 text-right">{count}</span>
+              </div>
+            ))}
+        </div>
       </section>
     </AdminShell>
   );

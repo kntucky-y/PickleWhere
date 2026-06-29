@@ -21,6 +21,7 @@ export interface IPartnerApplication extends Document {
   address?: string;
   numberOfCourts?: number;
   message?: string;
+  documents: string[]; // proof-of-ownership uploads (≥1, required)
   status: ApplicationStatus;
   // Set when an admin approves: the court this owner will manage.
   courtId?: mongoose.Types.ObjectId;
@@ -45,6 +46,11 @@ const PartnerApplicationSchema = new Schema<IPartnerApplication>(
     address: { type: String },
     numberOfCourts: { type: Number },
     message: { type: String },
+    documents: {
+      type: [String],
+      required: true,
+      validate: { validator: (v: string[]) => Array.isArray(v) && v.length > 0, message: "At least one document is required." },
+    },
     status: {
       type: String,
       enum: ["PENDING", "CONTACTED", "APPROVED", "REJECTED", "ONBOARDED"],

@@ -174,7 +174,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         <table className="w-full border-collapse min-w-[720px]">
           <thead className="bg-deep-ink text-white">
             <tr>
-              {["Court", "City", "Price", "Status", "Booking", "Actions"].map((h) => (
+              {["Court", "City", "Price", "Discovered", "Active", "Actions"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
                   {h}
                 </th>
@@ -197,17 +197,19 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                 <td className="p-3">
                   <button
                     onClick={() => toggle(c, "isActive")}
+                    title="Visible on the platform"
                     className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
                   >
-                    {c.isActive ? "Active" : "Suspended"}
+                    {c.isActive ? "Discovered" : "Hidden"}
                   </button>
                 </td>
                 <td className="p-3">
                   <button
                     onClick={() => toggle(c, "isBookable")}
+                    title="Accepting online bookings"
                     className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isBookable ? "bg-pickle-volt text-deep-ink" : "bg-surface text-on-surface-variant"}`}
                   >
-                    {c.isBookable ? "Bookable" : "Discovery"}
+                    {c.isBookable ? "Active" : "Discovery"}
                   </button>
                 </td>
                 <td className="p-3">

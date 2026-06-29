@@ -18,7 +18,6 @@ const NAV: { href: string; label: string; icon: string; roles: Role[]; badgeKey?
   { href: "/admin/courts", label: "Court Profile", icon: "stadium", roles: ["OWNER"] },
   { href: "/admin/owners", label: "Owners", icon: "group", roles: ["ADMIN"] },
   { href: "/admin/applications", label: "Applications", icon: "inbox", roles: ["ADMIN"], badgeKey: "applications" },
-  { href: "/admin/analytics", label: "Analytics", icon: "analytics", roles: ["ADMIN"] },
 ];
 
 export function AdminSidebar({

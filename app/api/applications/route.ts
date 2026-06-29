@@ -17,6 +17,7 @@ const createSchema = z.object({
   address: z.string().optional(),
   numberOfCourts: z.coerce.number().int().positive().optional(),
   message: z.string().optional(),
+  documents: z.array(z.string().url()).min(1, "Attach at least one proof document").max(3),
 });
 
 // POST /api/applications — a court owner applies to join (public, no login).

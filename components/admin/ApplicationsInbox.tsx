@@ -17,6 +17,7 @@ type Application = {
   address?: string;
   numberOfCourts?: number;
   message?: string;
+  documents?: string[];
   status: "PENDING" | "CONTACTED" | "APPROVED" | "REJECTED" | "ONBOARDED";
   courtId?: string | { _id: string } | null;
   createdAt: string;
@@ -158,6 +159,24 @@ export function ApplicationsInbox({
                 <p className="font-body-md text-body-md text-on-surface-variant border-l-4 border-surface-variant pl-3 mb-4">
                   {a.message}
                 </p>
+              )}
+              {a.documents && a.documents.length > 0 && (
+                <div className="mb-4">
+                  <p className="font-label-bold text-label-bold uppercase text-deep-ink mb-2">Proof of ownership</p>
+                  <div className="flex flex-wrap gap-2">
+                    {a.documents.map((url, i) => (
+                      <a
+                        key={i}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 border-2 border-deep-ink px-3 py-1 font-body-md text-sm text-court-green underline hover:bg-surface-container transition-colors"
+                      >
+                        <Icon name="description" className="text-base" /> Document {i + 1}
+                      </a>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {/* Approve panel */}

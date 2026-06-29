@@ -27,4 +27,19 @@ export async function uploadImage(
   return res.secure_url;
 }
 
+/**
+ * Upload a supporting document (image or PDF) and return its URL. Uses
+ * resource_type "auto" so PDFs are accepted, not just images.
+ */
+export async function uploadDocument(
+  dataUri: string,
+  folder = "picklewhere/applications"
+): Promise<string> {
+  if (!isCloudinaryConfigured) {
+    return `https://placehold.co/600x800/004B23/CCFF00/png?text=${encodeURIComponent("Document")}`;
+  }
+  const res = await cloudinary.uploader.upload(dataUri, { folder, resource_type: "auto" });
+  return res.secure_url;
+}
+
 export default cloudinary;
