@@ -36,9 +36,15 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/*
+          Material Symbols, subset to ONLY the icons used (icon_names=…) — drops
+          the font from ~1.1MB to ~15KB, which was the main LCP bottleneck on
+          throttled mobile. NOTE: if you add a new <Icon name="…">, add that name
+          to this list or the glyph won't render.
+        */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=ac_unit,add,add_a_photo,analytics,arrow_back,arrow_forward,auto_awesome,calendar_month,calendar_today,call,cancel,check,check_circle,chevron_left,chevron_right,close,cloud_upload,compare_arrows,dashboard,delete,directions,done_all,event_available,event_busy,event_note,explore,favorite,group,groups,help,hourglass_top,inbox,info,lightbulb,link_off,local_drink,local_parking,location_on,lock_reset,logout,mail,payments,person,person_add,qr_code_scanner,restaurant,save,schedule,search,search_off,shield_person,shower,sports_tennis,stadium,star,storefront,task_alt,tune,upload,verified,verified_user,wc,wifi&display=block"
         />
       </head>
       <body
