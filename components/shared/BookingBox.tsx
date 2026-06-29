@@ -200,6 +200,8 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
         <h3 className="font-label-bold text-label-bold uppercase text-deep-ink">Available Slots</h3>
         <span className="font-body-md text-xs text-on-surface-variant">Tap start, then end</span>
       </div>
+      {/* Reserve height so loading→loaded doesn't grow the box and shift the footer. */}
+      <div className="min-h-[230px]">
       {loading ? (
         <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">Loading slots…</p>
       ) : slots.length === 0 ? (
@@ -230,6 +232,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
           })}
         </div>
       )}
+      </div>
 
       {/* Selection summary — total auto-sums across the chosen hours. */}
       {startSlot && (

@@ -166,7 +166,8 @@ function SearchInner() {
             <option value="price-desc">Price: High</option>
           </select>
         </div>
-        <div className="flex-grow md:overflow-y-auto p-4 space-y-4">
+        {/* min-h on mobile keeps the footer off-screen so it doesn't jump as results load (CLS). */}
+        <div className="flex-grow md:overflow-y-auto p-4 space-y-4 min-h-[80vh] md:min-h-0">
           {/* Reserve height on first load so the footer doesn't jump (CLS). */}
           {loading &&
             courts.length === 0 &&
