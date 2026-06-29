@@ -279,7 +279,7 @@ function CompareBar() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center font-body-md">Loading…</div>}>
+    <Suspense fallback={<div className="flex-grow min-h-[80vh]" />}>
       <SearchInner />
     </Suspense>
   );
