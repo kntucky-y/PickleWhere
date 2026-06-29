@@ -6,11 +6,9 @@ import { useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
-import { useCompareStore } from "@/store/bookmarks";
 
 const links = [
   { href: "/courts", label: "Find Courts" },
-  { href: "/compare", label: "Compare" },
   { href: "/saved", label: "Saved" },
   { href: "/bookings", label: "My Bookings" },
   { href: "/partner", label: "List Your Court" },
@@ -19,7 +17,6 @@ const links = [
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const compareCount = useCompareStore((s) => s.compared.length);
   const { data: session } = useSession();
   const isPlayer = session?.user?.userType === "player";
 
@@ -49,11 +46,6 @@ export function Navbar() {
                 )}
               >
                 {l.label}
-                {l.href === "/compare" && compareCount > 0 && (
-                  <span className="bg-pickle-volt text-deep-ink px-1.5 border border-deep-ink text-[10px]">
-                    {compareCount}
-                  </span>
-                )}
               </Link>
             ))}
           </div>

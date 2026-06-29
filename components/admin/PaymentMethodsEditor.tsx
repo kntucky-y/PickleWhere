@@ -103,7 +103,7 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={m.qrUrl} alt="QR code" className="w-full h-full object-contain" />
                   ) : (
-                    <Icon name="qr_code_2" className="text-4xl text-outline" />
+                    <Icon name="qr_code_2" className="text-4xl text-on-surface-variant" />
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
@@ -144,7 +144,7 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block font-label-bold text-label-bold text-on-surface-variant uppercase mb-2">{label}</label>
+      <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-2">{label}</label>
       {children}
     </div>
   );

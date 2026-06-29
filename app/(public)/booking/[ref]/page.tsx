@@ -101,7 +101,7 @@ function TimelineStep({ label, done, active }: { label: string; done: boolean; a
   return (
     <span
       className={`font-label-bold text-label-bold uppercase px-2 py-1 border-2 border-deep-ink flex items-center gap-1 ${
-        active ? "bg-surface-variant" : done ? "bg-pickle-volt text-deep-ink" : "bg-white text-outline"
+        active ? "bg-surface-variant" : done ? "bg-pickle-volt text-deep-ink" : "bg-white text-on-surface-variant"
       }`}
     >
       {done && <Icon name="check" className="text-[12px]" />}

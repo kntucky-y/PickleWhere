@@ -59,7 +59,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
 
       {owners.length > 0 && (
         <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2">
-          <Icon name="search" className="text-outline" />
+          <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -67,7 +67,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
             className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
           />
           {query && (
-            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-outline hover:text-deep-ink">
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-on-surface-variant hover:text-deep-ink">
               <Icon name="close" className="text-base" />
             </button>
           )}

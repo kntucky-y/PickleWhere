@@ -36,7 +36,7 @@ export default function SavedPage() {
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-8">Saved Courts</h1>
       {courts.length === 0 ? (
         <div className="border-2 border-dashed border-outline p-12 text-center">
-          <Icon name="favorite" className="text-5xl text-outline mb-2" />
+          <Icon name="favorite" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant mb-4">
             You haven&apos;t saved any courts yet. Tap the heart on a court to save it.
           </p>

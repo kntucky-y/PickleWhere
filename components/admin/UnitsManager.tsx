@@ -95,7 +95,7 @@ export function UnitsManager({
   }
 
   async function remove(id: string, label: string) {
-    if (!confirm(`Remove ${label}? Its open slots will be deleted.`)) return;
+    if (!confirm(`Remove ${label}? It will stop being offered for booking.`)) return;
     try {
       await axios.delete(`/api/units/${id}`);
       setUnits((u) => u.filter((x) => x._id !== id));
@@ -274,7 +274,7 @@ export function UnitsManager({
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block font-label-bold text-label-bold text-on-surface-variant uppercase mb-1">{label}</label>
+      <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-1">{label}</label>
       {children}
     </div>
   );

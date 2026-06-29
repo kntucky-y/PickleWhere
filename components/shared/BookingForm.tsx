@@ -257,7 +257,7 @@ export function BookingForm({
                 ) : (
                   <div
                     key={i}
-                    className="aspect-square border border-surface-variant bg-surface-container-high flex items-center justify-center font-button-text text-button-text text-outline-variant"
+                    className="aspect-square border border-surface-variant bg-surface-container-high flex items-center justify-center font-button-text text-button-text text-on-surface-variant"
                   >
                     {cell.day}
                   </div>
@@ -333,7 +333,7 @@ export function BookingForm({
                     return (
                       <div
                         key={s._id}
-                        className="border border-surface-variant bg-surface-container-high py-3 font-button-text text-button-text text-outline-variant text-center opacity-50 cursor-not-allowed line-through"
+                        className="border border-surface-variant bg-surface-container-high py-3 font-button-text text-button-text text-on-surface-variant text-center opacity-50 cursor-not-allowed line-through"
                       >
                         {formatTime(s.startTime)}
                       </div>
@@ -403,21 +403,21 @@ export function BookingForm({
                   <input
                     {...register("playerName")}
                     placeholder="Enter your full name"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-outline-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
                   />
                 </Field>
                 <Field label="Mobile Number" error={errors.playerPhone?.message}>
                   <input
                     {...register("playerPhone")}
                     placeholder="e.g. 0917 123 4567"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-outline-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
                   />
                 </Field>
                 <Field label="Email Address" error={errors.playerEmail?.message}>
                   <input
                     {...register("playerEmail")}
                     placeholder="receipts@example.com"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-outline-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
                   />
                 </Field>
               </div>

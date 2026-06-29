@@ -23,6 +23,8 @@ export function LazyCourtMap(props: {
   courts: Court[];
   activeId?: string;
   onSelect?: (id: string) => void;
+  comparedIds?: string[];
+  onCompareToggle?: (id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);

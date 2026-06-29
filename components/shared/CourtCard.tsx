@@ -4,7 +4,6 @@ import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { BookmarkButton } from "./BookmarkButton";
-import { CompareToggle } from "./CompareToggle";
 
 const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&q=70";
 
@@ -47,7 +46,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
             <Icon name="star" className="text-sm mr-1" fill /> {court.rating.toFixed(1)}
           </div>
         </div>
-        <p className="font-body-md text-body-md text-outline mb-4 flex items-center">
+        <p className="font-body-md text-body-md text-on-surface-variant mb-4 flex items-center">
           <Icon name="location_on" className="text-sm mr-2" />
           {court.city}
           {court.distanceKm != null && ` · ${court.distanceKm} km`}
@@ -63,8 +62,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
           ))}
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-headline-md text-headline-md text-court-green">{peso(court.pricePerHour)}<span className="font-body-md text-body-md text-outline">/hr</span></span>
-          {showActions && <CompareToggle courtId={court._id} />}
+          <span className="font-headline-md text-headline-md text-court-green">{peso(court.pricePerHour)}<span className="font-body-md text-body-md text-on-surface-variant">/hr</span></span>
         </div>
       </div>
 

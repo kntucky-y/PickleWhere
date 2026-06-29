@@ -21,16 +21,16 @@ function pinSvg(active: boolean): string {
 const pinDataUri = (active: boolean) =>
   `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(pinSvg(active))}`;
 
-/** Live Google Map when a key is configured. */
-function LiveMap({
-  courts,
-  activeId,
-  onSelect,
-}: {
+type MapProps = {
   courts: Court[];
   activeId?: string;
   onSelect?: (id: string) => void;
-}) {
+  comparedIds?: string[];
+  onCompareToggle?: (id: string) => void;
+};
+
+/** Live Google Map when a key is configured. */
+function LiveMap({ courts, activeId, onSelect, comparedIds, onCompareToggle }: MapProps) {
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_KEY });
   const [open, setOpen] = useState<string | null>(null);
 
@@ -77,10 +77,25 @@ function LiveMap({
           >
             {open === c._id && (
               <InfoWindowF position={c.coordinates} onCloseClick={() => setOpen(null)}>
-                <div style={{ fontWeight: 700 }}>
-                  {c.name}
-                  <br />
-                  <span style={{ fontWeight: 400 }}>{c.city}</span>
+                <div style={{ minWidth: 150 }}>
+                  <div style={{ fontWeight: 700 }}>{c.name}</div>
+                  <div style={{ fontWeight: 400, marginBottom: 8 }}>{c.city}</div>
+                  {onCompareToggle && (
+                    <button
+                      onClick={() => onCompareToggle(c._id)}
+                      style={{
+                        cursor: "pointer",
+                        border: "2px solid #121212",
+                        background: comparedIds?.includes(c._id) ? "#CCFF00" : "#fff",
+                        color: "#121212",
+                        font: "700 11px/1 sans-serif",
+                        textTransform: "uppercase",
+                        padding: "6px 10px",
+                      }}
+                    >
+                      {comparedIds?.includes(c._id) ? "✓ In Compare" : "Add to Compare"}
+                    </button>
+                  )}
                 </div>
               </InfoWindowF>
             )}
@@ -92,15 +107,7 @@ function LiveMap({
 }
 
 /** Stub map — styled grid with positioned pins. Used until a Maps key is set. */
-function StubMap({
-  courts,
-  activeId,
-  onSelect,
-}: {
-  courts: Court[];
-  activeId?: string;
-  onSelect?: (id: string) => void;
-}) {
+function StubMap({ courts, activeId, onSelect }: MapProps) {
   const lats = courts.map((c) => c.coordinates.lat);
   const lngs = courts.map((c) => c.coordinates.lng);
   const minLat = Math.min(...lats, 10.2), maxLat = Math.max(...lats, 10.4);
@@ -134,10 +141,6 @@ function StubMap({
   );
 }
 
-export function CourtMap(props: {
-  courts: Court[];
-  activeId?: string;
-  onSelect?: (id: string) => void;
-}) {
+export function CourtMap(props: MapProps) {
   return MAPS_KEY ? <LiveMap {...props} /> : <StubMap {...props} />;
 }

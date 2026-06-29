@@ -129,7 +129,7 @@ export function ApplicationsInbox({
 
       {visible.length === 0 ? (
         <div className="border-2 border-dashed border-outline p-12 text-center">
-          <Icon name="inbox" className="text-5xl text-outline mb-2" />
+          <Icon name="inbox" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-on-surface-variant">No applications here yet.</p>
         </div>
       ) : (

@@ -83,7 +83,7 @@ function BookingsInner() {
         className="flex gap-2 bg-surface border-2 border-deep-ink shadow-hard p-2 mb-6"
       >
         <div className="flex-1 flex items-center px-3">
-          <Icon name="search" className="text-outline mr-2" />
+          <Icon name="search" className="text-on-surface-variant mr-2" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -119,7 +119,7 @@ function BookingsInner() {
 
       {searched && !loading && visible.length === 0 && (
         <div className="border-2 border-dashed border-outline p-12 text-center">
-          <Icon name="search_off" className="text-5xl text-outline mb-2" />
+          <Icon name="search_off" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant">
             No bookings found. Check your email or booking ID.
           </p>

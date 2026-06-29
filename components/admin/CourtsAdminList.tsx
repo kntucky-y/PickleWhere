@@ -85,7 +85,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
         <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2 flex-1 sm:max-w-sm">
-          <Icon name="search" className="text-outline" />
+          <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -93,7 +93,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
           />
           {query && (
-            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-outline hover:text-deep-ink">
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="text-on-surface-variant hover:text-deep-ink">
               <Icon name="close" className="text-base" />
             </button>
           )}
@@ -234,7 +234,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block font-label-bold text-label-bold text-on-surface-variant uppercase mb-2">{label}</label>
+      <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-2">{label}</label>
       {children}
     </div>
   );

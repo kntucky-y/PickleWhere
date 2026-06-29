@@ -50,7 +50,7 @@ export default async function AccountPage() {
 
       {bookings.length === 0 ? (
         <div className="border-2 border-dashed border-outline p-12 text-center">
-          <Icon name="event_busy" className="text-5xl text-outline mb-2" />
+          <Icon name="event_busy" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant">
             You have no bookings yet. Find a court and reserve your first slot.
           </p>
