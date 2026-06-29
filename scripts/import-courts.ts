@@ -18,10 +18,9 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import Court from "../models/Court";
 import CourtUnit from "../models/CourtUnit";
-import Slot from "../models/Slot";
 import Booking from "../models/Booking";
 import Payment from "../models/Payment";
-import Admin from "../models/Admin";
+import User from "../models/User";
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
@@ -70,11 +69,10 @@ async function main() {
   await Promise.all([
     Court.deleteMany({}),
     CourtUnit.deleteMany({}),
-    Slot.deleteMany({}),
     Booking.deleteMany({}),
     Payment.deleteMany({}),
   ]);
-  console.log("✔ cleared courts, units, slots, bookings, payments");
+  console.log("✔ cleared courts, units, bookings, payments");
 
   const docs = rows.map((r) => ({
     ...r,
@@ -94,9 +92,9 @@ async function main() {
   // Ensure the platform admin matches the configured credentials (idempotent).
   const email = (process.env.ADMIN_EMAIL || "adminpicklewhere@gmail.com").toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  let admin = await Admin.findOne({ role: "ADMIN" });
+  let admin = await User.findOne({ role: "ADMIN" });
   if (!admin) {
-    await Admin.create({
+    await User.create({
       email,
       passwordHash: await bcrypt.hash(password || "changeme123", 10),
       role: "ADMIN",

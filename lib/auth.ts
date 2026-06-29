@@ -2,8 +2,7 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
-import Admin from "@/models/Admin";
-import Player from "@/models/Player";
+import User from "@/models/User";
 import { env } from "@/lib/env";
 
 export const authOptions: NextAuthOptions = {
@@ -22,16 +21,21 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
         await connectDB();
-        const admin = await Admin.findOne({ email: credentials.email.toLowerCase(), isActive: true });
-        if (!admin) return null;
-        const valid = await bcrypt.compare(credentials.password, admin.passwordHash);
+        // Operator login: only ADMIN or OWNER roles.
+        const user = await User.findOne({
+          email: credentials.email.toLowerCase(),
+          role: { $in: ["ADMIN", "OWNER"] },
+          isActive: true,
+        });
+        if (!user) return null;
+        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
         return {
-          id: admin._id.toString(),
-          email: admin.email,
-          name: admin.name,
-          courtId: admin.courtId ? admin.courtId.toString() : undefined,
-          role: admin.role,
+          id: user._id.toString(),
+          email: user.email,
+          name: user.name,
+          courtId: user.courtId ? user.courtId.toString() : undefined,
+          role: user.role,
           userType: "admin" as const,
         };
       },
@@ -47,14 +51,18 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
         await connectDB();
-        const player = await Player.findOne({ email: credentials.email.toLowerCase() });
-        if (!player) return null;
-        const valid = await bcrypt.compare(credentials.password, player.passwordHash);
+        const user = await User.findOne({
+          email: credentials.email.toLowerCase(),
+          role: "PLAYER",
+          isActive: true,
+        });
+        if (!user) return null;
+        const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
         return {
-          id: player._id.toString(),
-          email: player.email,
-          name: player.name,
+          id: user._id.toString(),
+          email: user.email,
+          name: user.name,
           role: "PLAYER" as const,
           userType: "player" as const,
         };

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
-import Player from "@/models/Player";
+import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +22,15 @@ export async function POST(req: NextRequest) {
   }
   const { name, email, password, phone } = parsed.data;
 
-  const exists = await Player.findOne({ email: email.toLowerCase() });
+  const exists = await User.findOne({ email: email.toLowerCase() });
   if (exists) return NextResponse.json({ error: "Email already registered" }, { status: 409 });
 
-  await Player.create({
+  await User.create({
     name,
     email: email.toLowerCase(),
     passwordHash: await bcrypt.hash(password, 10),
     phone,
+    role: "PLAYER",
   });
 
   return NextResponse.json({ ok: true }, { status: 201 });

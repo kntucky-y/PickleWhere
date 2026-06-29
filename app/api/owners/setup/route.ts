@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import PartnerApplication from "@/models/PartnerApplication";
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import Court from "@/models/Court";
 import { hashToken } from "@/lib/invite";
 
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
   if (!candidate) {
     return NextResponse.json({ error: "This setup link is invalid, expired, or already used." }, { status: 410 });
   }
-  if (await Admin.findOne({ email: candidate.email.toLowerCase() })) {
+  if (await User.findOne({ email: candidate.email.toLowerCase() })) {
     return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
   }
 
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
   }
 
   // Create the owner account and link it to the assigned court.
-  const owner = await Admin.create({
+  const owner = await User.create({
     courtId: claimed.courtId,
     name,
     email: claimed.email.toLowerCase(),

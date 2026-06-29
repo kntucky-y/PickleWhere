@@ -59,7 +59,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
     setLoading(true);
     setAnchorHour(null);
     setSelected([]);
-    axios.get(`/api/slots?unitId=${unitId}&date=${date}`).then(({ data }) => {
+    axios.get(`/api/availability?unitId=${unitId}&date=${date}`).then(({ data }) => {
       if (active) {
         setSlots(data.slots);
         setLoading(false);

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 
@@ -14,7 +14,7 @@ export async function GET() {
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   await connectDB();
-  const owners = await Admin.find({ role: "OWNER" })
+  const owners = await User.find({ role: "OWNER" })
     .select("-passwordHash")
     .populate("courtId", "name slug")
     .sort({ createdAt: 1 })

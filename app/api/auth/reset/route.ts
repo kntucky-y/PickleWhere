@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
-import Player from "@/models/Player";
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import OtpToken from "@/models/OtpToken";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 
@@ -43,10 +42,8 @@ export async function POST(req: NextRequest) {
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  const updated =
-    userType === "player"
-      ? await Player.findOneAndUpdate({ email }, { passwordHash })
-      : await Admin.findOneAndUpdate({ email, isActive: true }, { passwordHash });
+  const roleFilter = userType === "player" ? { role: "PLAYER" } : { role: { $in: ["ADMIN", "OWNER"] } };
+  const updated = await User.findOneAndUpdate({ email, isActive: true, ...roleFilter }, { passwordHash });
   if (!updated) {
     return NextResponse.json({ error: "Account not found." }, { status: 404 });
   }

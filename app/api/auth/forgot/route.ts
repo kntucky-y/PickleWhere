@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
-import Player from "@/models/Player";
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import OtpToken from "@/models/OtpToken";
 import { createOtp } from "@/lib/otp";
 import { sendPasswordOtp } from "@/lib/mailgun";
@@ -25,10 +24,8 @@ export async function POST(req: NextRequest) {
   const { userType } = parsed.data;
 
   await connectDB();
-  const exists =
-    userType === "player"
-      ? await Player.exists({ email })
-      : await Admin.exists({ email, isActive: true });
+  const roleFilter = userType === "player" ? { role: "PLAYER" } : { role: { $in: ["ADMIN", "OWNER"] } };
+  const exists = await User.exists({ email, isActive: true, ...roleFilter });
 
   if (exists) {
     const { code, hash, expiresAt } = createOtp();

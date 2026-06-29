@@ -1,14 +1,13 @@
 import { connectDB } from "./db";
 import Court from "@/models/Court";
-import Slot from "@/models/Slot";
 import Booking from "@/models/Booking";
 import Payment from "@/models/Payment"; // ensure model is registered for populate()
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import CourtUnit from "@/models/CourtUnit";
 import PartnerApplication from "@/models/PartnerApplication";
 import { serialize } from "./serialize";
 import { todayStr } from "./utils";
-import { CourtDTO, CourtUnitDTO, SlotDTO, BookingDTO, PaymentDTO } from "@/types";
+import { CourtDTO, CourtUnitDTO, BookingDTO, PaymentDTO } from "@/types";
 
 void Payment;
 
@@ -46,12 +45,6 @@ export async function getCourtUnits(courtId: string): Promise<CourtUnitDTO[]> {
   return serialize<CourtUnitDTO[]>(units);
 }
 
-export async function getSlots(courtId: string, date: string): Promise<SlotDTO[]> {
-  await connectDB();
-  const slots = await Slot.find({ courtId, date }).sort({ startTime: 1 }).lean();
-  return serialize<SlotDTO[]>(slots);
-}
-
 export async function getBookingByRef(
   ref: string
 ): Promise<(BookingDTO & { courtId: CourtDTO; paymentId?: PaymentDTO }) | null> {
@@ -71,16 +64,23 @@ export async function getAdminStats(courtId: string) {
   const weekAgo = new Date();
   weekAgo.setDate(weekAgo.getDate() - 7);
 
-  const [pendingPayments, todayBookings, weekBookings, slotsToday, bookedToday] =
+  const [pendingPayments, todayBookings, weekBookings, todaysBookings, activeUnits, court] =
     await Promise.all([
       Payment.countDocuments({ courtId, status: "PENDING" }),
       Booking.countDocuments({ courtId, date: today, status: { $ne: "CANCELLED" } }),
       Booking.countDocuments({ courtId, createdAt: { $gte: weekAgo } }),
-      Slot.countDocuments({ courtId, date: today }),
-      Slot.countDocuments({ courtId, date: today, isAvailable: false }),
+      Booking.find({ courtId, date: today, status: { $ne: "CANCELLED" } }).select("durationHours").lean<any[]>(),
+      CourtUnit.countDocuments({ courtId, isActive: true }),
+      Court.findById(courtId).select("operatingHours").lean<any>(),
     ]);
 
-  const utilization = slotsToday > 0 ? Math.round((bookedToday / slotsToday) * 100) : 0;
+  // Utilization = booked hours today ÷ (open hours × active courts).
+  const bookedHours = todaysBookings.reduce((n, b) => n + (b.durationHours ?? 1), 0);
+  const openH = parseInt((court?.operatingHours?.open ?? "07:00").split(":")[0], 10);
+  let closeH = parseInt((court?.operatingHours?.close ?? "21:00").split(":")[0], 10);
+  if (closeH <= openH) closeH = 24;
+  const capacity = Math.max(1, (closeH - openH) * Math.max(1, activeUnits));
+  const utilization = Math.min(100, Math.round((bookedHours / capacity) * 100));
   return { pendingPayments, todayBookings, weekBookings, utilization };
 }
 
@@ -146,7 +146,7 @@ export async function getPlatformStats() {
   ] = await Promise.all([
     Court.countDocuments({ isActive: true }),
     Court.countDocuments({ isActive: true, isBookable: true }),
-    Admin.countDocuments({ role: "OWNER" }),
+    User.countDocuments({ role: "OWNER" }),
     Booking.countDocuments({ status: { $ne: "CANCELLED" } }),
     Payment.countDocuments({ status: "PENDING" }),
     Payment.aggregate([
@@ -223,7 +223,7 @@ export async function getPendingApplicationCount(): Promise<number> {
 /** Owner accounts with their linked court name — drives the Owners admin page. */
 export async function getOwners() {
   await connectDB();
-  const owners = await Admin.find({ role: "OWNER" })
+  const owners = await User.find({ role: "OWNER" })
     .select("-passwordHash")
     .populate("courtId", "name slug")
     .sort({ createdAt: 1 })

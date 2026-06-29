@@ -55,7 +55,7 @@ const PartnerApplicationSchema = new Schema<IPartnerApplication>(
     invitedAt: { type: Date },
     inviteExpiresAt: { type: Date },
     onboardedAt: { type: Date },
-    ownerId: { type: Schema.Types.ObjectId, ref: "Admin" },
+    ownerId: { type: Schema.Types.ObjectId, ref: "User" },
   },
   { timestamps: true }
 );

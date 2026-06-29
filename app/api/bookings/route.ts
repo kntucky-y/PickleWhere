@@ -2,18 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
-import Slot from "@/models/Slot";
 import Court from "@/models/Court";
 import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { generateBookingRef } from "@/lib/utils";
 import { requireAdmin, requirePlayer } from "@/lib/session";
+import { getUnitAvailability } from "@/lib/availability";
 
 export const dynamic = "force-dynamic";
 
 const createSchema = z.object({
   courtId: z.string(),
-  slotId: z.string(),
+  unitId: z.string(),
+  date: z.string().min(8),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
   // Upper bound is just a sanity cap; real limit is consecutive availability.
   durationHours: z.number().int().min(1).max(24).default(1),
   playerName: z.string().min(2),
@@ -62,9 +64,9 @@ export async function POST(req: NextRequest) {
   }
   const data = parsed.data;
 
-  const [court, slot] = await Promise.all([
-    Court.findById(data.courtId).lean<{ pricePerHour: number; isBookable: boolean }>(),
-    Slot.findById(data.slotId),
+  const [court, unit] = await Promise.all([
+    Court.findById(data.courtId).lean<{ isBookable: boolean }>(),
+    CourtUnit.findById(data.unitId).select("label courtId").lean<{ label: string; courtId: unknown }>(),
   ]);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   if (!court.isBookable) {
@@ -73,51 +75,43 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (!slot) return NextResponse.json({ error: "Slot not found" }, { status: 404 });
-  if (!slot.isAvailable || slot.currentBookings >= slot.maxBookings) {
-    return NextResponse.json({ error: "This slot is no longer available." }, { status: 409 });
+  if (!unit || String(unit.courtId) !== data.courtId) {
+    return NextResponse.json({ error: "Court unit not found" }, { status: 404 });
   }
 
-  const startHour = parseInt(slot.startTime.split(":")[0], 10);
+  // Availability is derived live from operating hours minus bookings + blackouts.
+  // Re-check it at write time so the requested consecutive hours are all open.
+  const startHour = parseInt(data.startTime.split(":")[0], 10);
+  const slots = await getUnitAvailability(data.unitId, data.date);
+  const byHour = new Map(slots.map((s) => [parseInt(s.startTime.split(":")[0], 10), s]));
 
-  // Multi-hour bookings consume consecutive hourly slots ON THE SAME COURT (unit).
-  // Verify every hour is open before reserving any of them, then mark them booked.
-  const consumed = [slot];
-  for (let i = 1; i < data.durationHours; i++) {
-    const next = await Slot.findOne({
-      unitId: slot.unitId,
-      date: slot.date,
-      startTime: `${String(startHour + i).padStart(2, "0")}:00`,
-    });
-    if (!next || !next.isAvailable || next.currentBookings >= next.maxBookings) {
+  const consumed = [];
+  for (let i = 0; i < data.durationHours; i++) {
+    const s = byHour.get(startHour + i);
+    if (!s || !s.isAvailable) {
       return NextResponse.json(
-        { error: `Only ${i} consecutive hour${i > 1 ? "s" : ""} available from this slot.` },
+        i === 0
+          ? { error: "This time is no longer available." }
+          : { error: `Only ${i} consecutive hour${i > 1 ? "s" : ""} available from this time.` },
         { status: 409 }
       );
     }
-    consumed.push(next);
+    consumed.push(s);
   }
 
-  // Sum the actual per-hour prices of every consumed slot.
   const amount = consumed.reduce((sum, s) => sum + s.price, 0);
   const endHour = startHour + data.durationHours;
-
-  // Snapshot the unit label for receipts/admin.
-  const unit = slot.unitId
-    ? await CourtUnit.findById(slot.unitId).select("label").lean<{ label: string }>()
-    : null;
 
   // Attach the player account when one is logged in (guests stay accountless).
   const player = await requirePlayer();
 
   const booking = await Booking.create({
     courtId: data.courtId,
-    unitId: slot.unitId,
-    unitLabel: unit?.label,
-    slotId: data.slotId,
+    unitId: data.unitId,
+    unitLabel: unit.label,
     bookingRef: generateBookingRef(),
-    date: slot.date,
-    startTime: slot.startTime,
+    date: data.date,
+    startTime: data.startTime,
     endTime: `${String(endHour).padStart(2, "0")}:00`,
     durationHours: data.durationHours,
     amount,
@@ -128,15 +122,6 @@ export async function POST(req: NextRequest) {
     notes: data.notes,
     status: "PENDING",
   });
-
-  // Reserve each consumed hour; flip isAvailable off when a slot fills up.
-  await Promise.all(
-    consumed.map((s) => {
-      s.currentBookings += 1;
-      if (s.currentBookings >= s.maxBookings) s.isAvailable = false;
-      return s.save();
-    })
-  );
 
   return NextResponse.json({ booking: serialize(booking) }, { status: 201 });
 }

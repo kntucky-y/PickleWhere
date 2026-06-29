@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import CourtUnit from "@/models/CourtUnit";
-import Slot from "@/models/Slot";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 import { syncCourtCount } from "@/lib/units";
@@ -50,7 +49,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ unit: serialize(unit!.toObject()) });
 }
 
-// DELETE /api/units/[id] — soft-remove a court and drop its future open slots.
+// DELETE /api/units/[id] — soft-remove a court. Availability is derived, so the
+// court simply stops being offered once it's inactive.
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -60,8 +60,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   unit!.isActive = false;
   await unit!.save();
-  // Remove un-booked slots so the court stops appearing in availability.
-  await Slot.deleteMany({ unitId: unit!._id, currentBookings: 0 });
   await syncCourtCount(String(unit!.courtId));
   return NextResponse.json({ ok: true });
 }

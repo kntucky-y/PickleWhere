@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
-import Admin from "@/models/Admin";
+import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 
@@ -22,7 +22,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
   await connectDB();
-  const owner = await Admin.findOneAndUpdate(
+  const owner = await User.findOneAndUpdate(
     { _id: params.id, role: "OWNER" },
     parsed.data,
     { new: true }
@@ -38,7 +38,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
-  const deleted = await Admin.findOneAndDelete({ _id: params.id, role: "OWNER" });
+  const deleted = await User.findOneAndDelete({ _id: params.id, role: "OWNER" });
   if (!deleted) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

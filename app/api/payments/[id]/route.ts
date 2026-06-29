@@ -3,7 +3,6 @@ import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/db";
 import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
-import Slot from "@/models/Slot";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { sendBookingConfirmation, sendPaymentRejected } from "@/lib/mailgun";
@@ -53,15 +52,9 @@ export async function PATCH(
     await payment.save();
 
     if (booking) {
+      // Confirming just sets the status — availability is derived from it.
       booking.status = "CONFIRMED";
       await booking.save();
-
-      const slot = await Slot.findById(booking.slotId);
-      if (slot) {
-        slot.currentBookings = Math.min(slot.maxBookings, slot.currentBookings + 1);
-        if (slot.currentBookings >= slot.maxBookings) slot.isAvailable = false;
-        await slot.save();
-      }
 
       await sendBookingConfirmation({
         to: booking.playerEmail,
@@ -78,6 +71,10 @@ export async function PATCH(
     await payment.save();
 
     if (booking) {
+      // Release the held hours: a rejected payment cancels the pending booking.
+      booking.status = "CANCELLED";
+      await booking.save();
+
       await sendPaymentRejected({
         to: booking.playerEmail,
         playerName: booking.playerName,

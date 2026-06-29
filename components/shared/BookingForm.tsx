@@ -96,7 +96,7 @@ export function BookingForm({
     if (!unitId) return;
     let active = true;
     setLoadingSlots(true);
-    axios.get(`/api/slots?unitId=${unitId}&date=${date}`).then(({ data }) => {
+    axios.get(`/api/availability?unitId=${unitId}&date=${date}`).then(({ data }) => {
       if (!active) return;
       setSlots(data.slots);
       setLoadingSlots(false);
@@ -179,7 +179,9 @@ export function BookingForm({
     try {
       const { data } = await axios.post("/api/bookings", {
         courtId: court._id,
-        slotId: startSlot._id,
+        unitId,
+        date,
+        startTime: startSlot.startTime,
         durationHours: duration,
         ...values,
       });

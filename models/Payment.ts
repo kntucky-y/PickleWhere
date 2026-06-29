@@ -28,7 +28,7 @@ const PaymentSchema = new Schema<IPayment>(
       default: "PENDING",
     },
     verifiedAt: { type: Date },
-    verifiedBy: { type: Schema.Types.ObjectId, ref: "Admin" },
+    verifiedBy: { type: Schema.Types.ObjectId, ref: "User" },
     rejectionReason: { type: String },
   },
   { timestamps: true }

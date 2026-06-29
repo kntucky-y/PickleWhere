@@ -9,7 +9,8 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
-    "import:courts": "tsx scripts/import-courts.ts"
+    "import:courts": "tsx scripts/import-courts.ts",
+    "migrate-users": "tsx scripts/migrate-users.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

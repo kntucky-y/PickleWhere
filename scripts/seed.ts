@@ -9,10 +9,10 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import Court from "../models/Court";
 import CourtUnit from "../models/CourtUnit";
-import Slot from "../models/Slot";
 import Booking from "../models/Booking";
 import Payment from "../models/Payment";
-import Admin from "../models/Admin";
+import User from "../models/User";
+import Blackout from "../models/Blackout";
 import { generateBookingRef, toDateStr } from "../lib/utils";
 import { priceForHour } from "../lib/pricing";
 
@@ -334,11 +334,11 @@ async function main() {
 
   await Promise.all([
     Court.deleteMany({}),
-    Slot.deleteMany({}),
     Booking.deleteMany({}),
     Payment.deleteMany({}),
-    Admin.deleteMany({}),
+    User.deleteMany({}),
     CourtUnit.deleteMany({}),
+    Blackout.deleteMany({}),
   ]);
   console.log("✔ cleared existing collections");
 
@@ -386,7 +386,7 @@ async function main() {
 
   // Platform admin (no court) + one owner per bookable court.
   const passwordHash = await bcrypt.hash("password123", 10);
-  await Admin.create({
+  await User.create({
     email: "admin@picklewhere.ph",
     passwordHash,
     role: "ADMIN",
@@ -395,7 +395,7 @@ async function main() {
 
   const bookableCourts = createdCourts.filter((c) => c.isBookable);
   for (const court of bookableCourts) {
-    const owner = await Admin.create({
+    const owner = await User.create({
       courtId: court._id,
       email: `owner@${court.slug}.ph`,
       passwordHash,
@@ -410,56 +410,23 @@ async function main() {
     `✔ seeded admins (admin: admin@picklewhere.ph · owner: ${demoOwner} · password123)`
   );
 
-  // Slots: hourly, today → +13 days, per individual court (unit). Price follows
-  // each unit's day/night schedule.
-  const slotsByUnit: Record<string, any[]> = {};
-  for (const court of createdCourts.filter((c) => c.isBookable)) {
-    const [openH] = court.operatingHours.open.split(":").map(Number);
-    const [closeH] = court.operatingHours.close.split(":").map(Number);
-    const units = unitsByCourt[String(court._id)];
-    for (const unit of units) {
-      const docs = [];
-      for (let day = 0; day < 14; day++) {
-        for (let h = openH; h < closeH; h++) {
-          // make a couple of slots "taken" on the first unit for realism
-          const taken = unit.label === "Court 1" && (h === 9 || h === 16) && day < 3;
-          docs.push({
-            courtId: court._id,
-            unitId: unit._id,
-            date: dateStr(day),
-            startTime: `${String(h).padStart(2, "0")}:00`,
-            endTime: `${String(h + 1).padStart(2, "0")}:00`,
-            durationHours: 1,
-            maxBookings: 1,
-            currentBookings: taken ? 1 : 0,
-            isAvailable: !taken,
-            price: priceForHour(unit.pricing, h),
-          });
-        }
-      }
-      const created = await Slot.insertMany(docs);
-      slotsByUnit[String(unit._id)] = created;
-    }
-  }
-  console.log("✔ seeded slots (14 days, hourly, per court)");
+  // Availability is now derived from bookings + operating hours — no slot rows.
 
   // A sample PENDING booking + payment awaiting verification at the first venue.
   const venue = createdCourts.find((c) => c.isBookable)!;
   const firstUnit = unitsByCourt[String(venue._id)][0];
-  const sampleSlot = slotsByUnit[String(firstUnit._id)].find(
-    (s) => s.date === dateStr(1) && s.startTime === "10:00"
-  );
+  const sampleHour = 10;
+  const sampleAmount = priceForHour(firstUnit.pricing, sampleHour);
   const booking = await Booking.create({
     courtId: venue._id,
     unitId: firstUnit._id,
     unitLabel: firstUnit.label,
-    slotId: sampleSlot._id,
     bookingRef: generateBookingRef(),
-    date: sampleSlot.date,
-    startTime: sampleSlot.startTime,
-    endTime: sampleSlot.endTime,
+    date: dateStr(1),
+    startTime: `${sampleHour}:00`,
+    endTime: `${sampleHour + 1}:00`,
     durationHours: 1,
-    amount: sampleSlot.price,
+    amount: sampleAmount,
     playerName: "Lady Cruz",
     playerEmail: "lady@example.com",
     playerPhone: "0917 222 3344",
@@ -468,7 +435,7 @@ async function main() {
   const payment = await Payment.create({
     bookingId: booking._id,
     courtId: venue._id,
-    amount: sampleSlot.price,
+    amount: sampleAmount,
     gcashRef: "7000000231",
     screenshotUrl: "https://placehold.co/600x800/004B23/CCFF00/png?text=GCash+Receipt",
     status: "PENDING",

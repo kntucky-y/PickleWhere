@@ -1,0 +1,63 @@
+import { connectDB } from "./db";
+import Court from "@/models/Court";
+import CourtUnit from "@/models/CourtUnit";
+import Booking from "@/models/Booking";
+import Blackout from "@/models/Blackout";
+import { priceForHour } from "./pricing";
+import { SlotDTO } from "@/types";
+
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
+
+/**
+ * Virtual hourly availability for one court (unit) on one date — derived from
+ * the court's operating hours, minus any overlapping booking (PENDING/CONFIRMED)
+ * or owner blackout. Returns SlotDTO-shaped objects so the existing booking UI
+ * and lib/booking.ts helpers work unchanged. No Slot documents are stored.
+ */
+export async function getUnitAvailability(unitId: string, date: string): Promise<SlotDTO[]> {
+  await connectDB();
+  const unit = await CourtUnit.findById(unitId).lean<any>();
+  if (!unit || !unit.isActive) return [];
+  const court = await Court.findById(unit.courtId).lean<any>();
+  if (!court) return [];
+
+  // Respect operating days (if specified).
+  const dow = DOW[new Date(date + "T00:00:00").getDay()];
+  if (court.operatingHours?.days?.length && !court.operatingHours.days.includes(dow)) return [];
+
+  const openH = hourOf(court.operatingHours?.open ?? "07:00");
+  let closeH = hourOf(court.operatingHours?.close ?? "21:00");
+  if (closeH <= openH) closeH = 24; // 24-hour venues (e.g. 00:00–23:59)
+
+  const [bookings, blackouts] = await Promise.all([
+    Booking.find({ unitId, date, status: { $in: ["PENDING", "CONFIRMED"] } })
+      .select("startTime endTime")
+      .lean<any[]>(),
+    Blackout.find({ unitId, date }).select("startTime endTime").lean<any[]>(),
+  ]);
+
+  const blocked = new Set<number>();
+  for (const r of [...bookings, ...blackouts]) {
+    for (let h = hourOf(r.startTime); h < hourOf(r.endTime); h++) blocked.add(h);
+  }
+
+  const slots: SlotDTO[] = [];
+  for (let h = openH; h < closeH; h++) {
+    const taken = blocked.has(h);
+    slots.push({
+      _id: `${unitId}-${date}-${String(h).padStart(2, "0")}`,
+      courtId: String(unit.courtId),
+      unitId: String(unitId),
+      date,
+      startTime: `${String(h).padStart(2, "0")}:00`,
+      endTime: `${String(h + 1).padStart(2, "0")}:00`,
+      durationHours: 1,
+      maxBookings: 1,
+      currentBookings: taken ? 1 : 0,
+      isAvailable: !taken,
+      price: priceForHour(unit.pricing, h),
+    });
+  }
+  return slots;
+}

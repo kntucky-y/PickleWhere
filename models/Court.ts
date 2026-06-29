@@ -84,7 +84,7 @@ const CourtSchema = new Schema<ICourt>(
     gcashName: { type: String },
     paymentMethods: { type: [PaymentMethodSchema], default: [] },
     isBookable: { type: Boolean, default: true },
-    adminId: { type: Schema.Types.ObjectId, ref: "Admin" },
+    adminId: { type: Schema.Types.ObjectId, ref: "User" },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

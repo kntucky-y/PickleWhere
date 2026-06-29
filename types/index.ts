@@ -70,7 +70,6 @@ export interface BookingDTO {
   courtId: string | CourtDTO;
   unitId?: string;
   unitLabel?: string;
-  slotId: string;
   bookingRef: string;
   date: string;
   startTime: string;
