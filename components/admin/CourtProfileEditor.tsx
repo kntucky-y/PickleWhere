@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { CourtDTO } from "@/types";
+import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
@@ -38,17 +39,15 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
   async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const { data } = await axios.post("/api/upload", { image: reader.result });
-        setPhotos((p) => [...p, data.url]);
-        toast.success("Photo added.");
-      } catch {
-        toast.error("Upload failed.");
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      // Compress client-side so the base64 body stays under Vercel's 4.5MB limit.
+      const image = await toUploadDataUri(file);
+      const { data } = await axios.post("/api/upload", { image });
+      setPhotos((p) => [...p, data.url]);
+      toast.success("Photo added.");
+    } catch {
+      toast.error("Upload failed.");
+    }
   }
 
   async function save() {

@@ -7,6 +7,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { BookingDTO, CourtDTO } from "@/types";
 import { peso, formatDate, formatTime } from "@/lib/utils";
+import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 
 const METHOD_LABEL: Record<string, string> = {
@@ -41,19 +42,17 @@ function CheckoutInner() {
       .finally(() => setLoading(false));
   }, [bookingId]);
 
-  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File too large (max 5MB).");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setScreenshot(reader.result as string);
+    try {
+      // Compress client-side so the base64 body stays under Vercel's 4.5MB limit.
+      const dataUri = await toUploadDataUri(file);
+      setScreenshot(dataUri);
       setFileName(file.name);
-    };
-    reader.readAsDataURL(file);
+    } catch {
+      toast.error("Could not read that image. Try another file.");
+    }
   }
 
   async function submit() {
