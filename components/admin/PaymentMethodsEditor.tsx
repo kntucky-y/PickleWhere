@@ -4,6 +4,7 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { PaymentMethod, PaymentMethodType } from "@/types";
+import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 
 const input =
@@ -27,22 +28,19 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
   const add = () =>
     setMethods((m) => [...m, { type: "GCASH", accountName: "", accountNumber: "", qrUrl: "" }]);
 
-  function uploadQr(i: number, file: File) {
-    if (file.size > 5 * 1024 * 1024) return toast.error("QR image too large (max 5MB).");
-    const reader = new FileReader();
-    reader.onload = async () => {
-      setUploading(i);
-      try {
-        const { data } = await axios.post("/api/upload", { image: reader.result });
-        update(i, { qrUrl: data.url });
-        toast.success("QR code uploaded.");
-      } catch {
-        toast.error("Upload failed.");
-      } finally {
-        setUploading(null);
-      }
-    };
-    reader.readAsDataURL(file);
+  async function uploadQr(i: number, file: File) {
+    setUploading(i);
+    try {
+      // Compress client-side so the base64 body stays under Vercel's 4.5MB limit.
+      const image = await toUploadDataUri(file);
+      const { data } = await axios.post("/api/upload", { image });
+      update(i, { qrUrl: data.url });
+      toast.success("QR code uploaded.");
+    } catch {
+      toast.error("Upload failed.");
+    } finally {
+      setUploading(null);
+    }
   }
 
   async function save() {
