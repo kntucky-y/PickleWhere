@@ -9,6 +9,7 @@ import { BookingDTO, CourtDTO } from "@/types";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
+import { Loader } from "@/components/shared/Loader";
 
 const METHOD_LABEL: Record<string, string> = {
   GCASH: "GCash",
@@ -68,7 +69,7 @@ function CheckoutInner() {
     }
   }
 
-  if (loading) return <div className="p-12 text-center font-body-md">Loading…</div>;
+  if (loading) return <Loader className="min-h-[60vh]" />;
   if (!booking)
     return (
       <div className="p-12 text-center">

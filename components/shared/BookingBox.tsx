@@ -8,6 +8,7 @@ import { peso, formatTime, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
+import { Loader } from "./Loader";
 
 function nextDays(n: number) {
   const out: { date: string; dow: string; day: string; isToday: boolean }[] = [];
@@ -203,7 +204,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
       {/* Reserve height so loading→loaded doesn't grow the box and shift the footer. */}
       <div className="min-h-[230px]">
       {loading ? (
-        <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">Loading slots…</p>
+        <Loader label="Finding slots" className="py-6" />
       ) : slots.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
           No slots published for this date.
