@@ -4,6 +4,7 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "./Icon";
+import { toUploadDataUri, PDF_MAX_BYTES } from "@/lib/imageUpload";
 
 const input =
   "w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
@@ -34,16 +35,19 @@ export function PartnerApplyForm() {
     setUploading(true);
     try {
       for (const file of files.slice(0, room)) {
-        if (file.size > 8 * 1024 * 1024) {
-          toast.error(`${file.name} is over 8MB.`);
+        const isPdf = file.type === "application/pdf";
+        const isImage = file.type.startsWith("image/");
+        if (!isPdf && !isImage) {
+          toast.error(`${file.name}: only images or PDF.`);
           continue;
         }
-        const dataUri: string = await new Promise((res, rej) => {
-          const r = new FileReader();
-          r.onload = () => res(r.result as string);
-          r.onerror = rej;
-          r.readAsDataURL(file);
-        });
+        // PDFs can't be compressed; keep them under Vercel's body limit.
+        if (isPdf && file.size > PDF_MAX_BYTES) {
+          toast.error(`${file.name} is too large (PDF max ~3MB). Upload a photo instead.`);
+          continue;
+        }
+        // Images are downscaled/compressed client-side so big phone photos fit.
+        const dataUri = await toUploadDataUri(file);
         const { data } = await axios.post("/api/applications/upload", { file: dataUri });
         setDocuments((d) => [...d, { name: file.name, url: data.url }]);
       }
@@ -120,7 +124,7 @@ export function PartnerApplyForm() {
       <Field label="Proof of Ownership (required)">
         <p className="font-body-md text-sm text-on-surface-variant mb-3 normal-case">
           Attach 1–3 documents to verify you own/manage the venue — e.g. business permit, valid ID,
-          or a lease/land title. Images or PDF, up to 8MB each.
+          or a lease/land title. Photos are fine (auto-compressed); PDFs up to 3MB.
         </p>
         {documents.length > 0 && (
           <ul className="space-y-2 mb-3">
