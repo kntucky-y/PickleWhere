@@ -1,0 +1,124 @@
+# CLAUDE.md — PickleWhere
+
+> **Maintenance rule:** keep this file current. When you add/rename a model, route, page,
+> env var, or land a non-obvious fix, update the relevant section **and** add a one-line dated
+> entry to the **Changelog** at the bottom. This file is the project's context cache — prefer
+> reading/updating it over re-scanning the whole codebase.
+
+## What it is
+Web app to **find and book pickleball courts in Metro Cebu**. Court operators who haven't joined
+still appear as "discovery only" listings (visible, not bookable). Players can book as guests
+(no account) or with an optional account. Live at `https://picklewhere.vercel.app`.
+
+## Stack
+Next.js 14 (App Router) · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
+Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
+Cloudinary (images) · Mailgun (email) · Google Maps · Vercel hosting + MongoDB Atlas (prod).
+
+## Commands  (Node 20 is keg-only — prefix every command)
+```bash
+export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
+npm run dev | build | start | lint | type-check
+npm run seed           # demo data into MONGODB_URI (bookable courts + demo logins, password123)
+npm run import:courts   # PROD load: 51 real Cebu discovery courts + platform admin (ADMIN_EMAIL/PASSWORD)
+npm run migrate-users   # one-time: legacy admins+players → unified `users` collection
+```
+Local DB is **Docker Mongo** (`docker compose up -d` → Mongo 7 on :27017); switch `MONGODB_URI`
+in `.env.local`. Health: `/api/health` (DB + integration live/stub status). The Claude Preview
+MCP launches via `.claude/launch.json` (absolute node@20 npm path).
+
+## Directory map
+```
+app/(public)/   home, /courts (search+map), /courts/[slug] (detail), /courts/[slug]/book,
+                /checkout, /booking/[ref], /bookings, /compare, /saved, /partner, /forgot,
+                /about, /help, /account (login, register), /owner/setup
+app/(admin)/admin/  login, (dashboard), applications, bookings, payments, slots (availability),
+                    courts, courts/[id], owners
+app/api/        applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
+                blackouts(+/[id]), bookings(+/[id]), cities, courts(+/[id]), health,
+                owners(+/[id], /setup), payments(+/[id]), players, units(+/[id]), upload
+models/         User, Court, CourtUnit, Blackout, Booking, Payment, PartnerApplication, OtpToken
+lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
+                cloudinary, mailgun, otp, invite, imageUpload, amenities, utils
+components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, BookingBox, BookingForm,
+                    HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
+                    Icon, SessionProvider
+components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityManager, BookingsTable,
+                    CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
+                    PaymentVerifyCard, UnitsManager
+scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts.json
+```
+
+## Data model (key entities)
+- **User** (`models/User.ts`) — ONE collection for everyone, by `role`: `ADMIN` (platform, no court) /
+  `OWNER` (one court, `courtId` required) / `PLAYER` (optional). Replaced the old separate
+  `Admin`+`Player` collections (migrate with `npm run migrate-users`).
+- **Court** — a venue (name, slug, city, coordinates, photos, amenities, `isBookable`,
+  `adminId`→owner, `paymentMethods[]` with QR images, legacy `gcashNumber/Name`).
+- **CourtUnit** — an individual playing court within a venue (label, surface, indoor, day/night
+  `pricing`). A venue has ≥1 unit; bookings target a unit.
+- **Availability is DERIVED, not stored** — there is no Slot collection. `lib/availability.ts` +
+  `/api/availability` compute open hours from a unit's operating hours minus existing bookings and
+  **Blackout** ranges. **Blackout** = an owner-blocked time window.
+- **Booking** — guest or player; references court+unit+date+time range; `bookingRef` (PW-XXXX);
+  status PENDING→CONFIRMED→COMPLETED/CANCELLED.
+- **Payment** — GCash proof (ref + Cloudinary screenshot); admin/owner VERIFIES → booking CONFIRMED.
+- **PartnerApplication** — "list your court" request; requires `documents[]` (proof-of-ownership
+  uploads); statuses PENDING/CONTACTED/APPROVED/REJECTED/ONBOARDED + invite fields.
+- **OtpToken** — single-use, 10-min, 6-digit password-reset codes (hash stored).
+
+## Auth & roles
+NextAuth credentials, JWT (`lib/auth.ts`). **Two providers by id**: `admin` (operators: ADMIN|OWNER)
+and `player`. Login callback → `/api/auth/callback/admin` (operators) or `/callback/player`.
+`middleware.ts` protects `/admin/*` (login + forgot excluded). Session carries `role`, `courtId`,
+`userType`. Helpers in `lib/session.ts`: `requirePlatformAdmin`, `requireOwner`, `canAccessCourt`.
+
+## Key flows
+- **Booking (guest):** search `/courts` → detail `/courts/[slug]` (pick date+unit+hours, tap to
+  select/deselect) → `/courts/[slug]/book` → `/checkout` (GCash QR + screenshot) → `/booking/[ref]`.
+  Operator verifies the payment → booking CONFIRMED + confirmation email.
+- **Owner onboarding:** owner submits `/partner` (with proof docs) → admin approves in
+  `/admin/applications`, assigns a court (create new or claim existing) → emails a **single-use,
+  7-day** setup link → owner sets their own password at `/owner/setup`. Admins never set owner
+  passwords. (`lib/invite.ts`)
+- **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
+
+## Design system
+Neo-brutalist Material 3: `court-green #004B23`, `pickle-volt #CCFF00`, `clay-orange #E76F51`,
+`deep-ink #121212`, `background #f8faf4`. Hard offset shadows (`shadow-hard*`), square corners,
+uppercase **Anton** display + **Space Grotesk** / **Hanken Grotesk** body (via `next/font`).
+Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
+`components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
+
+## Critical conventions & gotchas (hard-won — don't reintroduce)
+- **Dates/timezone:** NEVER `new Date().toISOString().slice(0,10)` (UTC → off-by-one in Cebu+8).
+  Use `todayStr()` (Asia/Manila) and `toDateStr(d)` (local) from `lib/utils.ts`.
+- **Mongo on serverless:** `lib/db.ts` caches the connection but **resets the promise on failure**
+  so a transient Atlas hiccup doesn't permanently break a warm Vercel function.
+- **Vercel 4.5MB body limit:** base64 file uploads in a JSON body must stay under it. Images are
+  compressed client-side in `lib/imageUpload.ts` (`toUploadDataUri`); PDFs capped ~3MB. Applies to
+  partner docs; payment screenshots & court photos upload the same way (watch the limit).
+- **Icon font subset:** `app/layout.tsx` requests Material Symbols with `icon_names=` (only the
+  icons used → 15KB vs 1.1MB). **Add any NEW `<Icon name="…">` to that list** or the glyph is blank.
+- **Map performance:** `LazyCourtMap` only mounts the Google Map when it scrolls into view (saves
+  ~1MB; skips it where CSS-hidden, e.g. /courts on mobile).
+- **CLS:** client-fetched lists reserve height / Suspense fallbacks use the layout min-height so the
+  footer doesn't jump.
+- **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
+  (unsplash, res.cloudinary.com, placehold.co).
+
+## Deployment (Vercel)
+GitHub repo auto-deploys `main`. Set env vars (Production scope): `MONGODB_URI` (Atlas, NOT
+localhost), `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the live URL — set after first deploy, then
+redeploy), `CLOUDINARY_*`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` (mg.moodiary.dev, US region),
+`ADMIN_NOTIFY_EMAIL`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. `ADMIN_EMAIL/ADMIN_PASSWORD` are only for
+the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow `0.0.0.0/0`
+(Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`. Google Maps key needs
+"Maps JavaScript API" enabled + billing on.
+
+## Changelog
+- 2026-06-30 — Compress partner-application image uploads client-side (Vercel 4.5MB 413 fix); cap PDFs ~3MB.
+- 2026-06-30 — Ran `migrate-users` against Atlas (prod `users` was empty → admin/players couldn't log in or reset).
+- 2026-06-28 — PageSpeed pass: map deferral, Material Symbols subset (1.1MB→15KB), a11y labels, CLS height reservations.
+- 2026-06-27 — Removed dead GCASH_NUMBER/GCASH_NAME env; Mongo connection promise reset-on-failure.
+- 2026-06-27 — Admin/owner search on courts & owners lists; pickleball icon replaces sports_tennis; timezone-safe `todayStr` (Asia/Manila).
