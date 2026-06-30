@@ -18,6 +18,7 @@ async function main() {
   if (!uri) throw new Error("No MongoDB URI (set MONGODB_URI or pass as arg).");
   await mongoose.connect(uri);
   const db = mongoose.connection.db;
+  if (!db) throw new Error("No database handle after connect.");
   const names = (await db.listCollections().toArray()).map((c) => c.name);
 
   // Verify migration completeness before dropping account collections.
