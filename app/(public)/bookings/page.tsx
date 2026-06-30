@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { BookingDTO, CourtDTO } from "@/types";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { Loader } from "@/components/shared/Loader";
 
 type Booking = BookingDTO & { courtId: CourtDTO };
 const FILTERS = ["All", "Confirmed", "Pending", "Cancelled"] as const;
@@ -115,7 +116,7 @@ function BookingsInner() {
         </div>
       )}
 
-      {loading && <p className="font-body-md text-center py-8">Searching…</p>}
+      {loading && <Loader label="Searching" className="py-8" />}
 
       {searched && !loading && visible.length === 0 && (
         <div className="border-2 border-dashed border-outline p-12 text-center">

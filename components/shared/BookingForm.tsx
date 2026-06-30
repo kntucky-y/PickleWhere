@@ -14,6 +14,7 @@ import { peso, formatTime, formatDate, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
+import { Loader } from "./Loader";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
@@ -319,7 +320,7 @@ export function BookingForm({
               )}
             </div>
             {loadingSlots ? (
-              <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">Loading slots…</p>
+              <Loader label="Finding slots" className="py-6" />
             ) : slots.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
                 No slots published for this date.

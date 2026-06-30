@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { Loader } from "@/components/shared/Loader";
 
 type TokenInfo = { valid: boolean; email?: string; contactName?: string; venueName?: string; courtName?: string };
 
@@ -48,7 +49,7 @@ function SetupInner() {
   }
 
   if (info === null) {
-    return <div className="p-12 text-center font-body-md">Checking your invite…</div>;
+    return <Loader label="Checking your invite" className="min-h-[50vh]" />;
   }
 
   if (!info.valid) {
