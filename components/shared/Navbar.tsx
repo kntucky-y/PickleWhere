@@ -11,7 +11,6 @@ const links = [
   { href: "/courts", label: "Find Courts" },
   { href: "/saved", label: "Saved" },
   { href: "/bookings", label: "My Bookings" },
-  { href: "/partner", label: "List Your Court" },
 ];
 
 export function Navbar() {

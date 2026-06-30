@@ -6,6 +6,7 @@ import {
   getCourtBookings,
   getPlatformStats,
   getAllCourts,
+  getPendingApplicationCount,
 } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
@@ -110,7 +111,11 @@ export default async function AdminDashboard() {
 }
 
 async function PlatformDashboard() {
-  const [stats, courts] = await Promise.all([getPlatformStats(), getAllCourts()]);
+  const [stats, courts, pendingApplications] = await Promise.all([
+    getPlatformStats(),
+    getAllCourts(),
+    getPendingApplicationCount(),
+  ]);
 
   // "Discovered" = visible on the platform (isActive); "Active" = accepting
   // bookings (isBookable).
@@ -135,6 +140,9 @@ async function PlatformDashboard() {
         <StatCard label="Total Bookings" value={stats.totalBookings} icon="event_note" highlight />
         <StatCard label="Active" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" />
         <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
+        <Link href="/admin/applications" className="block">
+          <StatCard label="Pending Applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" />
+        </Link>
         <StatCard label="Verified Revenue" value={peso(stats.revenue)} icon="payments" highlight />
       </section>
 

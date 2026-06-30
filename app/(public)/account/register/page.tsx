@@ -7,16 +7,23 @@ import axios from "axios";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { PasswordInput } from "@/components/shared/PasswordInput";
+import { isValidPhMobile } from "@/lib/validation";
 
 export default function PlayerRegisterPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [loading, setLoading] = useState(false);
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (form.password !== form.confirm) return toast.error("Passwords don't match.");
+    if (form.password.length < 6) return toast.error("Password must be at least 6 characters.");
+    if (form.phone && !isValidPhMobile(form.phone)) {
+      return toast.error("Enter a valid PH mobile number (e.g. 09171234567).");
+    }
     setLoading(true);
     try {
       await axios.post("/api/players", form);
@@ -56,10 +63,13 @@ export default function PlayerRegisterPage() {
               <input type="email" className={input} required value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" />
             </Field>
             <Field label="Mobile Number (optional)">
-              <input className={input} value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="0917 123 4567" />
+              <input className={input} inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="0917 123 4567" />
             </Field>
             <Field label="Password">
-              <input type="password" className={input} required minLength={6} value={form.password} onChange={(e) => set("password", e.target.value)} placeholder="At least 6 characters" />
+              <PasswordInput value={form.password} onChange={(v) => set("password", v)} required minLength={6} autoComplete="new-password" placeholder="At least 6 characters" />
+            </Field>
+            <Field label="Confirm Password">
+              <PasswordInput value={form.confirm} onChange={(v) => set("confirm", v)} required minLength={6} autoComplete="new-password" placeholder="Re-enter password" />
             </Field>
             <button
               type="submit"

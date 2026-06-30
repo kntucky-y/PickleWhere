@@ -8,6 +8,7 @@ import { serialize } from "@/lib/serialize";
 import { generateBookingRef } from "@/lib/utils";
 import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
+import { phoneSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ const createSchema = z.object({
   durationHours: z.number().int().min(1).max(24).default(1),
   playerName: z.string().min(2),
   playerEmail: z.string().email(),
-  playerPhone: z.string().min(7),
+  playerPhone: phoneSchema,
   notes: z.string().optional(),
 });
 

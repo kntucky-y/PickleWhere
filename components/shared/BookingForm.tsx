@@ -13,6 +13,7 @@ import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
+import { phoneSchema } from "@/lib/validation";
 import { Icon } from "./Icon";
 import { Loader } from "./Loader";
 
@@ -20,7 +21,7 @@ const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
 const formSchema = z.object({
   playerName: z.string().min(2, "Enter your full name"),
-  playerPhone: z.string().min(7, "Enter a valid mobile number"),
+  playerPhone: phoneSchema,
   playerEmail: z.string().email("Enter a valid email"),
 });
 type FormValues = z.infer<typeof formSchema>;
@@ -410,6 +411,7 @@ export function BookingForm({
                 <Field label="Mobile Number" error={errors.playerPhone?.message}>
                   <input
                     {...register("playerPhone")}
+                    inputMode="tel"
                     placeholder="e.g. 0917 123 4567"
                     className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
                   />
