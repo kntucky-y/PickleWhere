@@ -117,6 +117,7 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-06-30 — Sign-up confirm + show/hide password (`PasswordInput`); shared PH mobile validation (`lib/validation.ts`, applied to register/applications/bookings); player→owner account **upgrade** on invite setup (no more 409 when applicant already has a player account); admin dashboard "Pending Applications" card; partner-upload image thumbnails; removed redundant navbar "List Your Court" link & the court-detail "Courts Available" badge; added `description`/`visibility`/`visibility_off` to the icon subset.
 - 2026-06-30 — Compress partner-application image uploads client-side (Vercel 4.5MB 413 fix); cap PDFs ~3MB.
 - 2026-06-30 — Ran `migrate-users` against Atlas (prod `users` was empty → admin/players couldn't log in or reset).
 - 2026-06-28 — PageSpeed pass: map deferral, Material Symbols subset (1.1MB→15KB), a11y labels, CLS height reservations.

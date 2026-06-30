@@ -5,6 +5,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "./Icon";
 import { toUploadDataUri, PDF_MAX_BYTES } from "@/lib/imageUpload";
+import { isValidPhMobile } from "@/lib/validation";
 
 const input =
   "w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
@@ -20,7 +21,7 @@ export function PartnerApplyForm() {
     numberOfCourts: "",
     message: "",
   });
-  const [documents, setDocuments] = useState<{ name: string; url: string }[]>([]);
+  const [documents, setDocuments] = useState<{ name: string; url: string; isImage: boolean }[]>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -49,7 +50,7 @@ export function PartnerApplyForm() {
         // Images are downscaled/compressed client-side so big phone photos fit.
         const dataUri = await toUploadDataUri(file);
         const { data } = await axios.post("/api/applications/upload", { file: dataUri });
-        setDocuments((d) => [...d, { name: file.name, url: data.url }]);
+        setDocuments((d) => [...d, { name: file.name, url: data.url, isImage }]);
       }
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Upload failed.");
@@ -60,6 +61,9 @@ export function PartnerApplyForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!isValidPhMobile(form.phone)) {
+      return toast.error("Enter a valid PH mobile number (e.g. 09171234567).");
+    }
     if (documents.length === 0) return toast.error("Please attach at least one proof document.");
     setSubmitting(true);
     try {
@@ -104,7 +108,7 @@ export function PartnerApplyForm() {
           <input type="email" className={input} required value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="you@example.com" />
         </Field>
         <Field label="Mobile Number">
-          <input className={input} required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="0917 123 4567" />
+          <input className={input} required inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="0917 123 4567" />
         </Field>
         <Field label="City">
           <input className={input} required value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Cebu City" />
@@ -130,8 +134,14 @@ export function PartnerApplyForm() {
           <ul className="space-y-2 mb-3">
             {documents.map((d, i) => (
               <li key={i} className="flex items-center justify-between gap-2 border-2 border-deep-ink bg-white px-3 py-2">
-                <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm truncate">
-                  <Icon name="description" className="text-base flex-shrink-0" /> <span className="truncate">{d.name}</span>
+                <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm min-w-0">
+                  {d.isImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={d.url} alt={d.name} className="h-10 w-10 object-cover border-2 border-deep-ink flex-shrink-0" />
+                  ) : (
+                    <Icon name="description" className="text-2xl flex-shrink-0" />
+                  )}
+                  <span className="truncate">{d.name}</span>
                 </a>
                 <button type="button" onClick={() => setDocuments((x) => x.filter((_, j) => j !== i))} className="text-error flex-shrink-0" aria-label="Remove">
                   <Icon name="close" />

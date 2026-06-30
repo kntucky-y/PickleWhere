@@ -61,8 +61,16 @@ export async function POST(req: NextRequest) {
   if (!candidate) {
     return NextResponse.json({ error: "This setup link is invalid, expired, or already used." }, { status: 410 });
   }
-  if (await User.findOne({ email: candidate.email.toLowerCase() })) {
-    return NextResponse.json({ error: "An account with this email already exists." }, { status: 409 });
+
+  // A court owner may already be a registered player — upgrade that existing
+  // account to OWNER in place rather than rejecting the invite. Platform admins
+  // are the one role we never silently convert.
+  const existing = await User.findOne({ email: candidate.email.toLowerCase() });
+  if (existing && existing.role === "ADMIN") {
+    return NextResponse.json(
+      { error: "This email belongs to a platform admin account and can't be converted." },
+      { status: 409 }
+    );
   }
 
   // Atomically claim the invite so it can only be consumed once.
@@ -75,14 +83,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "This setup link was just used." }, { status: 410 });
   }
 
-  // Create the owner account and link it to the assigned court.
-  const owner = await User.create({
-    courtId: claimed.courtId,
-    name,
-    email: claimed.email.toLowerCase(),
-    role: "OWNER",
-    passwordHash: await bcrypt.hash(password, 10),
-  });
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  // Upgrade the player's existing account, or create a fresh owner account.
+  let owner;
+  if (existing) {
+    existing.name = name;
+    existing.passwordHash = passwordHash;
+    existing.role = "OWNER";
+    existing.courtId = claimed.courtId;
+    existing.isActive = true;
+    owner = await existing.save();
+  } else {
+    owner = await User.create({
+      courtId: claimed.courtId,
+      name,
+      email: claimed.email.toLowerCase(),
+      role: "OWNER",
+      passwordHash,
+    });
+  }
   claimed.ownerId = owner._id;
   await claimed.save();
 

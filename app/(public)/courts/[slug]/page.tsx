@@ -107,7 +107,6 @@ export default async function CourtDetailPage({
             <div className="flex flex-wrap gap-2">
               <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.isIndoor ? "Indoor" : "Outdoor"}</span>
               <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.surfaceType} surface</span>
-              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase px-3 py-1">{court.numberOfCourts} Courts Available</span>
             </div>
           </section>
 

@@ -5,6 +5,7 @@ import PartnerApplication from "@/models/PartnerApplication";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { sendPartnerApplicationAlert, sendPartnerApplicationAck } from "@/lib/mailgun";
+import { phoneSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ const createSchema = z.object({
   venueName: z.string().min(2, "Enter your venue name"),
   contactName: z.string().min(2, "Enter your name"),
   email: z.string().email("Enter a valid email"),
-  phone: z.string().min(7, "Enter a valid mobile number"),
+  phone: phoneSchema,
   city: z.string().min(2, "Enter your city"),
   address: z.string().optional(),
   numberOfCourts: z.coerce.number().int().positive().optional(),

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import { optionalPhoneSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ const registerSchema = z.object({
   name: z.string().min(2, "Enter your full name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(6, "Use at least 6 characters"),
-  phone: z.string().optional(),
+  phone: optionalPhoneSchema,
 });
 
 // POST /api/players — register an optional player account.
