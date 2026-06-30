@@ -10,7 +10,8 @@
     "type-check": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
     "import:courts": "tsx scripts/import-courts.ts",
-    "migrate-users": "tsx scripts/migrate-users.ts"
+    "migrate-users": "tsx scripts/migrate-users.ts",
+    "drop-legacy": "tsx scripts/drop-legacy.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
