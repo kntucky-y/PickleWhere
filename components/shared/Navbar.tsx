@@ -40,8 +40,7 @@ export function Navbar() {
     overlay ? "border-white/70 text-white hover:bg-white hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
   );
 
-  const isActive = (href: string) =>
-    href === "/courts" ? pathname === "/" || pathname.startsWith("/courts") : pathname.startsWith(href);
+  const isActive = (href: string) => pathname.startsWith(href);
 
   return (
     <nav

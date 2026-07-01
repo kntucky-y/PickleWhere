@@ -30,13 +30,11 @@ function SearchInner() {
   const [cities, setCities] = useState<string[]>([ALL_CITIES]);
   const [date, setDate] = useState(sp.get("date") ?? "");
   const [type, setType] = useState<CourtType>("all");
-  const [maxPrice, setMaxPrice] = useState(500);
   const [sort, setSort] = useState<Sort>("rating");
   const [courts, setCourts] = useState<Court[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
-  const [priceOpen, setPriceOpen] = useState(false);
   // Mobile only: toggle between the results list and the full map.
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
 
@@ -65,12 +63,11 @@ function SearchInner() {
     if (city && city !== ALL_CITIES) params.set("city", city);
     if (type === "indoor") params.set("isIndoor", "true");
     if (type === "outdoor") params.set("isIndoor", "false");
-    if (maxPrice < 500) params.set("maxPrice", String(maxPrice));
     params.set("sort", sort);
     const { data } = await axios.get(`/api/courts?${params.toString()}`);
     setCourts(data.courts);
     setLoading(false);
-  }, [q, city, type, maxPrice, sort]);
+  }, [q, city, type, sort]);
 
   // Debounce so typing/sliding fires one request, not one per keystroke.
   useEffect(() => {
@@ -123,33 +120,6 @@ function SearchInner() {
             <option value="price">Price ↑</option>
             <option value="price-desc">Price ↓</option>
           </ChipSelect>
-
-          {/* Price popover */}
-          <div className="relative">
-            <Chip dropdown active={maxPrice < 500} onClick={() => setPriceOpen((o) => !o)}>
-              {maxPrice >= 500 ? "Price" : `≤ ${peso(maxPrice)}`}
-            </Chip>
-            {priceOpen && (
-              <>
-                <button className="fixed inset-0 z-10 cursor-default" aria-hidden onClick={() => setPriceOpen(false)} />
-                <div className="absolute z-20 mt-2 right-0 w-64 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-hard-lg p-4">
-                  <div className="flex justify-between font-label-bold text-label-bold uppercase text-deep-ink mb-2">
-                    <span>Max / hr</span>
-                    <span className="text-court-green">{maxPrice >= 500 ? "₱500+" : peso(maxPrice)}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min={100}
-                    max={500}
-                    step={50}
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(Number(e.target.value))}
-                    className="w-full accent-court-green h-2"
-                  />
-                </div>
-              </>
-            )}
-          </div>
 
           {/* Date chip */}
           <div className="relative shrink-0">
