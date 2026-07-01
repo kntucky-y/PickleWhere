@@ -34,6 +34,12 @@ export function Navbar() {
 
   const overlay = isHome && !scrolled && !open;
 
+  // Shared outline-pill style for the two auth buttons (Player + Operator login).
+  const outlinePill = cn(
+    "hidden md:inline-flex rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
+    overlay ? "border-white/70 text-white hover:bg-white hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
+  );
+
   const isActive = (href: string) =>
     href === "/courts" ? pathname === "/" || pathname.startsWith("/courts") : pathname.startsWith(href);
 
@@ -80,17 +86,11 @@ export function Navbar() {
               <Icon name="person" className="text-base" /> My Account
             </Link>
           ) : (
-            <Link
-              href="/account/login"
-              className={cn(
-                "hidden md:inline-flex rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
-                overlay ? "border-white/70 text-white hover:bg-white hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
-              )}
-            >
+            <Link href="/account/login" className={outlinePill}>
               Player Login
             </Link>
           )}
-          <Link href="/admin/login" className={cn(buttonClass("primary", "sm"), "hidden md:inline-flex")}>
+          <Link href="/admin/login" className={outlinePill}>
             Operator Login
           </Link>
           <button
@@ -134,7 +134,7 @@ export function Navbar() {
               Player Login
             </Link>
           )}
-          <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("primary", "sm")}>
+          <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
             Operator Login
           </Link>
         </div>

@@ -104,7 +104,7 @@ export default async function HomePage() {
         style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 10vw, 100% 100%, 0 calc(100% - 10vw))" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-royal-blue/95 via-royal-blue/80 to-royal-blue/25" />
-        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-28 md:py-36">
+        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-24 md:pt-28 pb-[calc(10vw+6rem)]">
           <div className="max-w-lg">
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
               For court operators
