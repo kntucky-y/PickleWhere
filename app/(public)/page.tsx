@@ -48,9 +48,9 @@ export default async function HomePage() {
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
               Metro Cebu · Pickleball
             </span>
-            <h1 className="font-display-lg text-headline-lg-mobile md:text-display-lg text-white uppercase leading-none mb-6">
-              Find &amp; book a<br />pickleball court<br />
-              <span className="text-pickle-volt">near you</span>
+            <h1 className="font-display-lg text-headline-lg-mobile md:text-display-lg text-white uppercase leading-[1.03] mb-6">
+              Find &amp; book a pickleball court{" "}
+              <span className="text-pickle-volt whitespace-nowrap">near you</span>
             </h1>
             <p className="font-body-lg text-body-lg text-white/85 max-w-md mb-2">
               The easiest way to discover, compare, and reserve courts across Metro Cebu —
@@ -71,17 +71,6 @@ export default async function HomePage() {
               </div>
             )}
           </div>
-        </div>
-
-        {/* Overlapping testimonial card */}
-        <div className="hidden lg:block absolute bottom-10 right-margin-desktop max-w-xs bg-surface text-deep-ink rounded-2xl shadow-hard-lg p-5">
-          <Icon name="format_quote" className="text-3xl text-court-green" fill />
-          <p className="font-body-md text-body-md mt-1">
-            Booked a court in under a minute. Showed up and played — that simple.
-          </p>
-          <span className="font-label-bold text-label-bold uppercase text-on-surface-variant mt-2 block">
-            — A happy player
-          </span>
         </div>
       </section>
 
@@ -109,13 +98,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Partner band — diagonal photo section with a blue wash */}
+      {/* Partner band — diagonal photo ribbon with a blue wash */}
       <section
-        className="relative bg-royal-blue bg-cover bg-center text-white overflow-hidden"
-        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 5vw, 100% 100%, 0 100%)" }}
+        className="relative bg-royal-blue bg-cover bg-center text-white"
+        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 10vw, 100% 100%, 0 calc(100% - 10vw))" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-royal-blue/95 via-royal-blue/80 to-royal-blue/25" />
-        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-[calc(5vw+4rem)] pb-24 md:pb-28">
+        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-28 md:py-36">
           <div className="max-w-lg">
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
               For court operators
@@ -154,13 +143,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Closing CTA — photo band */}
+      {/* Closing CTA — photo band with a diagonal top edge */}
       <section
         className="relative bg-court-green bg-cover bg-center text-white"
-        style={{ backgroundImage: CTA_BG }}
+        style={{ backgroundImage: CTA_BG, clipPath: "polygon(0 0, 100% 8vw, 100% 100%, 0 100%)" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-deep-ink/85 via-court-green/80 to-court-green/50" />
-        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-20 md:py-28 text-center flex flex-col items-center">
+        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-[calc(8vw+3rem)] pb-24 text-center flex flex-col items-center">
           <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg uppercase mb-4">
             Ready to play?
           </h2>

@@ -47,13 +47,11 @@ export function Navbar() {
     >
       <div className="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
         <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", overlay ? "bg-pickle-volt" : "bg-court-green")}>
-              <Icon name="pickleball" className={cn("text-xl", overlay ? "text-court-green" : "text-pickle-volt")} />
-            </span>
-            <span className={cn("font-display-lg text-headline-md uppercase tracking-tighter", overlay ? "text-white" : "text-court-green")}>
-              PickleWhere
-            </span>
+          <Link
+            href="/"
+            className={cn("font-display-lg text-headline-md uppercase tracking-tighter", overlay ? "text-white" : "text-court-green")}
+          >
+            PickleWhere
           </Link>
           <div className="hidden md:flex gap-6 items-center">
             {links.map((l) => (
