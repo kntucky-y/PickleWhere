@@ -51,14 +51,14 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
 
   return (
     <div className="space-y-3">
-      <p className="font-body-md text-sm text-on-surface-variant border-2 border-dashed border-outline p-3">
+      <p className="font-body-md text-sm text-on-surface-variant rounded-xl border-2 border-dashed border-outline-variant p-3">
         <Icon name="info" className="text-court-green align-middle mr-1" /> Owners create their own
         accounts via the invite link sent when you approve their{" "}
         <a href="/admin/applications" className="text-court-green underline">application</a>.
       </p>
 
       {owners.length > 0 && (
-        <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2">
+        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-2.5">
           <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
@@ -75,16 +75,16 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
       )}
 
       {owners.length === 0 ? (
-        <p className="font-body-md text-on-surface-variant border-2 border-dashed border-outline p-6 text-center">
+        <p className="font-body-md text-on-surface-variant rounded-2xl border-2 border-dashed border-outline-variant p-6 text-center">
           No owners yet — approve an application to onboard one.
         </p>
       ) : visible.length === 0 ? (
-        <p className="font-body-md text-on-surface-variant border-2 border-dashed border-outline p-6 text-center">
+        <p className="font-body-md text-on-surface-variant rounded-2xl border-2 border-dashed border-outline-variant p-6 text-center">
           No owners match &ldquo;{query}&rdquo;.
         </p>
       ) : (
         visible.map((o) => (
-          <div key={o._id} className="bg-surface border-2 border-deep-ink p-4 flex items-center justify-between gap-4">
+          <div key={o._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-4 flex items-center justify-between gap-4">
             <div>
               <div className="font-headline-md text-[16px] uppercase">{o.name}</div>
               <div className="font-body-md text-sm text-on-surface-variant">{o.email}</div>
@@ -95,7 +95,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => toggleActive(o)}
-                className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${o.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
+                className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${o.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
               >
                 {o.isActive ? "Active" : "Disabled"}
               </button>

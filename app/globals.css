@@ -27,15 +27,15 @@
   font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
-/* Neo-brutalist hard offset shadow helpers */
+/* Soft, navy-tinted elevation (redesign — replaces the old hard offset shadows) */
 .shadow-hard {
-  box-shadow: 4px 4px 0px 0px rgba(18, 18, 18, 1);
+  box-shadow: 0 6px 16px 0 rgba(22, 34, 61, 0.1);
 }
 .shadow-hard-lg {
-  box-shadow: 8px 8px 0px 0px rgba(18, 18, 18, 1);
+  box-shadow: 0 12px 28px 0 rgba(22, 34, 61, 0.14);
 }
 .shadow-hard-sm {
-  box-shadow: 2px 2px 0px 0px rgba(18, 18, 18, 1);
+  box-shadow: 0 2px 8px 0 rgba(22, 34, 61, 0.08);
 }
 
 /* Hide scrollbar (date strip) */

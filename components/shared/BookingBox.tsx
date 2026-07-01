@@ -104,7 +104,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
 
   if (!court.isBookable) {
     return (
-      <div className="sticky top-24 bg-surface border-2 border-deep-ink shadow-hard-lg p-6">
+      <div className="sticky top-24 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg p-6">
         <div className="flex items-center gap-2 mb-4">
           <Icon name="info" className="text-clay-orange" fill />
           <span className="font-headline-md text-headline-md uppercase">Discovery Only</span>
@@ -118,11 +118,11 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
             <Icon name="call" className="text-court-green" /> {court.contactPhone}
           </p>
         )}
-        <div className="mt-4 pt-4 border-t-2 border-surface-variant">
+        <div className="mt-4 pt-4 border-t border-outline-variant">
           <p className="font-body-md text-sm text-on-surface-variant mb-2">Manage this court?</p>
           <a
             href="/partner"
-            className="inline-flex items-center gap-2 font-button-text text-button-text uppercase border-2 border-deep-ink px-4 py-2 hover:bg-pickle-volt transition-colors"
+            className="inline-flex items-center gap-2 font-button-text text-button-text uppercase rounded-full border border-deep-ink px-5 py-2.5 hover:bg-pickle-volt transition-colors"
           >
             List it on PickleWhere <Icon name="arrow_forward" className="text-base" />
           </a>
@@ -132,8 +132,8 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
   }
 
   return (
-    <div className="sticky top-24 bg-surface border-2 border-deep-ink shadow-hard-lg p-6">
-      <div className="flex justify-between items-end mb-6 border-b-2 border-surface-variant pb-4">
+    <div className="sticky top-24 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg p-6">
+      <div className="flex justify-between items-end mb-6 border-b border-outline-variant pb-4">
         <div>
           <span className="font-display-lg text-headline-md text-deep-ink">
             {peso(selectedUnit?.pricing.day ?? court.pricePerHour)}
@@ -159,10 +159,10 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
                 <button
                   key={u._id}
                   onClick={() => setUnitId(u._id)}
-                  className={`flex items-center justify-between px-3 py-2 border-2 transition-colors text-left ${
+                  className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-left ${
                     sel
-                      ? "border-deep-ink bg-pickle-volt"
-                      : "border-outline bg-surface hover:border-deep-ink"
+                      ? "border-court-green bg-lime-soft"
+                      : "border-outline-variant bg-surface hover:border-deep-ink"
                   }`}
                 >
                   <span className="font-button-text text-button-text uppercase text-deep-ink">
@@ -185,10 +185,10 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
           <button
             key={d.date}
             onClick={() => setDate(d.date)}
-            className={`flex-shrink-0 w-16 h-20 flex flex-col items-center justify-center transition-colors ${
+            className={`flex-shrink-0 w-16 h-20 rounded-xl flex flex-col items-center justify-center transition-colors ${
               date === d.date
-                ? "border-2 border-deep-ink bg-pickle-volt"
-                : "border border-outline bg-surface hover:border-deep-ink"
+                ? "border border-court-green bg-lime-soft"
+                : "border border-outline-variant bg-surface hover:border-deep-ink"
             }`}
           >
             <span className="font-label-bold text-label-bold uppercase text-deep-ink">{d.dow}</span>
@@ -219,12 +219,12 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
                 key={s._id}
                 disabled={!open}
                 onClick={() => pick(s)}
-                className={`py-2 transition-all font-button-text text-button-text ${
+                className={`py-2 rounded-lg transition-all font-button-text text-button-text ${
                   !open
                     ? "border border-outline-variant bg-surface-container-low text-on-surface-variant opacity-50 cursor-not-allowed line-through"
                     : isSel
-                    ? "border-2 border-deep-ink bg-pickle-volt text-deep-ink shadow-hard-sm"
-                    : "border border-court-green bg-surface text-court-green hover:bg-pickle-volt hover:text-deep-ink hover:border-deep-ink"
+                    ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
+                    : "border border-court-green bg-surface text-court-green hover:bg-pickle-volt hover:text-deep-ink"
                 }`}
               >
                 {formatTime(s.startTime)}
@@ -262,7 +262,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
             `/courts/${court.slug}/book?date=${date}&unitId=${unitId}&slotId=${startSlot._id}&duration=${duration}`
           )
         }
-        className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"
+        className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 rounded-full shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"
       >
         {startSlot ? "Book this court" : "Select a slot"}
         <Icon name="arrow_forward" />

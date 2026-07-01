@@ -40,7 +40,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b-2 border-deep-ink">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b border-outline-variant">
         <div className="max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-2 gap-gutter items-center">
           <div className="space-y-5">
             <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Our mission</h2>
@@ -54,16 +54,16 @@ export default function AboutPage() {
             </p>
             <Link
               href="/courts"
-              className="inline-flex items-center gap-2 bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase px-6 py-3 shadow-hard hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
             >
               Find a court <Icon name="arrow_forward" />
             </Link>
           </div>
           <div className="grid gap-4">
             {VALUES.map((v) => (
-              <div key={v.title} className="border-2 border-deep-ink bg-white p-6 shadow-hard-sm flex items-start gap-4">
-                <div className="w-12 h-12 flex-shrink-0 border-2 border-deep-ink bg-pickle-volt flex items-center justify-center">
-                  <Icon name={v.icon} className="text-deep-ink" fill />
+              <div key={v.title} className="border border-outline-variant rounded-2xl bg-surface-container-lowest p-6 shadow-hard flex items-start gap-4">
+                <div className="w-12 h-12 flex-shrink-0 rounded-xl bg-lime-soft flex items-center justify-center">
+                  <Icon name={v.icon} className="text-court-green" fill />
                 </div>
                 <div>
                   <h3 className="font-headline-md text-[18px] uppercase text-deep-ink mb-1">{v.title}</h3>
@@ -76,7 +76,7 @@ export default function AboutPage() {
       </section>
 
       {/* How it works */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b-2 border-deep-ink">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
           <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-16 text-center">
             How PickleWhere works
@@ -85,9 +85,9 @@ export default function AboutPage() {
             {STEPS.map((s, i) => (
               <div
                 key={s.title}
-                className="border-2 border-deep-ink bg-white p-8 relative flex flex-col items-center text-center shadow-hard hover:-translate-y-1 transition-transform"
+                className="border border-outline-variant rounded-2xl bg-surface-container-lowest p-8 relative flex flex-col items-center text-center shadow-hard hover:-translate-y-1 transition-transform"
               >
-                <div className="w-16 h-16 bg-pickle-volt border-2 border-deep-ink flex items-center justify-center mb-6 absolute -top-8 -left-4 shadow-hard-sm">
+                <div className="w-16 h-16 bg-pickle-volt rounded-2xl flex items-center justify-center mb-6 absolute -top-8 -left-4 shadow-hard-sm">
                   <span className="font-headline-md text-headline-md text-deep-ink">{i + 1}</span>
                 </div>
                 <Icon name={s.icon} className="text-6xl text-court-green mb-4" fill />
@@ -100,7 +100,7 @@ export default function AboutPage() {
       </section>
 
       {/* For owners */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-court-green text-white border-b-2 border-deep-ink">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-court-green text-white border-b border-outline-variant">
         <div className="max-w-container-max mx-auto flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="max-w-xl">
             <h2 className="font-headline-lg text-headline-lg text-pickle-volt uppercase mb-4">Own or manage a court?</h2>
@@ -111,7 +111,7 @@ export default function AboutPage() {
           </div>
           <Link
             href="/partner"
-            className="flex-shrink-0 inline-flex items-center gap-2 bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase px-8 py-4 shadow-hard hover:bg-white transition-colors"
+            className="flex-shrink-0 inline-flex items-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-8 py-4 shadow-hard-sm hover:bg-white transition-colors"
           >
             List your court <Icon name="arrow_forward" />
           </Link>

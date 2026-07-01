@@ -70,7 +70,7 @@ export default function HelpPage() {
       </section>
 
       {/* Players */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b-2 border-deep-ink">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
           <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
             <Icon name="sports_tennis" className="text-court-green" fill /> For players
@@ -84,7 +84,7 @@ export default function HelpPage() {
       </section>
 
       {/* Owners */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b-2 border-deep-ink">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
           <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
             <Icon name="storefront" className="text-court-green" fill /> For court owners
@@ -99,7 +99,7 @@ export default function HelpPage() {
 
       {/* CTAs / contact */}
       <section className="py-20 px-margin-mobile md:px-margin-desktop bg-background">
-        <div className="max-w-container-max mx-auto border-2 border-deep-ink bg-white shadow-hard p-8 md:p-10 text-center">
+        <div className="max-w-container-max mx-auto border border-outline-variant rounded-2xl bg-surface-container-lowest shadow-hard p-8 md:p-10 text-center">
           <h2 className="font-headline-md text-headline-md text-deep-ink uppercase mb-3">Still need help?</h2>
           <p className="font-body-md text-body-md text-on-surface-variant mb-6">
             Reach our team and we&apos;ll get back to you.
@@ -107,19 +107,19 @@ export default function HelpPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <a
               href="mailto:adminpicklewhere@gmail.com"
-              className="inline-flex items-center justify-center gap-2 bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase px-6 py-3 shadow-hard hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
             >
               <Icon name="mail" /> Email support
             </a>
             <Link
               href="/courts"
-              className="inline-flex items-center justify-center gap-2 border-2 border-deep-ink text-deep-ink font-button-text text-button-text uppercase px-6 py-3 hover:bg-surface-container transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-deep-ink text-deep-ink font-button-text text-button-text uppercase px-6 py-3 hover:bg-surface-container transition-colors"
             >
               Find courts
             </Link>
             <Link
               href="/partner"
-              className="inline-flex items-center justify-center gap-2 border-2 border-court-green text-court-green font-button-text text-button-text uppercase px-6 py-3 hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-court-green text-court-green font-button-text text-button-text uppercase px-6 py-3 hover:bg-court-green hover:text-white transition-colors"
             >
               List your court
             </Link>
@@ -132,7 +132,7 @@ export default function HelpPage() {
 
 function FaqCard({ q, a }: { q: string; a: string }) {
   return (
-    <div className="border-2 border-deep-ink bg-white p-6 shadow-hard-sm">
+    <div className="border border-outline-variant rounded-2xl bg-surface-container-lowest p-6 shadow-hard">
       <h3 className="font-headline-md text-[18px] uppercase text-deep-ink mb-2 flex items-start gap-2">
         <Icon name="help" className="text-court-green flex-shrink-0 mt-0.5" /> {q}
       </h3>

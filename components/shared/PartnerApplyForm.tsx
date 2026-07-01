@@ -8,7 +8,7 @@ import { toUploadDataUri, PDF_MAX_BYTES } from "@/lib/imageUpload";
 import { isValidPhMobile } from "@/lib/validation";
 
 const input =
-  "w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 export function PartnerApplyForm() {
   const [form, setForm] = useState({
@@ -82,8 +82,8 @@ export function PartnerApplyForm() {
 
   if (done) {
     return (
-      <div className="bg-surface border-2 border-deep-ink shadow-hard p-8 text-center">
-        <div className="w-16 h-16 bg-pickle-volt border-2 border-deep-ink flex items-center justify-center mx-auto mb-4">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-8 text-center">
+        <div className="w-16 h-16 bg-pickle-volt rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Icon name="check_circle" className="text-3xl text-deep-ink" fill />
         </div>
         <h2 className="font-headline-md text-headline-md uppercase text-deep-ink mb-2">Application received</h2>
@@ -96,7 +96,7 @@ export function PartnerApplyForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="bg-surface border-2 border-deep-ink shadow-hard p-6 md:p-8 space-y-5">
+    <form onSubmit={onSubmit} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 md:p-8 space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Field label="Venue / Court Name">
           <input className={input} required value={form.venueName} onChange={(e) => set("venueName", e.target.value)} placeholder="e.g. Smash Arena Cebu" />
@@ -133,7 +133,7 @@ export function PartnerApplyForm() {
         {documents.length > 0 && (
           <ul className="space-y-2 mb-3">
             {documents.map((d, i) => (
-              <li key={i} className="flex items-center justify-between gap-2 border-2 border-deep-ink bg-white px-3 py-2">
+              <li key={i} className="flex items-center justify-between gap-2 border border-outline-variant rounded-lg bg-white px-3 py-2">
                 <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm min-w-0">
                   {d.isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -151,7 +151,7 @@ export function PartnerApplyForm() {
           </ul>
         )}
         {documents.length < 3 && (
-          <label className="inline-flex items-center gap-2 border-2 border-dashed border-deep-ink px-4 py-3 cursor-pointer hover:bg-surface-container transition-colors font-button-text text-button-text uppercase text-deep-ink">
+          <label className="inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-outline px-4 py-3 cursor-pointer hover:bg-surface-container transition-colors font-button-text text-button-text uppercase text-deep-ink">
             <Icon name="upload" />
             {uploading ? "Uploading…" : "Upload document"}
             <input type="file" accept="image/*,application/pdf" multiple className="hidden" onChange={onFiles} disabled={uploading} />
@@ -162,7 +162,7 @@ export function PartnerApplyForm() {
       <button
         type="submit"
         disabled={submitting || uploading || documents.length === 0}
-        className="w-full bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        className="w-full bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {submitting ? "Submitting…" : "Submit Application"}
         <Icon name="arrow_forward" />

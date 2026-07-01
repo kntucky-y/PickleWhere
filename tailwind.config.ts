@@ -1,10 +1,10 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Design system ported verbatim from the PickleWhere scaffold mockups
- * (PickleWhere_Stuff/scaffold_*.txt). Neo-brutalist Material 3:
- * court-green / pickle-volt / clay-orange, hard offset shadows, square corners,
- * uppercase Anton headlines + Space Grotesk / Hanken Grotesk body.
+ * Design system — polished, photographic tennis-club look (redesign 2026-07-01).
+ * Deep court-green primary, softened "tennis lime" accent (was neon), royal-blue
+ * secondary, navy ink (was pure black), paper-white background. Soft shadows,
+ * rounded corners, uppercase Sora headlines + Space Grotesk / Hanken Grotesk body.
  */
 const config: Config = {
   darkMode: "class",
@@ -21,17 +21,20 @@ const config: Config = {
         "tertiary-fixed-dim": "#c8c6c5",
         "outline-variant": "#c0c9be",
         "on-background": "#191d19",
-        "pickle-volt": "#CCFF00",
+        "pickle-volt": "#B5DD3F",
+        "lime-soft": "#EEF7D4",
+        "royal-blue": "#2E50D4",
+        "royal-blue-dark": "#1E3AA8",
         "on-primary-fixed": "#00210c",
-        background: "#f8faf4",
-        surface: "#f8faf4",
+        background: "#FBFCF8",
+        surface: "#FBFCF8",
         "inverse-surface": "#2e312d",
         "surface-container-low": "#f2f4ee",
         "error-container": "#ffdad6",
         "surface-off-white": "#F8F9FA",
         "on-secondary-container": "#546b00",
         "on-secondary": "#ffffff",
-        "deep-ink": "#121212",
+        "deep-ink": "#16223D",
         "primary-fixed-dim": "#93d6a0",
         "on-error": "#ffffff",
         "surface-container-lowest": "#ffffff",
@@ -44,12 +47,12 @@ const config: Config = {
         "primary-fixed": "#aef2bb",
         "clay-orange": "#E76F51",
         "surface-container-high": "#e6e9e3",
-        "surface-bright": "#f8faf4",
+        "surface-bright": "#FBFCF8",
         "surface-variant": "#e1e3dd",
         "surface-dim": "#d8dbd5",
         outline: "#707970",
         "on-surface-variant": "#404941",
-        "court-green": "#004B23",
+        "court-green": "#08502B",
         "surface-container": "#ecefe8",
         "on-error-container": "#93000a",
         "on-tertiary-fixed": "#1c1b1b",
@@ -66,9 +69,10 @@ const config: Config = {
         tertiary: "#2a2a2a",
       },
       borderRadius: {
-        DEFAULT: "0.25rem",
+        DEFAULT: "0.625rem",
         lg: "0.5rem",
         xl: "0.75rem",
+        "2xl": "1rem",
         full: "9999px",
       },
       spacing: {
@@ -84,22 +88,22 @@ const config: Config = {
       fontFamily: {
         "button-text": ["var(--font-space-grotesk)", "sans-serif"],
         "body-lg": ["var(--font-hanken-grotesk)", "sans-serif"],
-        "headline-lg-mobile": ["var(--font-anton)", "sans-serif"],
-        "headline-md": ["var(--font-anton)", "sans-serif"],
-        "headline-lg": ["var(--font-anton)", "sans-serif"],
+        "headline-lg-mobile": ["var(--font-sora)", "sans-serif"],
+        "headline-md": ["var(--font-sora)", "sans-serif"],
+        "headline-lg": ["var(--font-sora)", "sans-serif"],
         "label-bold": ["var(--font-space-grotesk)", "sans-serif"],
         "body-md": ["var(--font-hanken-grotesk)", "sans-serif"],
-        "display-lg": ["var(--font-anton)", "sans-serif"],
+        "display-lg": ["var(--font-sora)", "sans-serif"],
       },
       fontSize: {
         "button-text": ["14px", { lineHeight: "20px", fontWeight: "700" }],
         "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
-        "headline-lg-mobile": ["32px", { lineHeight: "36px", fontWeight: "400" }],
-        "headline-md": ["24px", { lineHeight: "28px", fontWeight: "400" }],
-        "headline-lg": ["48px", { lineHeight: "52px", letterSpacing: "0.02em", fontWeight: "400" }],
+        "headline-lg-mobile": ["32px", { lineHeight: "38px", letterSpacing: "-0.01em", fontWeight: "700" }],
+        "headline-md": ["24px", { lineHeight: "30px", letterSpacing: "-0.005em", fontWeight: "700" }],
+        "headline-lg": ["48px", { lineHeight: "52px", letterSpacing: "-0.01em", fontWeight: "700" }],
         "label-bold": ["12px", { lineHeight: "16px", letterSpacing: "0.1em", fontWeight: "700" }],
         "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-        "display-lg": ["80px", { lineHeight: "80px", letterSpacing: "-0.02em", fontWeight: "400" }],
+        "display-lg": ["80px", { lineHeight: "82px", letterSpacing: "-0.02em", fontWeight: "700" }],
       },
     },
   },

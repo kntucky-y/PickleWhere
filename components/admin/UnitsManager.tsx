@@ -11,7 +11,7 @@ type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: num
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"] as const;
 const input =
-  "w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 type Draft = {
   label: string;
@@ -150,7 +150,7 @@ export function UnitsManager({
   }
 
   return (
-    <section className="bg-surface border-2 border-deep-ink p-6 space-y-5">
+    <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="font-headline-md text-headline-md uppercase">Individual Courts</h2>
         <button
@@ -165,7 +165,7 @@ export function UnitsManager({
       </p>
 
       {/* Quick generate: type a number to auto-create that many empty courts. */}
-      <div className="flex flex-wrap items-end gap-3 border-2 border-deep-ink bg-surface-container-low p-4">
+      <div className="flex flex-wrap items-end gap-3 border border-outline-variant rounded-xl bg-surface-container-low p-4">
         <Labeled label="Number of courts">
           <input
             type="number"
@@ -179,7 +179,7 @@ export function UnitsManager({
         <button
           onClick={generate}
           disabled={generating}
-          className="bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-2 px-5 hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
+          className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
         >
           <Icon name="auto_awesome" className="text-sm" /> {generating ? "Creating…" : "Generate courts"}
         </button>
@@ -190,7 +190,7 @@ export function UnitsManager({
       </div>
 
       {adding && (
-        <form onSubmit={create} className="border-2 border-court-green p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+        <form onSubmit={create} className="border border-court-green rounded-xl p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
           <Labeled label="Label">
             <input className={input} required value={newUnit.label} onChange={(e) => setNewUnit({ ...newUnit, label: e.target.value })} />
           </Labeled>
@@ -217,7 +217,7 @@ export function UnitsManager({
             <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: Number(e.target.value) })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
-            <button type="submit" className="bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-2 px-5 hover:bg-pickle-volt hover:text-deep-ink transition-colors">
+            <button type="submit" className="bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors">
               Add Court
             </button>
           </div>
@@ -229,7 +229,7 @@ export function UnitsManager({
           const d = drafts[u._id];
           if (!d) return null;
           return (
-            <div key={u._id} className="border-2 border-deep-ink p-4 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+            <div key={u._id} className="border border-outline-variant rounded-2xl p-4 grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
               <Labeled label="Label">
                 <input className={input} value={d.label} onChange={(e) => setField(u._id, "label", e.target.value)} />
               </Labeled>
@@ -256,10 +256,10 @@ export function UnitsManager({
                 <input type="number" min={0} max={23} className={input} value={d.nightStart} onChange={(e) => setField(u._id, "nightStart", Number(e.target.value))} />
               </Labeled>
               <div className="col-span-2 md:col-span-6 flex gap-2">
-                <button onClick={() => save(u._id)} className="bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-2 px-5 hover:bg-court-green hover:text-white transition-colors flex items-center gap-1">
+                <button onClick={() => save(u._id)} className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center gap-1">
                   <Icon name="save" className="text-sm" /> Save
                 </button>
-                <button onClick={() => remove(u._id, u.label)} className="border-2 border-error text-error font-button-text text-button-text uppercase py-2 px-4 hover:bg-error hover:text-white transition-colors">
+                <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error hover:text-white transition-colors">
                   Remove
                 </button>
               </div>

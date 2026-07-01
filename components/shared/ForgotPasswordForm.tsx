@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
 
 const input =
-  "w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 export function ForgotPasswordForm({
   userType,
@@ -56,8 +56,8 @@ export function ForgotPasswordForm({
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-surface border-2 border-deep-ink shadow-hard-lg">
-        <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 flex items-center gap-3">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg overflow-hidden">
+        <div className="bg-pickle-volt p-6 flex items-center gap-3">
           <Icon name="lock_reset" className="text-3xl text-deep-ink" fill />
           <div>
             <h1 className="font-headline-md text-headline-md text-deep-ink uppercase leading-none">Reset Password</h1>
@@ -105,7 +105,7 @@ export function ForgotPasswordForm({
           </form>
         )}
 
-        <div className="border-t-2 border-deep-ink bg-surface-container px-6 py-4 text-center">
+        <div className="border-t border-outline-variant bg-surface-container px-6 py-4 text-center">
           <Link href={loginHref} className="font-body-md text-sm text-court-green font-bold underline">
             Back to sign in
           </Link>
@@ -129,7 +129,7 @@ function Submit({ busy, label }: { busy: boolean; label: string }) {
     <button
       type="submit"
       disabled={busy}
-      className="w-full bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+      className="w-full bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
     >
       {busy ? "Please wait…" : label} <Icon name="arrow_forward" />
     </button>

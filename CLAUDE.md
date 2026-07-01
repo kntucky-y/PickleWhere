@@ -84,9 +84,18 @@ and `player`. Login callback → `/api/auth/callback/admin` (operators) or `/cal
 - **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
 
 ## Design system
-Neo-brutalist Material 3: `court-green #004B23`, `pickle-volt #CCFF00`, `clay-orange #E76F51`,
-`deep-ink #121212`, `background #f8faf4`. Hard offset shadows (`shadow-hard*`), square corners,
-uppercase **Anton** display + **Space Grotesk** / **Hanken Grotesk** body (via `next/font`).
+**Polished tennis-club look** (redesigned 2026-07-01, away from the old neon neo-brutalism):
+`court-green #08502B` (primary), `pickle-volt #B5DD3F` ("tennis lime" accent — was neon `#CCFF00`),
+`royal-blue #2E50D4` (secondary band), `deep-ink #16223D` (navy ink — was `#121212`),
+`lime-soft #EEF7D4` (pill tint), `background #FBFCF8` (paper). Soft blurred shadows (the
+`.shadow-hard*` classes in `globals.css` were redefined to navy-tinted soft shadows — same class
+names, soft result), rounded corners (cards `rounded-2xl`, controls `rounded-lg`, buttons/chips
+`rounded-full`), uppercase **Sora** display/headings (was Anton) + **Space Grotesk** (buttons/labels)
+/ **Hanken Grotesk** (body), via `next/font` (`--font-sora` etc.).
+**Reusable primitives in `components/shared/ui/`** — `Button`/`buttonClass`, `Card`/`cardClass`,
+`Field`/`inputClass`, `Chip`, `SectionHeading`. Use these instead of re-inlining the card/button/input
+classes so shape + spacing stay consistent. **Spacing convention:** sections `py-16 md:py-24`,
+card grids `gap-6`, in-card stacks `gap-4`, form fields `space-y-5`.
 Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
 `components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
 
@@ -117,6 +126,7 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-01 — **Full visual redesign** to a polished tennis-club look. New palette (deep `court-green`, softened `pickle-volt` tennis-lime, new `royal-blue`, navy `deep-ink`, paper `background`) + soft shadows (redefined `.shadow-hard*`) + rounded corners + **Sora** headings — driven centrally from `tailwind.config.ts`/`globals.css`/`layout.tsx`. New `components/shared/ui/` primitives (Button/Card/Field/Chip/SectionHeading). Home rebuilt (photo hero + quote card, feature columns, diagonal royal-blue partner band). **Find Courts reworked into a Google-Maps layout** (sticky search pill + filter chips, full-bleed map, floating results panel, `CourtMap` `focusId`→`panTo` on card click, mobile list/map toggle). Compare modal rebuilt as **spaced per-court cards**. All ~50 public + admin files reskinned; functionality unchanged. Added `expand_more`/`filter_alt`/`format_quote`/`list`/`map`/`my_location`/`north_east` to the icon subset.
 - 2026-06-30 — Sign-up confirm + show/hide password (`PasswordInput`); shared PH mobile validation (`lib/validation.ts`, applied to register/applications/bookings); player→owner account **upgrade** on invite setup (no more 409 when applicant already has a player account); admin dashboard "Pending Applications" card; partner-upload image thumbnails; removed redundant navbar "List Your Court" link & the court-detail "Courts Available" badge; added `description`/`visibility`/`visibility_off` to the icon subset.
 - 2026-06-30 — Compress partner-application image uploads client-side (Vercel 4.5MB 413 fix); cap PDFs ~3MB.
 - 2026-06-30 — Ran `migrate-users` against Atlas (prod `users` was empty → admin/players couldn't log in or reset).

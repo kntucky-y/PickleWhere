@@ -10,7 +10,7 @@ import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 
 const input =
-  "w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
 
@@ -84,7 +84,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-        <div className="flex items-center gap-2 border-2 border-deep-ink bg-white px-3 py-2 flex-1 sm:max-w-sm">
+        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-2.5 flex-1 sm:max-w-sm">
           <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
@@ -100,14 +100,14 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         </div>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="font-button-text text-button-text uppercase border-2 border-deep-ink px-5 py-3 bg-pickle-volt hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
+          className="font-button-text text-button-text uppercase rounded-full px-5 py-3 bg-pickle-volt shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
         >
           <Icon name={showForm ? "close" : "add"} /> {showForm ? "Cancel" : "New Court"}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={create} className="bg-surface border-2 border-deep-ink p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <form onSubmit={create} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
           <Labeled label="Name">
             <input className={input} required value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Labeled>
@@ -157,7 +157,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             <button
               type="submit"
               disabled={busy}
-              className="bg-court-green text-white border-2 border-deep-ink font-button-text text-button-text uppercase py-3 px-6 hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex-shrink-0"
+              className="bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex-shrink-0"
             >
               {busy ? "Creating…" : "Create Court"}
             </button>
@@ -170,7 +170,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         {q && ` matching “${query}”`}
       </p>
 
-      <div className="border-2 border-deep-ink overflow-x-auto">
+      <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[720px]">
           <thead className="bg-deep-ink text-white">
             <tr>
@@ -190,7 +190,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
               </tr>
             )}
             {visible.map((c) => (
-              <tr key={c._id} className="border-t-2 border-deep-ink font-body-md text-body-md">
+              <tr key={c._id} className="border-t border-outline-variant font-body-md text-body-md">
                 <td className="p-3 font-bold">{c.name}</td>
                 <td className="p-3">{c.city}</td>
                 <td className="p-3">{peso(c.pricePerHour)}</td>
@@ -198,7 +198,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                   <button
                     onClick={() => toggle(c, "isActive")}
                     title="Visible on the platform"
-                    className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
+                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
                   >
                     {c.isActive ? "Discovered" : "Hidden"}
                   </button>
@@ -207,7 +207,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                   <button
                     onClick={() => toggle(c, "isBookable")}
                     title="Accepting online bookings"
-                    className={`font-label-bold text-[10px] uppercase px-2 py-1 border-2 border-deep-ink ${c.isBookable ? "bg-pickle-volt text-deep-ink" : "bg-surface text-on-surface-variant"}`}
+                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isBookable ? "bg-pickle-volt text-deep-ink" : "bg-surface-variant text-on-surface-variant"}`}
                   >
                     {c.isBookable ? "Active" : "Discovery"}
                   </button>

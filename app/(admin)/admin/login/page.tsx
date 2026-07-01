@@ -32,8 +32,8 @@ export default function AdminLoginPage() {
         <Link href="/" className="block text-center font-display-lg text-display-lg text-pickle-volt uppercase tracking-tighter mb-8 leading-none">
           PickleWhere
         </Link>
-        <div className="bg-surface border-2 border-deep-ink shadow-hard-lg">
-          <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 flex items-center gap-3">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg overflow-hidden">
+          <div className="bg-pickle-volt p-6 flex items-center gap-3">
             <Icon name="shield_person" className="text-3xl text-deep-ink" fill />
             <div>
               <h1 className="font-headline-md text-headline-md text-deep-ink uppercase leading-none">Operator Login</h1>
@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="owner@yourcourt.ph"
-                className="w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none"
+                className="w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
               />
             </div>
             <div>
@@ -60,13 +60,13 @@ export default function AdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="••••••••"
-                className="w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none"
+                className="w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? "Signing in…" : "Sign In"}
               <Icon name="arrow_forward" />
@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
               Forgot password?
             </Link>
           </form>
-          <div className="border-t-2 border-deep-ink bg-surface-container px-6 py-3 text-center">
+          <div className="border-t border-outline-variant bg-surface-container px-6 py-3 text-center">
             <p className="font-body-md text-sm text-on-surface-variant">
               Court owner?{" "}
               <Link href="/partner" className="text-court-green font-bold underline">

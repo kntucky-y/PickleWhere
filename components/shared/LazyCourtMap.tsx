@@ -22,6 +22,7 @@ const CourtMap = dynamic(() => import("./CourtMap").then((m) => m.CourtMap), {
 export function LazyCourtMap(props: {
   courts: Court[];
   activeId?: string;
+  focusId?: string;
   onSelect?: (id: string) => void;
   comparedIds?: string[];
   onCompareToggle?: (id: string) => void;

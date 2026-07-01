@@ -42,7 +42,7 @@ export function AdminSidebar({
           PickleWhere
         </Link>
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 border-2 border-deep-ink bg-court-green flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-court-green flex items-center justify-center">
             <Icon name="person" className="text-pickle-volt" fill />
           </div>
           <div>
@@ -53,7 +53,7 @@ export function AdminSidebar({
           </div>
         </div>
         {user.courtName && (
-          <div className="text-on-surface-variant font-label-bold text-label-bold uppercase border border-deep-ink px-2 py-1">
+          <div className="text-on-surface-variant font-label-bold text-label-bold uppercase rounded-full border border-outline-variant px-3 py-1 w-fit">
             {user.courtName}
           </div>
         )}
@@ -66,16 +66,16 @@ export function AdminSidebar({
             href={n.href}
             onClick={() => setOpen(false)}
             className={cn(
-              "flex items-center gap-3 px-4 py-3 font-label-bold text-label-bold border-2 transition-all",
+              "flex items-center gap-3 px-4 py-3 rounded-lg font-label-bold text-label-bold transition-colors",
               isActive(n.href)
-                ? "bg-pickle-volt text-deep-ink border-deep-ink translate-x-1"
-                : "text-on-surface-variant border-transparent hover:bg-surface-container-high hover:border-deep-ink"
+                ? "bg-pickle-volt text-deep-ink shadow-hard-sm"
+                : "text-on-surface-variant hover:bg-surface-container-high"
             )}
           >
             <Icon name={n.icon} />
             {n.label}
             {n.badgeKey && badges[n.badgeKey] > 0 && (
-              <span className="ml-auto bg-clay-orange text-white text-[10px] font-label-bold px-1.5 border border-deep-ink">
+              <span className="ml-auto bg-clay-orange text-white text-[10px] font-label-bold rounded-full px-2 py-0.5">
                 {badges[n.badgeKey]}
               </span>
             )}
@@ -83,7 +83,7 @@ export function AdminSidebar({
         ))}
         <button
           onClick={() => signOut({ callbackUrl: "/admin/login" })}
-          className="flex items-center gap-3 px-4 py-3 text-on-surface-variant border-2 border-transparent hover:bg-surface-container-high hover:border-deep-ink transition-all mt-auto font-label-bold text-label-bold"
+          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors mt-auto font-label-bold text-label-bold"
         >
           <Icon name="logout" /> Sign Out
         </button>
@@ -94,20 +94,20 @@ export function AdminSidebar({
   return (
     <>
       {/* Mobile top bar */}
-      <div className="md:hidden flex items-center justify-between border-b-2 border-deep-ink bg-surface-container-low px-4 py-3 sticky top-0 z-30">
+      <div className="md:hidden flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3 sticky top-0 z-30">
         <span className="font-display-lg text-headline-md text-deep-ink uppercase">PickleWhere</span>
         <button onClick={() => setOpen((o) => !o)} className="text-deep-ink">
           <Icon name={open ? "close" : "menu"} className="text-3xl" />
         </button>
       </div>
       {open && (
-        <aside className="md:hidden border-b-2 border-deep-ink bg-surface-container-low flex flex-col py-6 px-4 gap-2">
+        <aside className="md:hidden border-b border-outline-variant bg-surface-container-low flex flex-col py-6 px-4 gap-2">
           {navContent}
         </aside>
       )}
 
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex bg-surface-container-low w-64 border-r-2 border-deep-ink flex-col py-8 px-4 gap-4 flex-shrink-0 h-screen sticky top-0">
+      <aside className="hidden md:flex bg-surface-container-low w-64 border-r border-outline-variant flex-col py-8 px-4 gap-4 flex-shrink-0 h-screen sticky top-0">
         {navContent}
       </aside>
     </>

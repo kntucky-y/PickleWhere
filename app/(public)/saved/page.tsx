@@ -35,12 +35,12 @@ export default function SavedPage() {
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-8">Saved Courts</h1>
       {courts.length === 0 ? (
-        <div className="border-2 border-dashed border-outline p-12 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="favorite" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant mb-4">
             You haven&apos;t saved any courts yet. Tap the heart on a court to save it.
           </p>
-          <Link href="/courts" className="inline-block bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase px-6 py-3 shadow-hard hover:bg-court-green hover:text-white transition-colors">
+          <Link href="/courts" className="inline-block bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors">
             Find Courts
           </Link>
         </div>

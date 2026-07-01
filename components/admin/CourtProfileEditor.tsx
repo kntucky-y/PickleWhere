@@ -84,7 +84,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-8 space-y-6">
         {/* Photos */}
-        <section className="bg-surface border-2 border-deep-ink p-6">
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="font-headline-md text-headline-md uppercase">Court Photos</h2>
             <button onClick={() => fileRef.current?.click()} className="text-court-green font-label-bold text-label-bold underline uppercase flex items-center gap-1">
@@ -94,12 +94,12 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {photos.map((src, i) => (
-              <div key={i} className="relative border-2 border-deep-ink h-24 group">
+              <div key={i} className="relative border border-outline-variant rounded-lg overflow-hidden h-24 group">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={src} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                 <button
                   onClick={() => setPhotos((p) => p.filter((_, idx) => idx !== i))}
-                  className="absolute top-1 right-1 bg-error text-white w-6 h-6 border border-deep-ink opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                  className="absolute top-1 right-1 bg-error text-white w-6 h-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                 >
                   <Icon name="close" className="text-sm" />
                 </button>
@@ -109,7 +109,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         </section>
 
         {/* Details */}
-        <section className="bg-surface border-2 border-deep-ink p-6 space-y-5">
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
           <h2 className="font-headline-md text-headline-md uppercase">Details</h2>
           <Field label="Listing Title">
             <input className={input} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -163,7 +163,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 
       {/* Sidebar: status + GCash + save */}
       <div className="lg:col-span-4 space-y-6">
-        <section className="bg-surface border-2 border-deep-ink p-6">
+        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <h2 className="font-headline-md text-headline-md uppercase mb-4">Listing Status</h2>
           <Toggle label="Bookable online" checked={form.isBookable} onChange={(v) => set("isBookable", v)} />
           <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
@@ -172,7 +172,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         <button
           onClick={save}
           disabled={saving}
-          className="w-full bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {saving ? "Saving…" : "Save Changes"} <Icon name="save" />
         </button>
@@ -184,7 +184,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 }
 
 const input =
-  "w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -202,8 +202,8 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
       className="w-full flex items-center justify-between py-2 font-body-md text-body-md"
     >
       <span>{label}</span>
-      <span className={`w-12 h-6 border-2 border-deep-ink flex items-center px-0.5 ${checked ? "bg-pickle-volt justify-end" : "bg-surface-variant justify-start"}`}>
-        <span className="w-4 h-4 bg-deep-ink block" />
+      <span className={`w-12 h-6 rounded-full border border-outline-variant flex items-center px-0.5 ${checked ? "bg-pickle-volt justify-end" : "bg-surface-variant justify-start"}`}>
+        <span className="w-4 h-4 bg-deep-ink rounded-full block" />
       </span>
     </button>
   );

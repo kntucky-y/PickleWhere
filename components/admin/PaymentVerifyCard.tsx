@@ -45,10 +45,10 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
   }
 
   return (
-    <div className="bg-surface border-2 border-deep-ink p-4 flex flex-col sm:flex-row gap-6 items-start">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-4 flex flex-col sm:flex-row gap-6 items-start">
       <button
         onClick={() => setShowShot((s) => !s)}
-        className="w-20 h-28 border-2 border-deep-ink bg-surface-container flex-none overflow-hidden flex items-center justify-center"
+        className="w-20 h-28 rounded-xl border border-outline-variant bg-surface-container flex-none overflow-hidden flex items-center justify-center"
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={payment.screenshotUrl} alt="GCash receipt" className="w-full h-full object-cover" />
@@ -71,14 +71,14 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
           <button
             onClick={() => act("VERIFIED")}
             disabled={busy}
-            className="flex-1 bg-court-green text-white font-button-text text-button-text uppercase py-2 border-2 border-deep-ink hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            className="flex-1 bg-court-green text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
             <Icon name="check" /> Approve
           </button>
           <button
             onClick={() => act("REJECTED")}
             disabled={busy}
-            className="flex-1 bg-white text-error font-button-text text-button-text uppercase py-2 border-2 border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            className="flex-1 bg-white text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
             <Icon name="close" /> Reject
           </button>
@@ -91,7 +91,7 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
           onClick={() => setShowShot(false)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={payment.screenshotUrl} alt="GCash receipt" className="max-h-[80vh] border-4 border-pickle-volt" />
+          <img src={payment.screenshotUrl} alt="GCash receipt" className="max-h-[80vh] rounded-xl border-4 border-pickle-volt" />
         </div>
       )}
     </div>
