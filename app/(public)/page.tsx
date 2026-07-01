@@ -75,10 +75,12 @@ export default async function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="py-16 md:py-24 bg-surface-container-low border-b border-outline-variant">
+      <section className="py-16 md:py-24 bg-surface-container-low">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
-          <SectionHeading center eyebrow="How it works" title="On court in three steps" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 mt-12">
+          <span className="block text-center font-label-bold text-label-bold uppercase tracking-widest text-court-green mb-10">
+            How it works
+          </span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             {steps.map((s, i) => (
               <div
                 key={s.title}
@@ -101,7 +103,7 @@ export default async function HomePage() {
       {/* Partner band — diagonal photo ribbon with a blue wash */}
       <section
         className="relative bg-royal-blue bg-cover bg-center text-white"
-        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 10vw, 100% 100%, 0 calc(100% - 10vw))" }}
+        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 10vw))" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-royal-blue/95 via-royal-blue/80 to-royal-blue/25" />
         <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-24 md:pt-28 pb-[calc(10vw+6rem)]">
