@@ -40,7 +40,7 @@ export default async function HomePage() {
       {/* Hero — full-bleed court photo with the navbar overlaid on top */}
       <section
         className="relative bg-court-green bg-cover bg-center min-h-[92vh] flex items-center"
-        style={{ backgroundImage: HERO_BG }}
+        style={{ backgroundImage: HERO_BG, clipPath: "polygon(0 0, 100% 0, 100% calc(100% - 8vw), 0 100%)" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-court-green/95 via-court-green/75 to-court-green/25" />
         <div className="relative w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-28 pb-16">
@@ -75,7 +75,10 @@ export default async function HomePage() {
       </section>
 
       {/* How it works */}
-      <section className="py-16 md:py-24 bg-surface-container-low">
+      <section
+        className="relative -mt-[8vw] bg-surface-container-low pt-[calc(8vw+3rem)] md:pt-[calc(8vw+4rem)] pb-[calc(8vw+4rem)] md:pb-[calc(8vw+5rem)]"
+        style={{ clipPath: "polygon(0 0, 100% 0, 100% calc(100% - 8vw), 0 100%)" }}
+      >
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
           <span className="block text-center font-label-bold text-label-bold uppercase tracking-widest text-court-green mb-10">
             How it works
@@ -102,11 +105,11 @@ export default async function HomePage() {
 
       {/* Partner band — diagonal photo ribbon with a blue wash */}
       <section
-        className="relative bg-royal-blue bg-cover bg-center text-white"
-        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 10vw))" }}
+        className="relative -mt-[8vw] bg-royal-blue bg-cover bg-center text-white"
+        style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 8vw))" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-royal-blue/95 via-royal-blue/80 to-royal-blue/25" />
-        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-24 md:pt-28 pb-[calc(10vw+6rem)]">
+        <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-[calc(8vw+4rem)] md:pt-[calc(8vw+5rem)] pb-[calc(8vw+4rem)] md:pb-[calc(8vw+5rem)]">
           <div className="max-w-lg">
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
               For court operators
@@ -126,7 +129,7 @@ export default async function HomePage() {
       </section>
 
       {/* Popular courts */}
-      <section className="py-16 md:py-24">
+      <section className="-mt-[8vw] pt-[calc(8vw+2.5rem)] md:pt-[calc(8vw+3.5rem)] pb-16 md:pb-20">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
           <div className="flex justify-between items-end mb-10 md:mb-12">
             <SectionHeading eyebrow="Top rated" title="Popular courts" />
