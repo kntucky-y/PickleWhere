@@ -70,7 +70,7 @@ function BookingsInner() {
   );
 
   return (
-    <main className="flex-grow w-full max-w-3xl mx-auto px-margin-mobile py-12">
+    <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">My Bookings</h1>
       <p className="font-body-md text-body-md text-on-surface-variant mb-6">
         No account needed — retrieve with the email or booking ID you used.
@@ -81,7 +81,7 @@ function BookingsInner() {
           e.preventDefault();
           lookup(query);
         }}
-        className="flex gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-hard p-2 mb-6"
+        className="flex gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-hard p-2 mb-6 max-w-2xl"
       >
         <div className="flex-1 flex items-center px-3">
           <Icon name="search" className="text-on-surface-variant mr-2" />
@@ -127,7 +127,7 @@ function BookingsInner() {
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {visible.map((b) => (
           <div key={b._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-5">
             <div className="flex justify-between items-start mb-3">
