@@ -55,14 +55,14 @@ function SetupInner() {
   if (!info.valid) {
     return (
       <div className="w-full max-w-md text-center">
-        <div className="bg-surface border-2 border-deep-ink shadow-hard-lg p-8">
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg p-8">
           <Icon name="link_off" className="text-5xl text-error mb-3" />
           <h1 className="font-headline-md text-headline-md uppercase mb-2">Invalid or used link</h1>
           <p className="font-body-md text-on-surface-variant mb-6">
             This setup link is invalid, has expired, or has already been used. Ask the PickleWhere
             team to resend your invite.
           </p>
-          <Link href="/" className="font-button-text text-button-text uppercase border-2 border-deep-ink px-6 py-3 inline-block hover:bg-surface-container transition-colors">
+          <Link href="/" className="font-button-text text-button-text uppercase rounded-full border border-deep-ink px-6 py-3 inline-block hover:bg-surface-container transition-colors">
             Back to PickleWhere
           </Link>
         </div>
@@ -72,8 +72,8 @@ function SetupInner() {
 
   return (
     <div className="w-full max-w-md">
-      <div className="bg-surface border-2 border-deep-ink shadow-hard-lg">
-        <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 flex items-center gap-3">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg overflow-hidden">
+        <div className="bg-pickle-volt p-6 flex items-center gap-3">
           <Icon name="verified_user" className="text-3xl text-deep-ink" fill />
           <div>
             <h1 className="font-headline-md text-headline-md text-deep-ink uppercase leading-none">Set Up Your Account</h1>
@@ -81,7 +81,7 @@ function SetupInner() {
           </div>
         </div>
         <form onSubmit={submit} className="p-6 md:p-8 space-y-5">
-          <div className="bg-surface-container border-2 border-deep-ink p-3">
+          <div className="bg-surface-container border border-outline-variant rounded-lg p-3">
             <p className="font-label-bold text-label-bold uppercase text-on-surface-variant">Court Assigned</p>
             <p className="font-headline-md text-[18px] uppercase">{info.courtName}</p>
           </div>
@@ -100,7 +100,7 @@ function SetupInner() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-4 shadow-hard hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {submitting ? "Creating…" : "Create My Account"} <Icon name="arrow_forward" />
           </button>
@@ -111,7 +111,7 @@ function SetupInner() {
 }
 
 const input =
-  "w-full border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-body-md focus:border-pickle-volt focus:ring-0 rounded-none";
+  "w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (

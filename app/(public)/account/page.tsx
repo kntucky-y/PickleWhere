@@ -36,7 +36,7 @@ export default async function AccountPage() {
         <div className="flex gap-2">
           <Link
             href="/courts"
-            className="font-button-text text-button-text uppercase border-2 border-deep-ink bg-pickle-volt px-5 py-2 hover:bg-court-green hover:text-white transition-colors"
+            className="font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
           >
             Find Courts
           </Link>
@@ -49,7 +49,7 @@ export default async function AccountPage() {
       </h2>
 
       {bookings.length === 0 ? (
-        <div className="border-2 border-dashed border-outline p-12 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="event_busy" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant">
             You have no bookings yet. Find a court and reserve your first slot.
@@ -58,10 +58,10 @@ export default async function AccountPage() {
       ) : (
         <div className="space-y-4">
           {bookings.map((b) => (
-            <div key={b._id} className="bg-white border-2 border-deep-ink shadow-hard p-5">
+            <div key={b._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-5">
               <div className="flex justify-between items-start mb-3">
                 <h3 className="font-headline-md text-headline-md uppercase">{b.courtId?.name ?? "Court"}</h3>
-                <span className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink ${STATUS_BADGE[b.status]}`}>
+                <span className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 ${STATUS_BADGE[b.status]}`}>
                   {b.status}
                 </span>
               </div>
@@ -73,7 +73,7 @@ export default async function AccountPage() {
               </div>
               <Link
                 href={`/booking/${b.bookingRef}`}
-                className="inline-block font-button-text text-button-text uppercase border-2 border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
+                className="inline-block font-button-text text-button-text uppercase rounded-full border border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
               >
                 View Receipt
               </Link>

@@ -31,8 +31,8 @@ export default function PartnerPage() {
           <div className="space-y-4">
             {PERKS.map((p) => (
               <div key={p.title} className="flex items-start gap-3">
-                <div className="w-10 h-10 flex-shrink-0 border-2 border-deep-ink bg-pickle-volt flex items-center justify-center">
-                  <Icon name={p.icon} className="text-deep-ink" fill />
+                <div className="w-10 h-10 flex-shrink-0 rounded-xl bg-lime-soft flex items-center justify-center">
+                  <Icon name={p.icon} className="text-court-green" fill />
                 </div>
                 <div>
                   <h3 className="font-headline-md text-[16px] uppercase text-deep-ink">{p.title}</h3>
@@ -41,7 +41,7 @@ export default function PartnerPage() {
               </div>
             ))}
           </div>
-          <p className="font-body-md text-sm text-on-surface-variant border-t-2 border-surface-variant pt-4">
+          <p className="font-body-md text-sm text-on-surface-variant border-t border-outline-variant pt-4">
             Already partnered?{" "}
             <a href="/admin/login" className="text-court-green font-bold underline">
               Operator login

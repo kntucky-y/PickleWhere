@@ -209,7 +209,7 @@ export function BookingForm({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
         {/* Left: date + time */}
         <div className="lg:col-span-7 space-y-8">
-          <div className="bg-surface border-2 border-deep-ink p-6 md:p-8">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 md:p-8">
             <h2 className="font-headline-md text-headline-md text-deep-ink mb-6 uppercase flex items-center gap-3">
               <Icon name="calendar_month" className="text-court-green" /> Select Date
             </h2>
@@ -217,7 +217,7 @@ export function BookingForm({
               <button
                 aria-label="Previous month"
                 onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))}
-                className="p-2 border-2 border-deep-ink hover:bg-surface-container transition-colors"
+                className="p-2 rounded-lg border border-outline-variant hover:bg-surface-container transition-colors"
               >
                 <Icon name="chevron_left" />
               </button>
@@ -227,7 +227,7 @@ export function BookingForm({
               <button
                 aria-label="Next month"
                 onClick={() => setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))}
-                className="p-2 border-2 border-deep-ink hover:bg-surface-container transition-colors"
+                className="p-2 rounded-lg border border-outline-variant hover:bg-surface-container transition-colors"
               >
                 <Icon name="chevron_right" />
               </button>
@@ -248,10 +248,10 @@ export function BookingForm({
                       setDate(cell.dateStr);
                       clearSelection();
                     }}
-                    className={`aspect-square flex items-center justify-center font-button-text text-button-text transition-all ${
+                    className={`aspect-square rounded-lg flex items-center justify-center font-button-text text-button-text transition-all ${
                       date === cell.dateStr
-                        ? "border-2 border-deep-ink bg-pickle-volt text-deep-ink shadow-hard-sm"
-                        : "border border-surface-variant text-deep-ink hover:border-court-green"
+                        ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
+                        : "border border-outline-variant text-deep-ink hover:border-court-green"
                     }`}
                   >
                     {cell.day}
@@ -268,7 +268,7 @@ export function BookingForm({
             </div>
           </div>
 
-          <div className="bg-surface border-2 border-deep-ink p-6 md:p-8">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 md:p-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between mb-2 gap-4">
               <h2 className="font-headline-md text-headline-md text-deep-ink uppercase flex items-center gap-3">
                 <Icon name="schedule" className="text-court-green" /> Select Time
@@ -290,8 +290,8 @@ export function BookingForm({
                       <button
                         key={u._id}
                         onClick={() => changeUnit(u._id)}
-                        className={`flex items-center justify-between px-3 py-2 border-2 transition-colors text-left ${
-                          sel ? "border-deep-ink bg-pickle-volt" : "border-outline bg-surface hover:border-deep-ink"
+                        className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-colors text-left ${
+                          sel ? "border-court-green bg-lime-soft" : "border-outline-variant bg-surface hover:border-deep-ink"
                         }`}
                       >
                         <span className="font-button-text text-button-text uppercase text-deep-ink">
@@ -335,7 +335,7 @@ export function BookingForm({
                     return (
                       <div
                         key={s._id}
-                        className="border border-surface-variant bg-surface-container-high py-3 font-button-text text-button-text text-on-surface-variant text-center opacity-50 cursor-not-allowed line-through"
+                        className="rounded-lg border border-outline-variant bg-surface-container-high py-3 font-button-text text-button-text text-on-surface-variant text-center opacity-50 cursor-not-allowed line-through"
                       >
                         {formatTime(s.startTime)}
                       </div>
@@ -344,10 +344,10 @@ export function BookingForm({
                     <button
                       key={s._id}
                       onClick={() => pick(s)}
-                      className={`py-3 font-button-text text-button-text transition-colors ${
+                      className={`py-3 rounded-lg font-button-text text-button-text transition-colors ${
                         sel
-                          ? "border-2 border-deep-ink bg-pickle-volt text-deep-ink shadow-hard-sm"
-                          : "border border-court-green bg-surface text-court-green hover:bg-court-green hover:text-pickle-volt"
+                          ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
+                          : "border border-court-green bg-surface text-court-green hover:bg-court-green hover:text-white"
                       }`}
                     >
                       {formatTime(s.startTime)}
@@ -362,7 +362,7 @@ export function BookingForm({
         {/* Right: summary + form */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 space-y-6">
-            <div className="bg-court-green text-white border-2 border-deep-ink p-6 md:p-8 shadow-hard">
+            <div className="bg-court-green text-white rounded-2xl p-6 md:p-8 shadow-hard">
               <h3 className="font-headline-md text-headline-md uppercase text-pickle-volt border-b-2 border-pickle-volt/30 pb-4 mb-6">
                 Booking Summary
               </h3>
@@ -396,7 +396,7 @@ export function BookingForm({
               </div>
             </div>
 
-            <form onSubmit={handleSubmit(onSubmit)} className="bg-surface border-2 border-deep-ink p-6 md:p-8">
+            <form onSubmit={handleSubmit(onSubmit)} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 md:p-8">
               <h3 className="font-headline-md text-headline-md text-deep-ink uppercase mb-6 flex items-center gap-2">
                 <Icon name="person" className="text-court-green" /> Player Details
               </h3>
@@ -405,7 +405,7 @@ export function BookingForm({
                   <input
                     {...register("playerName")}
                     placeholder="Enter your full name"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
                   />
                 </Field>
                 <Field label="Mobile Number" error={errors.playerPhone?.message}>
@@ -413,21 +413,21 @@ export function BookingForm({
                     {...register("playerPhone")}
                     inputMode="tel"
                     placeholder="e.g. 0917 123 4567"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
                   />
                 </Field>
                 <Field label="Email Address" error={errors.playerEmail?.message}>
                   <input
                     {...register("playerEmail")}
                     placeholder="receipts@example.com"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
                   />
                 </Field>
               </div>
               <button
                 type="submit"
                 disabled={submitting || !startSlot}
-                className="w-full mt-8 bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase py-4 hover:bg-secondary-fixed transition-colors flex items-center justify-center gap-2 shadow-hard disabled:opacity-40"
+                className="w-full mt-8 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 shadow-hard-sm disabled:opacity-40"
               >
                 {submitting ? "Creating booking…" : "Continue to Payment"}
                 <Icon name="arrow_forward" />

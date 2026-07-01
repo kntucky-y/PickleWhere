@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
+import { buttonClass } from "./ui/Button";
 
 const links = [
   { href: "/courts", label: "Find Courts" },
@@ -16,21 +17,43 @@ const links = [
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { data: session } = useSession();
   const isPlayer = session?.user?.userType === "player";
+  const isHome = pathname === "/";
+
+  // On the home page the navbar sits over the photo hero: transparent at the
+  // very top, solid once you scroll (or open the mobile menu).
+  useEffect(() => {
+    if (!isHome) return;
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isHome]);
+
+  const overlay = isHome && !scrolled && !open;
 
   const isActive = (href: string) =>
     href === "/courts" ? pathname === "/" || pathname.startsWith("/courts") : pathname.startsWith(href);
 
   return (
-    <nav className="bg-background border-b-2 border-deep-ink sticky top-0 z-50">
+    <nav
+      className={cn(
+        "top-0 z-50 w-full transition-colors duration-300",
+        isHome ? "fixed" : "sticky",
+        overlay ? "bg-transparent" : "bg-background/95 backdrop-blur border-b border-outline-variant"
+      )}
+    >
       <div className="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
         <div className="flex items-center gap-8">
-          <Link
-            href="/"
-            className="font-display-lg text-headline-md text-court-green uppercase tracking-tighter"
-          >
-            PickleWhere
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className={cn("w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0", overlay ? "bg-pickle-volt" : "bg-court-green")}>
+              <Icon name="pickleball" className={cn("text-xl", overlay ? "text-court-green" : "text-pickle-volt")} />
+            </span>
+            <span className={cn("font-display-lg text-headline-md uppercase tracking-tighter", overlay ? "text-white" : "text-court-green")}>
+              PickleWhere
+            </span>
           </Link>
           <div className="hidden md:flex gap-6 items-center">
             {links.map((l) => (
@@ -38,9 +61,13 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 className={cn(
-                  "font-label-bold text-label-bold uppercase pb-1 transition-colors duration-200 flex items-center gap-1",
-                  isActive(l.href)
-                    ? "text-court-green border-b-4 border-pickle-volt"
+                  "font-label-bold text-label-bold uppercase pb-1 transition-colors duration-200 flex items-center gap-1 border-b-4 border-transparent",
+                  overlay
+                    ? isActive(l.href)
+                      ? "text-white border-pickle-volt"
+                      : "text-white/85 hover:text-white"
+                    : isActive(l.href)
+                    ? "text-court-green border-pickle-volt"
                     : "text-on-surface-variant hover:text-court-green"
                 )}
               >
@@ -51,28 +78,25 @@ export function Navbar() {
         </div>
         <div className="flex items-center gap-4">
           {isPlayer ? (
-            <Link
-              href="/account"
-              className="hidden md:flex items-center gap-2 font-button-text text-button-text uppercase bg-pickle-volt border-2 border-deep-ink text-deep-ink px-6 py-2 hover:bg-court-green hover:text-white transition-colors duration-200"
-            >
+            <Link href="/account" className={cn(buttonClass("accent", "sm"), "hidden md:inline-flex")}>
               <Icon name="person" className="text-base" /> My Account
             </Link>
           ) : (
             <Link
               href="/account/login"
-              className="hidden md:block font-button-text text-button-text uppercase bg-transparent border-2 border-deep-ink text-deep-ink px-6 py-2 hover:bg-deep-ink hover:text-white transition-colors duration-200"
+              className={cn(
+                "hidden md:inline-flex rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
+                overlay ? "border-white/70 text-white hover:bg-white hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
+              )}
             >
               Player Login
             </Link>
           )}
-          <Link
-            href="/admin/login"
-            className="hidden md:block font-button-text text-button-text uppercase bg-transparent border-2 border-court-green text-court-green px-6 py-2 hover:bg-court-green hover:text-white transition-colors duration-200"
-          >
+          <Link href="/admin/login" className={cn(buttonClass("primary", "sm"), "hidden md:inline-flex")}>
             Operator Login
           </Link>
           <button
-            className="md:hidden text-court-green"
+            className={cn("md:hidden", overlay ? "text-white" : "text-court-green")}
             onClick={() => setOpen((o) => !o)}
             aria-label="Toggle menu"
           >
@@ -81,7 +105,7 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <div className="md:hidden border-t-2 border-deep-ink bg-background px-margin-mobile py-4 flex flex-col gap-4">
+        <div className="md:hidden border-t border-outline-variant bg-background px-margin-mobile py-4 flex flex-col gap-4">
           {links.map((l) => (
             <Link
               key={l.href}
@@ -94,11 +118,7 @@ export function Navbar() {
           ))}
           {isPlayer ? (
             <>
-              <Link
-                href="/account"
-                onClick={() => setOpen(false)}
-                className="font-button-text text-button-text uppercase border-2 border-deep-ink bg-pickle-volt text-deep-ink px-6 py-2 text-center"
-              >
+              <Link href="/account" onClick={() => setOpen(false)} className={buttonClass("accent", "sm")}>
                 My Account
               </Link>
               <button
@@ -106,25 +126,17 @@ export function Navbar() {
                   setOpen(false);
                   signOut({ callbackUrl: "/" });
                 }}
-                className="font-button-text text-button-text uppercase border-2 border-deep-ink text-deep-ink px-6 py-2 text-center"
+                className={buttonClass("outline", "sm")}
               >
                 Sign Out
               </button>
             </>
           ) : (
-            <Link
-              href="/account/login"
-              onClick={() => setOpen(false)}
-              className="font-button-text text-button-text uppercase border-2 border-deep-ink text-deep-ink px-6 py-2 text-center"
-            >
+            <Link href="/account/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
               Player Login
             </Link>
           )}
-          <Link
-            href="/admin/login"
-            onClick={() => setOpen(false)}
-            className="font-button-text text-button-text uppercase border-2 border-court-green text-court-green px-6 py-2 text-center"
-          >
+          <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("primary", "sm")}>
             Operator Login
           </Link>
         </div>

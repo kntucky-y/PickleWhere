@@ -23,7 +23,7 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
 
   return (
     <main className="flex-grow w-full max-w-2xl mx-auto px-margin-mobile py-12 flex flex-col items-center text-center">
-      <div className="w-20 h-20 bg-pickle-volt border-2 border-deep-ink flex items-center justify-center shadow-hard mb-6">
+      <div className="w-20 h-20 bg-pickle-volt rounded-2xl flex items-center justify-center shadow-hard mb-6">
         <Icon name={meta.icon} className="text-4xl text-deep-ink" fill />
       </div>
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-3">
@@ -36,10 +36,10 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
       </p>
 
       {/* Details */}
-      <div className="w-full bg-surface border-2 border-deep-ink shadow-hard p-6 text-left mb-8">
-        <div className="flex justify-between items-center mb-5 pb-4 border-b-2 border-surface-variant">
+      <div className="w-full bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 text-left mb-8">
+        <div className="flex justify-between items-center mb-5 pb-4 border-b border-outline-variant">
           <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">Booking Details</span>
-          <span className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink flex items-center gap-1 ${meta.className}`}>
+          <span className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 flex items-center gap-1 ${meta.className}`}>
             <Icon name={meta.icon} className="text-sm" fill /> {meta.label}
           </span>
         </div>
@@ -68,13 +68,13 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
       <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
         <Link
           href={`/bookings?ref=${booking.bookingRef}`}
-          className="bg-pickle-volt text-deep-ink border-2 border-deep-ink font-button-text text-button-text uppercase px-6 py-3 shadow-hard hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2"
+          className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2"
         >
           View My Bookings <Icon name="arrow_forward" />
         </Link>
         <Link
           href="/courts"
-          className="border-2 border-deep-ink font-button-text text-button-text uppercase px-6 py-3 hover:bg-surface-container transition-colors"
+          className="rounded-full border border-deep-ink font-button-text text-button-text uppercase px-6 py-3 hover:bg-surface-container transition-colors"
         >
           Find Another Court
         </Link>
@@ -100,8 +100,8 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
 function TimelineStep({ label, done, active }: { label: string; done: boolean; active?: boolean }) {
   return (
     <span
-      className={`font-label-bold text-label-bold uppercase px-2 py-1 border-2 border-deep-ink flex items-center gap-1 ${
-        active ? "bg-surface-variant" : done ? "bg-pickle-volt text-deep-ink" : "bg-white text-on-surface-variant"
+      className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 border flex items-center gap-1 ${
+        active ? "bg-surface-variant border-outline-variant" : done ? "bg-pickle-volt text-deep-ink border-court-green" : "bg-white text-on-surface-variant border-outline-variant"
       }`}
     >
       {done && <Icon name="check" className="text-[12px]" />}

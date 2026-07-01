@@ -68,8 +68,8 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`font-label-bold text-label-bold uppercase px-4 py-1 border-2 border-deep-ink transition-colors ${
-              filter === f ? "bg-deep-ink text-white" : "bg-white text-deep-ink hover:bg-surface-container"
+            className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
+              filter === f ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {f}
@@ -77,7 +77,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
         ))}
       </div>
 
-      <div className="border-2 border-deep-ink overflow-x-auto">
+      <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[760px]">
           <thead className="bg-deep-ink text-white">
             <tr>
@@ -97,7 +97,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
               </tr>
             )}
             {visible.map((b) => (
-              <tr key={b._id} className="border-t-2 border-deep-ink font-body-md text-body-md">
+              <tr key={b._id} className="border-t border-outline-variant font-body-md text-body-md">
                 <td className="p-3 font-bold">{b.bookingRef}</td>
                 <td className="p-3">
                   {b.playerName}
@@ -108,7 +108,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                 <td className="p-3">{formatTime(b.startTime)}–{formatTime(b.endTime)}</td>
                 <td className="p-3">{peso(b.amount)}</td>
                 <td className="p-3">
-                  <span className={`font-label-bold text-[10px] uppercase px-2 py-1 border border-deep-ink ${BADGE[b.status]}`}>
+                  <span className={`font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${BADGE[b.status]}`}>
                     {b.status}
                   </span>
                 </td>
@@ -118,7 +118,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "CONFIRMED")}
                         title="Confirm"
-                        className="bg-court-green text-white px-2 py-1 border border-deep-ink hover:bg-primary"
+                        className="bg-court-green text-white px-2.5 py-1.5 rounded-lg hover:bg-primary"
                       >
                         <Icon name="check" className="text-sm" />
                       </button>
@@ -127,7 +127,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "COMPLETED")}
                         title="Mark completed"
-                        className="bg-deep-ink text-pickle-volt px-2 py-1 border border-deep-ink"
+                        className="bg-deep-ink text-pickle-volt px-2.5 py-1.5 rounded-lg"
                       >
                         <Icon name="done_all" className="text-sm" />
                       </button>
@@ -136,7 +136,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "CANCELLED")}
                         title="Cancel"
-                        className="bg-white text-error px-2 py-1 border border-error hover:bg-error hover:text-white"
+                        className="bg-white text-error px-2.5 py-1.5 rounded-lg border border-error hover:bg-error hover:text-white"
                       >
                         <Icon name="close" className="text-sm" />
                       </button>

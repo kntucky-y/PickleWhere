@@ -87,7 +87,7 @@ export function AvailabilityManager({
 
   if (units.length === 0) {
     return (
-      <div className="border-2 border-dashed border-outline p-10 text-center">
+      <div className="rounded-2xl border-2 border-dashed border-outline-variant p-10 text-center">
         <Icon name="info" className="text-5xl text-on-surface-variant mb-2" />
         <p className="font-body-md text-on-surface-variant">
           Add an individual court under Court Profile first, then manage its availability here.
@@ -104,8 +104,8 @@ export function AvailabilityManager({
           <button
             key={u._id}
             onClick={() => setUnitId(u._id)}
-            className={`font-label-bold text-label-bold uppercase px-4 py-2 border-2 border-deep-ink transition-colors ${
-              u._id === unitId ? "bg-deep-ink text-white" : "bg-white text-deep-ink hover:bg-surface-container"
+            className={`font-label-bold text-label-bold uppercase px-4 py-2 rounded-full border transition-colors ${
+              u._id === unitId ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {u.label}
@@ -114,7 +114,7 @@ export function AvailabilityManager({
         ))}
       </div>
 
-      <div className="bg-surface border-2 border-deep-ink p-6 flex flex-col sm:flex-row sm:items-end gap-4">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 flex flex-col sm:flex-row sm:items-end gap-4">
         <div>
           <label className="block font-label-bold text-label-bold uppercase text-deep-ink mb-2">Date</label>
           <input
@@ -122,7 +122,7 @@ export function AvailabilityManager({
             value={date}
             min={todayStr()}
             onChange={(e) => setDate(e.target.value)}
-            className="border-2 border-deep-ink bg-white px-4 py-2 font-body-md text-deep-ink focus:border-pickle-volt focus:ring-0 rounded-none"
+            className="rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
           />
         </div>
         {unit && (
@@ -141,7 +141,7 @@ export function AvailabilityManager({
       {loading ? (
         <p className="font-body-md text-center py-8 text-on-surface-variant">Loading…</p>
       ) : slots.length === 0 ? (
-        <div className="border-2 border-dashed border-outline p-10 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-outline-variant p-10 text-center">
           <Icon name="event_busy" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-on-surface-variant">
             {unit?.label} isn&apos;t open on {formatDate(date)} (outside operating days/hours).
@@ -159,7 +159,7 @@ export function AvailabilityManager({
                 key={s._id}
                 onClick={() => onHour(s)}
                 disabled={busy || booked}
-                className={`border-2 border-deep-ink p-3 flex flex-col gap-1 text-left transition-colors ${
+                className={`rounded-xl border border-outline-variant p-3 flex flex-col gap-1 text-left transition-colors ${
                   booked
                     ? "bg-surface-container-high cursor-not-allowed"
                     : blocked

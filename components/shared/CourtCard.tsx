@@ -4,6 +4,7 @@ import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { BookmarkButton } from "./BookmarkButton";
+import { cardClass } from "./ui/Card";
 
 const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&q=70";
 
@@ -18,8 +19,8 @@ function typeBadge(court: Court) {
 export function CourtCard({ court, showActions = false }: { court: Court; showActions?: boolean }) {
   const badge = typeBadge(court);
   return (
-    <div className="border-2 border-deep-ink bg-white flex flex-col shadow-hard group">
-      <Link href={`/courts/${court.slug}`} className="block h-48 border-b-2 border-deep-ink overflow-hidden relative">
+    <div className={`${cardClass} flex flex-col group hover:-translate-y-1 transition-transform`}>
+      <Link href={`/courts/${court.slug}`} className="block h-48 overflow-hidden relative">
         <Image
           src={court.photos[0] ?? FALLBACK_PHOTO}
           alt={court.name}
@@ -27,11 +28,11 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        <div className={`absolute top-2 right-2 ${badge.className} font-label-bold text-label-bold px-3 py-1 uppercase border border-deep-ink`}>
+        <div className={`absolute top-3 right-3 ${badge.className} font-label-bold text-label-bold px-3 py-1 uppercase rounded-full`}>
           {badge.label}
         </div>
         {showActions && (
-          <div className="absolute top-2 left-2">
+          <div className="absolute top-3 left-3">
             <BookmarkButton courtId={court._id} />
           </div>
         )}
@@ -42,7 +43,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
           <Link href={`/courts/${court.slug}`}>
             <h3 className="font-headline-md text-headline-md text-deep-ink uppercase">{court.name}</h3>
           </Link>
-          <div className="bg-pickle-volt px-2 py-1 border border-deep-ink flex items-center font-label-bold text-label-bold shrink-0">
+          <div className="bg-lime-soft text-court-green px-3 py-1 rounded-full flex items-center font-label-bold text-label-bold shrink-0">
             <Icon name="star" className="text-sm mr-1" fill /> {court.rating.toFixed(1)}
           </div>
         </div>
@@ -55,7 +56,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
           {court.amenities.slice(0, 3).map((a) => (
             <span
               key={a}
-              className="bg-surface-container text-deep-ink px-2 py-1 font-label-bold text-[10px] uppercase border border-deep-ink"
+              className="bg-surface-container text-on-surface-variant px-3 py-1 font-label-bold text-[10px] uppercase rounded-full"
             >
               {a}
             </span>
@@ -66,23 +67,21 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
         </div>
       </div>
 
-      <div className="border-t-2 border-deep-ink">
-        {court.isBookable ? (
-          <Link
-            href={`/courts/${court.slug}`}
-            className="w-full bg-pickle-volt hover:bg-secondary-fixed text-deep-ink font-button-text text-button-text uppercase py-4 transition-colors flex items-center justify-center gap-2"
-          >
-            Book Now <Icon name="arrow_forward" />
-          </Link>
-        ) : (
-          <Link
-            href={`/courts/${court.slug}`}
-            className="w-full bg-surface-container text-on-surface-variant font-button-text text-button-text uppercase py-4 flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors"
-          >
-            View Details · Discovery Only
-          </Link>
-        )}
-      </div>
+      {court.isBookable ? (
+        <Link
+          href={`/courts/${court.slug}`}
+          className="w-full bg-pickle-volt hover:bg-court-green hover:text-white text-deep-ink font-button-text text-button-text uppercase py-4 transition-colors flex items-center justify-center gap-2"
+        >
+          Book Now <Icon name="arrow_forward" />
+        </Link>
+      ) : (
+        <Link
+          href={`/courts/${court.slug}`}
+          className="w-full bg-surface-container text-on-surface-variant font-button-text text-button-text uppercase py-4 flex items-center justify-center gap-2 hover:bg-surface-container-high transition-colors"
+        >
+          View Details · Discovery Only
+        </Link>
+      )}
     </div>
   );
 }

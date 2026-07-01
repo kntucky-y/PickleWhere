@@ -118,8 +118,8 @@ export function ApplicationsInbox({
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`font-label-bold text-label-bold uppercase px-4 py-1 border-2 border-deep-ink transition-colors ${
-              filter === s ? "bg-deep-ink text-white" : "bg-white text-deep-ink hover:bg-surface-container"
+            className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
+              filter === s ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {s}
@@ -128,14 +128,14 @@ export function ApplicationsInbox({
       </div>
 
       {visible.length === 0 ? (
-        <div className="border-2 border-dashed border-outline p-12 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="inbox" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-on-surface-variant">No applications here yet.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {visible.map((a) => (
-            <div key={a._id} className="bg-surface border-2 border-deep-ink p-5">
+            <div key={a._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-5">
               <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                 <div>
                   <h3 className="font-headline-md text-headline-md uppercase text-deep-ink">{a.venueName}</h3>
@@ -144,7 +144,7 @@ export function ApplicationsInbox({
                     {a.numberOfCourts ? ` · ${a.numberOfCourts} courts` : ""} · {formatDate(String(a.createdAt).slice(0, 10))}
                   </p>
                 </div>
-                <span className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink ${BADGE[a.status]}`}>
+                <span className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 ${BADGE[a.status]}`}>
                   {a.status}
                 </span>
               </div>
@@ -170,7 +170,7 @@ export function ApplicationsInbox({
                         href={url}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 border-2 border-deep-ink px-3 py-1 font-body-md text-sm text-court-green underline hover:bg-surface-container transition-colors"
+                        className="inline-flex items-center gap-1 rounded-full border border-outline-variant px-3 py-1 font-body-md text-sm text-court-green underline hover:bg-surface-container transition-colors"
                       >
                         <Icon name="description" className="text-base" /> Document {i + 1}
                       </a>
@@ -181,7 +181,7 @@ export function ApplicationsInbox({
 
               {/* Approve panel */}
               {approving === a._id ? (
-                <div className="border-2 border-deep-ink bg-surface-container-low p-4 space-y-3">
+                <div className="border border-outline-variant rounded-xl bg-surface-container-low p-4 space-y-3">
                   <p className="font-label-bold text-label-bold uppercase">Assign a court</p>
                   <label className="flex items-center gap-2 font-body-md text-body-md">
                     <input type="radio" checked={mode === "create"} onChange={() => setMode("create")} />
@@ -204,7 +204,7 @@ export function ApplicationsInbox({
                           value={courtId}
                           onChange={(e) => setCourtId(e.target.value)}
                           disabled={mode !== "existing"}
-                          className="mt-1 w-full border-2 border-deep-ink bg-white px-3 py-2 font-body-md rounded-none disabled:opacity-50"
+                          className="mt-1 w-full rounded-lg border border-outline bg-white px-3 py-2 font-body-md disabled:opacity-50"
                         >
                           {unclaimedCourts.map((c) => (
                             <option key={c._id} value={c._id}>
@@ -219,13 +219,13 @@ export function ApplicationsInbox({
                     <button
                       onClick={() => confirmApprove(a._id)}
                       disabled={busy || (mode === "existing" && !courtId)}
-                      className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-4 py-2 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors disabled:opacity-50"
+                      className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50"
                     >
                       {busy ? "Sending…" : "Confirm & Send Invite"}
                     </button>
                     <button
                       onClick={() => setApproving(null)}
-                      className="font-button-text text-button-text uppercase px-4 py-2 border-2 border-deep-ink hover:bg-surface-container"
+                      className="font-button-text text-button-text uppercase px-4 py-2 rounded-full border border-deep-ink hover:bg-surface-container"
                     >
                       Cancel
                     </button>
@@ -288,12 +288,12 @@ function Action({
   danger?: boolean;
 }) {
   const cls = primary
-    ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white border-deep-ink"
+    ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white border-court-green shadow-hard-sm"
     : danger
     ? "border-error text-error hover:bg-error hover:text-white"
     : "border-deep-ink hover:bg-surface-container";
   return (
-    <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 border-2 transition-colors ${cls}`}>
+    <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 rounded-full border transition-colors ${cls}`}>
       {label}
     </button>
   );

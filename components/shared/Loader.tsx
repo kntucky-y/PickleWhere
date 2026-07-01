@@ -26,9 +26,9 @@ export function Loader({
       <div className="relative flex h-16 w-14 items-end justify-center">
         <div className="animate-pickle-bounce">
           <svg width="38" height="38" viewBox="0 0 38 38" className="animate-pickle-spin" aria-hidden="true">
-            <circle cx="19" cy="19" r="16.5" fill="#CCFF00" stroke="#121212" strokeWidth="2.5" />
+            <circle cx="19" cy="19" r="16.5" fill="#B5DD3F" stroke="#16223D" strokeWidth="2.5" />
             {HOLES.map(([x, y], i) => (
-              <circle key={i} cx={x} cy={y} r="1.7" fill="#121212" />
+              <circle key={i} cx={x} cy={y} r="1.7" fill="#16223D" />
             ))}
           </svg>
         </div>

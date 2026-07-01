@@ -81,7 +81,7 @@ function BookingsInner() {
           e.preventDefault();
           lookup(query);
         }}
-        className="flex gap-2 bg-surface border-2 border-deep-ink shadow-hard p-2 mb-6"
+        className="flex gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-hard p-2 mb-6"
       >
         <div className="flex-1 flex items-center px-3">
           <Icon name="search" className="text-on-surface-variant mr-2" />
@@ -94,7 +94,7 @@ function BookingsInner() {
         </div>
         <button
           type="submit"
-          className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-6 py-2 border-2 border-deep-ink hover:bg-court-green hover:text-white transition-colors"
+          className="bg-court-green text-white font-button-text text-button-text uppercase px-6 py-2 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors"
         >
           Find
         </button>
@@ -106,8 +106,8 @@ function BookingsInner() {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`font-label-bold text-label-bold uppercase px-4 py-1 border-2 border-deep-ink transition-colors ${
-                filter === f ? "bg-deep-ink text-white" : "bg-white text-deep-ink hover:bg-surface-container"
+              className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
+                filter === f ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
               }`}
             >
               {f}
@@ -119,7 +119,7 @@ function BookingsInner() {
       {loading && <Loader label="Searching" className="py-8" />}
 
       {searched && !loading && visible.length === 0 && (
-        <div className="border-2 border-dashed border-outline p-12 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="search_off" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant">
             No bookings found. Check your email or booking ID.
@@ -129,10 +129,10 @@ function BookingsInner() {
 
       <div className="space-y-4">
         {visible.map((b) => (
-          <div key={b._id} className="bg-white border-2 border-deep-ink shadow-hard p-5">
+          <div key={b._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-5">
             <div className="flex justify-between items-start mb-3">
               <h3 className="font-headline-md text-headline-md uppercase">{b.courtId?.name ?? "Court"}</h3>
-              <span className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink ${STATUS_BADGE[b.status]}`}>
+              <span className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 ${STATUS_BADGE[b.status]}`}>
                 {b.status}
               </span>
             </div>
@@ -145,14 +145,14 @@ function BookingsInner() {
             <div className="flex gap-2">
               <Link
                 href={`/booking/${b.bookingRef}`}
-                className="font-button-text text-button-text uppercase border-2 border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
+                className="font-button-text text-button-text uppercase rounded-full border border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
               >
                 View Receipt
               </Link>
               {(b.status === "PENDING" || b.status === "CONFIRMED") && (
                 <button
                   onClick={() => cancelBooking(b)}
-                  className="font-button-text text-button-text uppercase border-2 border-error text-error px-4 py-2 hover:bg-error hover:text-white transition-colors"
+                  className="font-button-text text-button-text uppercase rounded-full border border-error text-error px-4 py-2 hover:bg-error hover:text-white transition-colors"
                 >
                   Cancel
                 </button>
@@ -160,7 +160,7 @@ function BookingsInner() {
               {b.status === "CANCELLED" && b.courtId?.slug && (
                 <Link
                   href={`/courts/${b.courtId.slug}`}
-                  className="font-button-text text-button-text uppercase border-2 border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
+                  className="font-button-text text-button-text uppercase rounded-full border border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
                 >
                   Book Again
                 </Link>

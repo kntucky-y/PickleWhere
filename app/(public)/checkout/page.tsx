@@ -98,8 +98,8 @@ function CheckoutInner() {
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex items-center justify-center">
-      <div className="w-full max-w-2xl bg-surface border-2 border-deep-ink overflow-hidden flex flex-col shadow-hard-lg">
-        <div className="bg-pickle-volt border-b-2 border-deep-ink p-6 md:p-8 flex items-center gap-4">
+      <div className="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden flex flex-col shadow-hard-lg">
+        <div className="bg-pickle-volt p-6 md:p-8 flex items-center gap-4">
           <Icon name="qr_code_scanner" className="text-4xl text-deep-ink" fill />
           <div>
             <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase leading-none">Manual Payment</h1>
@@ -110,7 +110,7 @@ function CheckoutInner() {
         <div className="p-6 md:p-8 flex flex-col md:flex-row gap-8">
           {/* Instructions + summary */}
           <div className="flex-1 flex flex-col gap-6">
-            <div className="bg-surface-container-low p-4 border border-deep-ink">
+            <div className="bg-surface-container-low p-4 rounded-xl border border-outline-variant">
               <h2 className="font-headline-md text-headline-md text-court-green uppercase mb-4">Instructions</h2>
               <ol className="list-decimal list-inside font-body-md text-body-md text-on-surface-variant space-y-2">
                 <li>Pick a payment option and <strong>scan its QR</strong> (or send to the account shown).</li>
@@ -119,7 +119,7 @@ function CheckoutInner() {
                 <li>Enter the <strong>Reference No.</strong> and upload the screenshot.</li>
               </ol>
             </div>
-            <div className="border-t border-b border-deep-ink py-4">
+            <div className="border-y border-outline-variant py-4">
               <h3 className="font-label-bold text-label-bold text-on-surface-variant uppercase tracking-widest mb-3">Booking Summary</h3>
               <p className="font-body-md text-body-md font-bold text-deep-ink mb-1">
                 {court.name}
@@ -138,15 +138,15 @@ function CheckoutInner() {
 
           {/* QR + form */}
           <div className="flex-1 flex flex-col gap-6">
-            <div className="border-2 border-deep-ink bg-white">
+            <div className="border border-outline-variant rounded-xl bg-white overflow-hidden">
               {methods && methods.length > 1 && (
-                <div className="flex flex-wrap gap-1 p-2 border-b-2 border-deep-ink">
+                <div className="flex flex-wrap gap-1.5 p-2 border-b border-outline-variant">
                   {methods.map((m, i) => (
                     <button
                       key={i}
                       onClick={() => setMethodIdx(i)}
-                      className={`font-label-bold text-label-bold uppercase px-3 py-1 border-2 border-deep-ink transition-colors ${
-                        i === methodIdx ? "bg-pickle-volt text-deep-ink" : "bg-white text-on-surface-variant hover:bg-surface-container"
+                      className={`font-label-bold text-label-bold uppercase px-3 py-1 rounded-full border transition-colors ${
+                        i === methodIdx ? "bg-lime-soft text-court-green border-court-green" : "bg-white text-on-surface-variant border-outline-variant hover:bg-surface-container"
                       }`}
                     >
                       {METHOD_LABEL[m.type]}
@@ -175,7 +175,7 @@ function CheckoutInner() {
                   value={gcashRef}
                   onChange={(e) => setGcashRef(e.target.value)}
                   placeholder="e.g. 100029384756"
-                  className="bg-transparent border-0 border-b-2 border-deep-ink focus:border-pickle-volt focus:ring-0 px-0 py-2 font-button-text text-button-text text-deep-ink placeholder-on-tertiary-container rounded-none"
+                  className="bg-transparent border-0 border-b-2 border-outline focus:border-court-green focus:ring-0 px-0 py-2 font-button-text text-button-text text-deep-ink placeholder-on-tertiary-container"
                 />
               </div>
               <div className="flex flex-col gap-1 mt-2">
@@ -183,12 +183,12 @@ function CheckoutInner() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="border-2 border-dashed border-deep-ink bg-surface-container-lowest p-6 flex flex-col items-center justify-center hover:bg-surface-container-low transition-colors group"
+                  className="rounded-xl border-2 border-dashed border-outline bg-surface-container-lowest p-6 flex flex-col items-center justify-center hover:bg-surface-container-low transition-colors group"
                 >
                   {screenshot ? (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={screenshot} alt="preview" className="h-24 object-contain mb-2 border border-deep-ink" />
+                      <img src={screenshot} alt="preview" className="h-24 object-contain mb-2 rounded-lg border border-outline-variant" />
                       <span className="font-button-text text-button-text text-court-green">{fileName} · change</span>
                     </>
                   ) : (
@@ -205,14 +205,14 @@ function CheckoutInner() {
           </div>
         </div>
 
-        <div className="p-6 md:p-8 bg-surface-container border-t-2 border-deep-ink flex justify-between items-center gap-4">
+        <div className="p-6 md:p-8 bg-surface-container border-t border-outline-variant flex justify-between items-center gap-4">
           <Link href={`/courts/${court.slug}`} className="font-label-bold text-label-bold uppercase text-on-surface-variant hover:text-court-green flex items-center gap-1">
             <Icon name="close" className="text-lg" /> Cancel
           </Link>
           <button
             onClick={submit}
             disabled={submitting}
-            className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-8 py-4 border-2 border-deep-ink hover:bg-deep-ink hover:text-pickle-volt transition-colors flex items-center gap-2 disabled:opacity-40"
+            className="bg-court-green text-white font-button-text text-button-text uppercase px-8 py-4 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors flex items-center gap-2 disabled:opacity-40"
           >
             {submitting ? "Submitting…" : "Submit Verification"}
             <Icon name="arrow_forward" className="text-xl" />
