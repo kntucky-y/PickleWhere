@@ -58,15 +58,22 @@ function SearchInner() {
 
   const fetchCourts = useCallback(async () => {
     setLoading(true);
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (city && city !== ALL_CITIES) params.set("city", city);
-    if (type === "indoor") params.set("isIndoor", "true");
-    if (type === "outdoor") params.set("isIndoor", "false");
-    params.set("sort", sort);
-    const { data } = await axios.get(`/api/courts?${params.toString()}`);
-    setCourts(data.courts);
-    setLoading(false);
+    try {
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (city && city !== ALL_CITIES) params.set("city", city);
+      if (type === "indoor") params.set("isIndoor", "true");
+      if (type === "outdoor") params.set("isIndoor", "false");
+      params.set("sort", sort);
+      const { data } = await axios.get(`/api/courts?${params.toString()}`);
+      setCourts(data.courts);
+    } catch {
+      // Don't get stuck on the loader if a request fails (e.g. transient API/DB
+      // hiccup) — surface the empty state and let the next change retry.
+      setCourts([]);
+    } finally {
+      setLoading(false);
+    }
   }, [q, city, type, sort]);
 
   // Debounce so typing/sliding fires one request, not one per keystroke.
