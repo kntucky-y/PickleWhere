@@ -163,7 +163,7 @@ function SearchInner() {
             mobileView === "list" ? "block" : "hidden"
           } md:block`}
         >
-          <div className="sticky top-0 z-10 bg-surface/95 backdrop-blur border-b border-outline-variant px-4 py-3 flex items-center justify-between">
+          <div className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
             <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
               {loading ? "Searching…" : `${courts.length} Courts`}
             </h1>

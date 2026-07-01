@@ -36,6 +36,10 @@ function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareTo
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_KEY });
   const [open, setOpen] = useState<string | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
+  // Keep the latest courts without making the focus effect depend on them, so
+  // filtering the list doesn't re-pan/zoom the map — only a card click does.
+  const courtsRef = useRef(courts);
+  courtsRef.current = courts;
 
   const center = useMemo(() => {
     if (!courts.length) return { lat: 10.3157, lng: 123.8854 };
@@ -44,15 +48,15 @@ function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareTo
     return { lat, lng };
   }, [courts]);
 
-  // Pan to a court when a result card is clicked (focusId changes).
+  // Pan to a court only when a result card is clicked (focusId changes).
   useEffect(() => {
     if (!focusId || !mapRef.current) return;
-    const c = courts.find((x) => x._id === focusId);
+    const c = courtsRef.current.find((x) => x._id === focusId);
     if (c) {
       mapRef.current.panTo(c.coordinates);
-      if ((mapRef.current.getZoom() ?? 12) < 14) mapRef.current.setZoom(15);
+      if ((mapRef.current.getZoom() ?? 12) < 15) mapRef.current.setZoom(15);
     }
-  }, [focusId, courts]);
+  }, [focusId]);
 
   if (!isLoaded) {
     return <div className="w-full h-full flex items-center justify-center bg-surface-variant">Loading map…</div>;
