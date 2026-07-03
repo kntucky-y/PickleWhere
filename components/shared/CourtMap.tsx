@@ -27,12 +27,16 @@ type MapProps = {
   /** When this changes, the live map pans to that court. */
   focusId?: string;
   onSelect?: (id: string) => void;
+  /** Clicking empty map space (not a pin). */
+  onMapClick?: () => void;
+  /** Clicking a court pin. */
+  onPinClick?: (id: string) => void;
   comparedIds?: string[];
   onCompareToggle?: (id: string) => void;
 };
 
 /** Live Google Map when a key is configured. */
-function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareToggle }: MapProps) {
+function LiveMap({ courts, activeId, focusId, onSelect, onMapClick, onPinClick, comparedIds, onCompareToggle }: MapProps) {
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_KEY });
   const [open, setOpen] = useState<string | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -80,6 +84,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareTo
       onLoad={(map) => {
         mapRef.current = map;
       }}
+      onClick={() => onMapClick?.()}
       options={{ disableDefaultUI: true, zoomControl: true }}
     >
       {courts.map((c) => {
@@ -93,6 +98,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareTo
             onClick={() => {
               setOpen(c._id);
               onSelect?.(c._id);
+              onPinClick?.(c._id);
             }}
           >
             {open === c._id && (
@@ -128,7 +134,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, comparedIds, onCompareTo
 }
 
 /** Stub map — styled grid with positioned pins. Used until a Maps key is set. */
-function StubMap({ courts, activeId, onSelect }: MapProps) {
+function StubMap({ courts, activeId, onSelect, onMapClick, onPinClick }: MapProps) {
   const lats = courts.map((c) => c.coordinates.lat);
   const lngs = courts.map((c) => c.coordinates.lng);
   const minLat = Math.min(...lats, 10.2), maxLat = Math.max(...lats, 10.4);
@@ -139,7 +145,10 @@ function StubMap({ courts, activeId, onSelect }: MapProps) {
   });
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#e5e3df] bg-[linear-gradient(0deg,transparent_29px,#d8dbd5_30px),linear-gradient(90deg,transparent_29px,#d8dbd5_30px)] bg-[size:30px_30px]">
+    <div
+      onClick={() => onMapClick?.()}
+      className="absolute inset-0 overflow-hidden bg-[#e5e3df] bg-[linear-gradient(0deg,transparent_29px,#d8dbd5_30px),linear-gradient(90deg,transparent_29px,#d8dbd5_30px)] bg-[size:30px_30px]"
+    >
       <div className="absolute top-3 left-3 bg-white border border-outline-variant rounded-full px-3 py-1 font-label-bold text-label-bold uppercase shadow-hard-sm">
         Map preview · add a Maps key to go live
       </div>
@@ -148,7 +157,11 @@ function StubMap({ courts, activeId, onSelect }: MapProps) {
         return (
           <button
             key={c._id}
-            onClick={() => onSelect?.(c._id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect?.(c._id);
+              onPinClick?.(c._id);
+            }}
             aria-label={c.name}
             title={c.name}
             className="absolute -translate-x-1/2 -translate-y-full origin-bottom transition-transform hover:scale-110"

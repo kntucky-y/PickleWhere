@@ -24,6 +24,8 @@ export function LazyCourtMap(props: {
   activeId?: string;
   focusId?: string;
   onSelect?: (id: string) => void;
+  onMapClick?: () => void;
+  onPinClick?: (id: string) => void;
   comparedIds?: string[];
   onCompareToggle?: (id: string) => void;
 }) {
