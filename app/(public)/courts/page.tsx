@@ -305,8 +305,10 @@ function SearchInner() {
         {/* Results panel (left column); the rest of the row is click-through map */}
         <div className="flex-1 min-h-0 flex">
         <aside
-          className={`pointer-events-auto flex-col w-full md:w-[400px] bg-surface rounded-2xl shadow-hard-lg overflow-hidden ${
-            showPanel ? "flex" : "hidden"
+          className={`flex flex-col w-full md:w-[400px] bg-surface rounded-2xl shadow-hard-lg overflow-hidden transition-[opacity,transform] duration-300 ease-out ${
+            showPanel
+              ? "opacity-100 translate-x-0 pointer-events-auto"
+              : "opacity-0 -translate-x-4 pointer-events-none"
           }`}
         >
           <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
@@ -345,7 +347,8 @@ function SearchInner() {
                   key={c._id}
                   onMouseEnter={() => setActiveId(c._id)}
                   onClick={() => focusCourt(c._id)}
-                  className={`rounded-2xl border bg-white overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
+                  style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+                  className={`animate-card-in rounded-2xl border bg-white overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
                     active ? "border-court-green shadow-hard" : "border-outline-variant"
                   }`}
                 >
