@@ -38,8 +38,12 @@ function SearchInner() {
   // Google-Maps-style typeahead: show the matching-courts dropdown while typing.
   const [showSuggestions, setShowSuggestions] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-  // Mobile only: toggle between the results list and the full map.
-  const [mobileView, setMobileView] = useState<"list" | "map">("list");
+  const listRef = useRef<HTMLDivElement>(null);
+  // Whether the floating results panel is open. Clicking empty map toggles it;
+  // clicking a pin re-opens it. On mobile this doubles as the list/map switch.
+  const [showPanel, setShowPanel] = useState(true);
+  // Court lifted to the top of the list (set when a pin/suggestion is picked).
+  const [topId, setTopId] = useState<string>();
 
   // Compare selection (pin/card → popup). Cap at 3.
   const compared = useCompareStore((s) => s.compared);
@@ -110,16 +114,42 @@ function SearchInner() {
     [q, filteredCourts]
   );
 
+  // The pin/suggestion-selected court floats to the top of the list.
+  const orderedCourts = useMemo(() => {
+    if (!topId) return filteredCourts;
+    const idx = filteredCourts.findIndex((c) => c._id === topId);
+    if (idx <= 0) return filteredCourts;
+    const copy = filteredCourts.slice();
+    const [top] = copy.splice(idx, 1);
+    return [top, ...copy];
+  }, [filteredCourts, topId]);
+
   function focusCourt(id: string) {
     setActiveId(id);
     setFocusId(id);
   }
 
-  // Picking a court from the search dropdown zooms the map to it.
+  // Picking a court from the search dropdown zooms the map + lifts it to the top.
   function selectSuggestion(id: string) {
     focusCourt(id);
+    setTopId(id);
     setShowSuggestions(false);
-    setMobileView("map");
+    setShowPanel(true);
+    listRef.current?.scrollTo({ top: 0 });
+  }
+
+  // Clicking empty map space toggles the results panel (pins stay visible).
+  function handleMapClick() {
+    setShowPanel((v) => !v);
+  }
+
+  // Clicking a pin re-opens the panel and lifts that court to the top.
+  function handlePinClick(id: string) {
+    setQ("");
+    setTopId(id);
+    setShowPanel(true);
+    focusCourt(id);
+    listRef.current?.scrollTo({ top: 0 });
   }
 
   // Close the dropdown on an outside click / Escape.
@@ -155,21 +185,25 @@ function SearchInner() {
   return (
     <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
       {/* Full-bleed map behind everything — Google-Maps style */}
-      <div className={`absolute inset-0 ${mobileView === "map" ? "block" : "hidden"} md:block`}>
+      <div className={`absolute inset-0 ${showPanel ? "hidden" : "block"} md:block`}>
         <CourtMap
           courts={courts}
           activeId={activeId}
           focusId={focusId}
           onSelect={setActiveId}
+          onMapClick={handleMapClick}
+          onPinClick={handlePinClick}
           comparedIds={compared}
           onCompareToggle={onCompareToggle}
         />
       </div>
 
-      {/* Floating control stack: search + filter chips + results panel */}
-      <div className="pointer-events-none absolute z-20 inset-x-3 top-3 bottom-3 md:inset-x-auto md:left-4 md:top-4 md:bottom-4 md:w-[400px] flex flex-col gap-3">
+      {/* Floating overlay: top row (search + filters beside it), then the panel */}
+      <div className="pointer-events-none absolute inset-0 z-20 p-3 md:p-4 flex flex-col gap-3">
+        {/* Top row: search on the left, filter chips alongside it */}
+        <div className="shrink-0 flex flex-col md:flex-row md:items-start gap-2">
         {/* Search pill with live court typeahead */}
-        <div ref={searchRef} className="pointer-events-auto relative shrink-0">
+        <div ref={searchRef} className="pointer-events-auto relative w-full md:w-[360px] md:shrink-0">
           <div className="flex items-center gap-2 bg-surface rounded-full px-4 py-3 shadow-hard-lg">
             <Icon name="search" className="text-court-green" />
             <input
@@ -177,6 +211,7 @@ function SearchInner() {
               onChange={(e) => {
                 setQ(e.target.value);
                 setShowSuggestions(true);
+                setTopId(undefined);
               }}
               onFocus={() => q.trim() && setShowSuggestions(true)}
               placeholder="Search courts or areas…"
@@ -223,8 +258,8 @@ function SearchInner() {
           )}
         </div>
 
-        {/* Floating filter chips */}
-        <div className="pointer-events-auto shrink-0 flex items-center gap-2 overflow-x-auto scrollbar-hide">
+        {/* Filter chips — beside the search bar */}
+        <div className="pointer-events-auto flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-1 md:min-w-0">
           <ChipSelect value={city} onChange={(e) => setCity(e.target.value)} active={city !== ALL_CITIES}>
             {cities.map((c) => (
               <option key={c}>{c}</option>
@@ -259,29 +294,31 @@ function SearchInner() {
           {/* Mobile list/map toggle */}
           <Chip
             className="md:hidden ml-auto shrink-0 shadow-hard-sm"
-            icon={mobileView === "list" ? "map" : "list"}
-            onClick={() => setMobileView((v) => (v === "list" ? "map" : "list"))}
+            icon={showPanel ? "map" : "list"}
+            onClick={() => setShowPanel((v) => !v)}
           >
-            {mobileView === "list" ? "Map" : "List"}
+            {showPanel ? "Map" : "List"}
           </Chip>
         </div>
+        </div>
 
-        {/* Floating results panel */}
+        {/* Results panel (left column); the rest of the row is click-through map */}
+        <div className="flex-1 min-h-0 flex">
         <aside
-          className={`pointer-events-auto flex-1 min-h-0 flex-col bg-surface rounded-2xl shadow-hard-lg overflow-hidden ${
-            mobileView === "list" ? "flex" : "hidden"
-          } md:flex`}
+          className={`pointer-events-auto flex-col w-full md:w-[400px] bg-surface rounded-2xl shadow-hard-lg overflow-hidden ${
+            showPanel ? "flex" : "hidden"
+          }`}
         >
           <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
             <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
-              {loading ? "Searching…" : `${filteredCourts.length} Courts`}
+              {loading ? "Searching…" : `${orderedCourts.length} Courts`}
             </h1>
             <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">
               {city !== ALL_CITIES ? city : "Metro Cebu"}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4">
             {loading && courts.length === 0 &&
               Array.from({ length: 5 }).map((_, i) => (
                 <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-white animate-pulse">
@@ -294,13 +331,13 @@ function SearchInner() {
                 </div>
               ))}
 
-            {!loading && filteredCourts.length === 0 && (
+            {!loading && orderedCourts.length === 0 && (
               <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
                 No courts match your search. Try widening it.
               </p>
             )}
 
-            {filteredCourts.map((c, i) => {
+            {orderedCourts.map((c, i) => {
               const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
               const active = activeId === c._id;
               return (
@@ -388,6 +425,7 @@ function SearchInner() {
             })}
           </div>
         </aside>
+        </div>
       </div>
 
       {/* Compare tray */}
