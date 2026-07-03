@@ -64,7 +64,9 @@ export function Navbar() {
                 key={l.href}
                 href={l.href}
                 className={cn(
-                  "font-label-bold text-label-bold uppercase pb-1 transition-colors duration-200 flex items-center gap-1 border-b-4 border-transparent",
+                  // pt-2 balances the pb-1 + border-b-4 (8px) below, so the link
+                  // text is vertically centered with the logo, not pushed up.
+                  "font-label-bold text-label-bold uppercase pt-2 pb-1 transition-colors duration-200 flex items-center gap-1 border-b-4 border-transparent",
                   overlay
                     ? isActive(l.href)
                       ? "text-white border-pickle-volt"

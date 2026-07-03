@@ -201,7 +201,7 @@ function SearchInner() {
       {/* Floating overlay: top row (search + filters beside it), then the panel */}
       <div className="pointer-events-none absolute inset-0 z-20 p-3 md:p-4 flex flex-col gap-3">
         {/* Top row: search on the left, filter chips alongside it */}
-        <div className="shrink-0 flex flex-col md:flex-row md:items-start gap-2">
+        <div className="shrink-0 flex flex-col md:flex-row md:items-center gap-2">
         {/* Search pill with live court typeahead */}
         <div ref={searchRef} className="pointer-events-auto relative w-full md:w-[360px] md:shrink-0">
           <div className="flex items-center gap-2 bg-surface rounded-full px-4 py-3 shadow-hard-lg">
