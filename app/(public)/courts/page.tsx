@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
@@ -35,6 +35,9 @@ function SearchInner() {
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  // Google-Maps-style typeahead: show the matching-courts dropdown while typing.
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
   // Mobile only: toggle between the results list and the full map.
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
 
@@ -56,11 +59,12 @@ function SearchInner() {
     [compared, toggleCompare]
   );
 
+  // The map + list stay driven by the venue filters; the search box narrows the
+  // loaded set on the client so typing feels instant and the map doesn't jump.
   const fetchCourts = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (q) params.set("q", q);
       if (city && city !== ALL_CITIES) params.set("city", city);
       if (type === "indoor") params.set("isIndoor", "true");
       if (type === "outdoor") params.set("isIndoor", "false");
@@ -74,9 +78,9 @@ function SearchInner() {
     } finally {
       setLoading(false);
     }
-  }, [q, city, type, sort]);
+  }, [city, type, sort]);
 
-  // Debounce so typing/sliding fires one request, not one per keystroke.
+  // Debounce so switching filters fires one request, not one per change.
   useEffect(() => {
     const t = setTimeout(fetchCourts, 300);
     return () => clearTimeout(t);
@@ -89,27 +93,138 @@ function SearchInner() {
       .catch(() => {});
   }, []);
 
+  // Client-side text match so the list + typeahead react instantly.
+  const filteredCourts = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return courts;
+    return courts.filter((c) =>
+      [c.name, c.city, c.municipality, c.address]
+        .filter(Boolean)
+        .some((f) => f.toLowerCase().includes(needle))
+    );
+  }, [courts, q]);
+
+  // Only surface a handful of matches in the dropdown.
+  const suggestions = useMemo(
+    () => (q.trim() ? filteredCourts.slice(0, 7) : []),
+    [q, filteredCourts]
+  );
+
   function focusCourt(id: string) {
     setActiveId(id);
     setFocusId(id);
   }
 
+  // Picking a court from the search dropdown zooms the map to it.
+  function selectSuggestion(id: string) {
+    focusCourt(id);
+    setShowSuggestions(false);
+    setMobileView("map");
+  }
+
+  // Close the dropdown on an outside click / Escape.
+  useEffect(() => {
+    if (!showSuggestions) return;
+    const onDown = (e: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setShowSuggestions(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [showSuggestions]);
+
+  // When arriving via a deep link (e.g. HeroSearch ?q=…), zoom to the top match
+  // once the courts have loaded — mirrors the old server-filtered behaviour.
+  const initialQ = useRef(sp.get("q") ?? "");
+  const didInitFocus = useRef(false);
+  useEffect(() => {
+    if (didInitFocus.current || !initialQ.current || loading) return;
+    const match = filteredCourts[0];
+    if (match) {
+      didInitFocus.current = true;
+      focusCourt(match._id);
+    }
+  }, [loading, filteredCourts]);
+
   return (
-    <main className="w-full max-w-container-max mx-auto flex flex-col h-[calc(100dvh-65px)]">
-      {/* Filter bar — Google-Maps style: search pill + chips */}
-      <div className="shrink-0 border-b border-outline-variant bg-surface px-margin-mobile md:px-margin-desktop py-3">
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
-          <div className="flex items-center gap-2 bg-surface-container-low rounded-full px-4 py-2.5 flex-1 min-w-[160px] md:max-w-sm">
+    <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
+      {/* Full-bleed map behind everything — Google-Maps style */}
+      <div className={`absolute inset-0 ${mobileView === "map" ? "block" : "hidden"} md:block`}>
+        <CourtMap
+          courts={courts}
+          activeId={activeId}
+          focusId={focusId}
+          onSelect={setActiveId}
+          comparedIds={compared}
+          onCompareToggle={onCompareToggle}
+        />
+      </div>
+
+      {/* Floating control stack: search + filter chips + results panel */}
+      <div className="pointer-events-none absolute z-20 inset-x-3 top-3 bottom-3 md:inset-x-auto md:left-4 md:top-4 md:bottom-4 md:w-[400px] flex flex-col gap-3">
+        {/* Search pill with live court typeahead */}
+        <div ref={searchRef} className="pointer-events-auto relative shrink-0">
+          <div className="flex items-center gap-2 bg-surface rounded-full px-4 py-3 shadow-hard-lg">
             <Icon name="search" className="text-court-green" />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => q.trim() && setShowSuggestions(true)}
               placeholder="Search courts or areas…"
               aria-label="Search courts or areas"
               className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant"
             />
+            {q && (
+              <button
+                onClick={() => {
+                  setQ("");
+                  setShowSuggestions(false);
+                }}
+                aria-label="Clear search"
+                className="shrink-0 text-on-surface-variant hover:text-deep-ink"
+              >
+                <Icon name="close" className="text-base" />
+              </button>
+            )}
           </div>
 
+          {/* Typeahead: only the matching courts, click to zoom the map */}
+          {showSuggestions && suggestions.length > 0 && (
+            <ul className="absolute left-0 right-0 top-full mt-2 z-30 bg-surface rounded-2xl shadow-hard-lg overflow-hidden max-h-[50vh] overflow-y-auto">
+              {suggestions.map((c) => (
+                <li key={c._id} className="border-b border-outline-variant last:border-0">
+                  <button
+                    onClick={() => selectSuggestion(c._id)}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-container transition-colors"
+                  >
+                    <Icon name="location_on" className="text-court-green shrink-0" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-label-bold text-label-bold uppercase text-deep-ink truncate">
+                        {c.name}
+                      </span>
+                      <span className="block font-body-md text-[13px] text-on-surface-variant truncate">
+                        {c.city} • {peso(c.pricePerHour)}/hr
+                      </span>
+                    </span>
+                    <Icon name="north_east" className="text-on-surface-variant shrink-0 text-base" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Floating filter chips */}
+        <div className="pointer-events-auto shrink-0 flex items-center gap-2 overflow-x-auto scrollbar-hide">
           <ChipSelect value={city} onChange={(e) => setCity(e.target.value)} active={city !== ALL_CITIES}>
             {cities.map((c) => (
               <option key={c}>{c}</option>
@@ -135,51 +250,38 @@ function SearchInner() {
               value={date}
               onChange={(e) => setDate(e.target.value)}
               aria-label="Check availability on"
-              className={`rounded-full border bg-white px-4 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none ${
-                date ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant"
+              className={`rounded-full border px-4 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
+                date ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant bg-white"
               }`}
             />
           </div>
 
           {/* Mobile list/map toggle */}
           <Chip
-            className="md:hidden ml-auto shrink-0"
+            className="md:hidden ml-auto shrink-0 shadow-hard-sm"
             icon={mobileView === "list" ? "map" : "list"}
             onClick={() => setMobileView((v) => (v === "list" ? "map" : "list"))}
           >
             {mobileView === "list" ? "Map" : "List"}
           </Chip>
         </div>
-      </div>
 
-      {/* Body: full-bleed map with a floating results panel */}
-      <div className="relative flex-grow overflow-hidden">
-        <div className={`absolute inset-0 ${mobileView === "map" ? "block" : "hidden"} md:block`}>
-          <CourtMap
-            courts={courts}
-            activeId={activeId}
-            focusId={focusId}
-            onSelect={setActiveId}
-            comparedIds={compared}
-            onCompareToggle={onCompareToggle}
-          />
-        </div>
-
+        {/* Floating results panel */}
         <aside
-          className={`absolute inset-y-0 left-0 z-10 w-full md:w-[400px] bg-surface md:bg-surface/95 md:backdrop-blur md:shadow-hard-lg overflow-y-auto ${
-            mobileView === "list" ? "block" : "hidden"
-          } md:block`}
+          className={`pointer-events-auto flex-1 min-h-0 flex-col bg-surface rounded-2xl shadow-hard-lg overflow-hidden ${
+            mobileView === "list" ? "flex" : "hidden"
+          } md:flex`}
         >
-          <div className="sticky top-0 z-20 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
+          <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
             <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
-              {loading ? "Searching…" : `${courts.length} Courts`}
+              {loading ? "Searching…" : `${filteredCourts.length} Courts`}
             </h1>
             <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">
               {city !== ALL_CITIES ? city : "Metro Cebu"}
             </span>
           </div>
 
-          <div className="p-4 space-y-4 min-h-[60vh]">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {loading && courts.length === 0 &&
               Array.from({ length: 5 }).map((_, i) => (
                 <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-white animate-pulse">
@@ -192,13 +294,13 @@ function SearchInner() {
                 </div>
               ))}
 
-            {!loading && courts.length === 0 && (
+            {!loading && filteredCourts.length === 0 && (
               <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-                No courts match your filters. Try widening your search.
+                No courts match your search. Try widening it.
               </p>
             )}
 
-            {courts.map((c, i) => {
+            {filteredCourts.map((c, i) => {
               const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
               const active = activeId === c._id;
               return (
@@ -327,7 +429,7 @@ function ChipSelect({
       <select
         value={value}
         onChange={onChange}
-        className={`appearance-none rounded-full border bg-white pl-4 pr-9 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none ${
+        className={`appearance-none rounded-full border bg-white pl-4 pr-9 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
           active ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant"
         }`}
       >
