@@ -6,6 +6,7 @@ import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { sendPartnerApplicationAlert, sendPartnerApplicationAck } from "@/lib/mailgun";
 import { phoneSchema } from "@/lib/validation";
+import { enforceRateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ const createSchema = z.object({
 
 // POST /api/applications — a court owner applies to join (public, no login).
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "application", { limit: 5, windowSec: 3600 });
+  if (limited) return limited;
+
   await connectDB();
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {

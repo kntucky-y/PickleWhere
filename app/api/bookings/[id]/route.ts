@@ -38,19 +38,25 @@ export async function PATCH(
   const booking = await findBooking(params.id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
+  const ALLOWED = ["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"];
+  if (body.status && !ALLOWED.includes(body.status)) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
   // Operators may manage bookings for their own court (admins: any court).
-  // Guests (no operator session) may only self-cancel via their booking ref.
+  // Guests hold only the booking ref (a bearer secret): they may ONLY cancel,
+  // and may not edit notes or set any other status.
   const admin = await requireAdmin();
   if (admin) {
     if (!canAccessCourt(admin, String(booking.courtId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-  } else if (body.status && body.status !== "CANCELLED") {
+  } else if (body.status !== "CANCELLED" || body.notes !== undefined) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   if (body.status) booking.status = body.status;
-  if (body.notes !== undefined) booking.notes = body.notes;
+  if (admin && body.notes !== undefined) booking.notes = body.notes;
   await booking.save();
 
   // Availability is derived from booking status, so cancelling a booking

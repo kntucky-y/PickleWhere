@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { env } from "@/lib/env";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 export const authOptions: NextAuthOptions = {
   secret: env.NEXTAUTH_SECRET,
@@ -18,8 +19,11 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+        // Throttle brute-force by IP (fails closed on this attempt if exceeded).
+        const ip = clientIp((req?.headers ?? {}) as Record<string, string | undefined>);
+        if (!(await rateLimit(`login:${ip}`, { limit: 20, windowSec: 600 })).ok) return null;
         await connectDB();
         // Operator login: only ADMIN or OWNER roles.
         const user = await User.findOne({
@@ -48,8 +52,10 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+        const ip = clientIp((req?.headers ?? {}) as Record<string, string | undefined>);
+        if (!(await rateLimit(`login:${ip}`, { limit: 20, windowSec: 600 })).ok) return null;
         await connectDB();
         const user = await User.findOne({
           email: credentials.email.toLowerCase(),

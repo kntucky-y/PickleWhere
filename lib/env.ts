@@ -3,6 +3,16 @@
  * Integrations (Cloudinary, Mailgun, Maps) degrade to stubs when their keys are
  * absent so the app always boots — see lib/cloudinary.ts and lib/mailgun.ts.
  */
+
+// Fail fast in production if the auth secret is missing — otherwise JWTs would
+// be signed with the hardcoded dev fallback below, letting anyone forge a
+// session. (Dev keeps the fallback for zero-config local runs.)
+if (process.env.NODE_ENV === "production" && !process.env.NEXTAUTH_SECRET) {
+  throw new Error(
+    "NEXTAUTH_SECRET is required in production — refusing to run with the insecure dev fallback."
+  );
+}
+
 export const env = {
   MONGODB_URI: process.env.MONGODB_URI || "mongodb://localhost:27017/picklewhere",
   NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "dev-insecure-secret-change-me",

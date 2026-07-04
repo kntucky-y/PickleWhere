@@ -9,6 +9,7 @@ import { generateBookingRef } from "@/lib/utils";
 import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
 import { phoneSchema } from "@/lib/validation";
+import { enforceRateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,9 @@ const createSchema = z.object({
   notes: z.string().optional(),
 });
 
-// GET /api/bookings?courtId=&status=  → admin list (auth scoping added in Phase 3).
+// GET /api/bookings?status= — operator list, or a logged-in player's own list.
+// Guests do NOT get an open email lookup (that leaked anyone's PII); they use
+// the per-booking ref endpoint /api/bookings/[ref] instead.
 export async function GET(req: NextRequest) {
   await connectDB();
   const sp = req.nextUrl.searchParams;
@@ -33,16 +36,16 @@ export async function GET(req: NextRequest) {
   const status = sp.get("status");
   if (status) query.status = status;
 
-  // Guest retrieval (My Bookings) is public when an email is provided.
-  const email = sp.get("email");
-  if (email) {
-    query.playerEmail = email.toLowerCase();
-  } else {
-    // Otherwise this is the operator booking list — require auth.
+  const admin = await requireAdmin();
+  if (admin) {
     // Owners are scoped to their court; platform admins see every court.
-    const admin = await requireAdmin();
-    if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     if (admin.role === "OWNER") query.courtId = admin.courtId;
+  } else {
+    // Otherwise only a logged-in player may list, and only their own bookings.
+    const player = await requirePlayer();
+    const email = player?.email?.toLowerCase();
+    if (!email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    query.playerEmail = email;
   }
 
   const bookings = await Booking.find(query)
@@ -55,6 +58,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/bookings — create a guest booking (no login). Returns the booking ref.
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "booking", { limit: 15, windowSec: 600 });
+  if (limited) return limited;
+
   await connectDB();
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {

@@ -5,12 +5,23 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-/** Generate a public booking reference like PW-7F3A9K2Q. */
+/**
+ * Generate a public booking reference like PW-7F3A9K2Q. Uses the Web Crypto RNG
+ * (not Math.random) because the ref doubles as a bearer secret for guest
+ * lookup/cancel. 32-char alphabet → 256 % 32 === 0, so no modulo bias.
+ */
 export function generateBookingRef(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
   let ref = "";
-  for (let i = 0; i < 8; i++) ref += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 8; i++) ref += chars[bytes[i] % chars.length];
   return `PW-${ref}`;
+}
+
+/** Escape a user string for safe literal use inside a RegExp (anti-ReDoS/injection). */
+export function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 /**
