@@ -107,8 +107,11 @@ function button(label: string, url: string): string {
 }
 
 function badge(text: string, opts?: { big?: boolean }): string {
-  const size = opts?.big ? "font-size:30px;letter-spacing:8px;padding:14px 26px;" : "font-size:18px;letter-spacing:2px;padding:10px 18px;";
-  return `<div style="margin:0 0 20px;"><span style="display:inline-block;background:${C.lime};color:${C.green};font-weight:800;border-radius:12px;${size}">${esc(text)}</span></div>`;
+  const big = opts?.big;
+  const size = big ? "font-size:30px;letter-spacing:8px;padding:14px 26px;" : "font-size:18px;letter-spacing:2px;padding:10px 18px;";
+  // The big variant (OTP code) is centered; the small ref badge flows with the text.
+  const align = big ? "text-align:center;" : "";
+  return `<div style="margin:0 0 20px;${align}"><span style="display:inline-block;background:${C.lime};color:${C.green};font-weight:800;border-radius:12px;${size}">${esc(text)}</span></div>`;
 }
 
 function note(html: string): string {
@@ -118,7 +121,7 @@ function note(html: string): string {
 
 /* ------------------------------ Emails ------------------------------ */
 
-/** Sent the moment a booking is created (still pending payment). */
+/** Sent once the booker submits their GCash payment (pending verification). */
 export async function sendBookingReceived(params: {
   to: string;
   playerName: string;
@@ -141,15 +144,15 @@ export async function sendBookingReceived(params: {
     `Booking received — ${courtName}`,
     layout({
       title: "Booking received",
-      preheader: `Your ${courtName} booking (${bookingRef}) is reserved — complete payment to confirm.`,
+      preheader: `We got your ${courtName} booking (${bookingRef}) — pending payment verification.`,
       body:
         h1("Booking received") +
-        p(`Hi ${strong(playerName)}, we've reserved your slot. Keep your reference handy:`) +
+        p(`Hi ${strong(playerName)}, thanks! We've received your booking and your GCash payment. Keep your reference handy:`) +
         badge(bookingRef) +
         detailTable(rows) +
         note(
-          `<strong>Next step:</strong> complete your GCash payment and upload the screenshot at checkout. ` +
-            `Your booking is confirmed once the court verifies it — we'll email you then.`
+          `<strong>Pending verification:</strong> the court will review your payment shortly. ` +
+            `Your booking is confirmed once it's approved — we'll email you then.`
         ) +
         button("View my booking", `${SITE}/booking/${encodeURIComponent(bookingRef)}`),
     })
