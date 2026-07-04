@@ -15,7 +15,7 @@ export function Footer() {
           <span className="font-headline-md text-lg text-pickle-volt uppercase block mb-2">
             PickleWhere
           </span>
-          <p className="font-body-md text-sm text-surface-variant opacity-80">
+          <p className="font-body-md text-sm text-white/70">
             © {new Date().getFullYear()} PickleWhere. Find &amp; book pickleball courts in Metro Cebu.
           </p>
         </div>
@@ -24,7 +24,7 @@ export function Footer() {
             <Link
               key={l.label}
               href={l.href}
-              className="font-label-bold text-label-bold text-surface-variant hover:text-pickle-volt transition-colors uppercase opacity-80 hover:opacity-100"
+              className="font-label-bold text-label-bold text-white/70 hover:text-pickle-volt transition-colors uppercase"
             >
               {l.label}
             </Link>

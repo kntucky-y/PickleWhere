@@ -447,19 +447,19 @@ function SearchInner() {
 
         {/* Filter chips — beside the search bar */}
         <div className="pointer-events-auto flex items-center gap-2 overflow-x-auto scrollbar-hide md:flex-1 md:min-w-0">
-          <ChipSelect value={city} onChange={(e) => setCity(e.target.value)} active={city !== ALL_CITIES}>
+          <ChipSelect label="Filter by city" value={city} onChange={(e) => setCity(e.target.value)} active={city !== ALL_CITIES}>
             {cities.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </ChipSelect>
 
-          <ChipSelect value={type} onChange={(e) => setType(e.target.value as CourtType)} active={type !== "all"}>
+          <ChipSelect label="Filter by court type" value={type} onChange={(e) => setType(e.target.value as CourtType)} active={type !== "all"}>
             <option value="all">Any type</option>
             <option value="indoor">Indoor</option>
             <option value="outdoor">Outdoor</option>
           </ChipSelect>
 
-          <ChipSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)} active={sort !== "rating"}>
+          <ChipSelect label="Sort courts" value={sort} onChange={(e) => setSort(e.target.value as Sort)} active={sort !== "rating"}>
             <option value="rating">Top rated</option>
             <option value="price">Price ↑</option>
             <option value="price-desc">Price ↓</option>
@@ -507,7 +507,6 @@ function SearchInner() {
           onTouchMove={onSheetMove}
           onTouchEnd={onSheetEnd}
           className="shrink-0 flex items-center justify-center py-3 cursor-grab active:cursor-grabbing touch-none"
-          aria-label="Drag to resize results"
         >
           <div className="h-1.5 w-10 rounded-full bg-outline-variant" />
         </div>
@@ -541,11 +540,13 @@ function ChipSelect({
   value,
   onChange,
   active,
+  label,
   children,
 }: {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   active?: boolean;
+  label: string;
   children: React.ReactNode;
 }) {
   return (
@@ -553,6 +554,7 @@ function ChipSelect({
       <select
         value={value}
         onChange={onChange}
+        aria-label={label}
         className={`appearance-none rounded-full border bg-surface-container-lowest pl-4 pr-9 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
           active ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant"
         }`}
