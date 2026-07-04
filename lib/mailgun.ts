@@ -99,8 +99,9 @@ function detailTable(rows: [string, string][]): string {
 }
 
 function button(label: string, url: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;"><tr>
-    <td style="border-radius:999px;background:${C.volt};">
+  // align="center" + margin auto centers the CTA across email clients (incl. Outlook).
+  return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:4px auto 20px;"><tr>
+    <td style="border-radius:999px;background:${C.volt};text-align:center;">
       <a href="${url}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:${C.ink};text-decoration:none;border-radius:999px;">${esc(label)}</a>
     </td></tr></table>`;
 }
