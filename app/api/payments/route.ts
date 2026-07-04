@@ -3,10 +3,13 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
+import Court from "@/models/Court";
 import { uploadImage } from "@/lib/cloudinary";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin } from "@/lib/session";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { sendBookingReceived } from "@/lib/mailgun";
+import { formatDate, formatTime, peso } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +51,20 @@ export async function POST(req: NextRequest) {
 
   booking.paymentId = payment._id;
   await booking.save();
+
+  // Now that they've paid, email the booker their details (pending verification).
+  // Best-effort — don't fail the payment submission if the email errors.
+  const court = await Court.findById(booking.courtId).select("name").lean<{ name: string }>();
+  await sendBookingReceived({
+    to: booking.playerEmail,
+    playerName: booking.playerName,
+    courtName: court?.name ?? "your court",
+    unitLabel: booking.unitLabel,
+    date: formatDate(booking.date),
+    time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+    amount: peso(booking.amount),
+    bookingRef: booking.bookingRef,
+  }).catch(() => {});
 
   return NextResponse.json({ payment: serialize(payment) }, { status: 201 });
 }
