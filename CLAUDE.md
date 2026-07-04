@@ -117,6 +117,33 @@ Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
   (unsplash, res.cloudinary.com, placehold.co).
 
+## Security & privacy (hard-won — keep these in place)
+- **Rate limiting is MongoDB-backed** (`lib/rateLimit.ts` + `models/RateLimit.ts`) — a fixed-window
+  counter per (name+IP, time bucket) with a TTL index; works across serverless instances and needs no
+  extra service. Use `enforceRateLimit(req, name, {limit, windowSec})` (returns a 429 `NextResponse`
+  or null) in route handlers; login is throttled inside `authorize()` in `lib/auth.ts`. It **fails
+  open** on DB error. Applied to: login, forgot, reset, register, bookings POST, payments POST,
+  applications POST, both upload endpoints, and guest booking lookups.
+- **No open PII lookups.** `GET /api/bookings` returns bookings only for the logged-in player
+  (session-scoped) or an operator; **guests must use the booking ref** (`/api/bookings/[ref]`), which
+  is the per-booking bearer secret. `PATCH /api/bookings/[id]` lets non-admins set **only**
+  `status:"CANCELLED"` (no notes / no other status). Don't reintroduce an `?email=` list path.
+- **Booking refs are crypto-random** (`generateBookingRef` uses `globalThis.crypto`), since they act
+  as bearer tokens.
+- **`NEXTAUTH_SECRET` fails fast in production** (`lib/env.ts` throws if unset when
+  `NODE_ENV==='production'`) so JWTs are never signed with the insecure dev fallback.
+- **Regex/user input:** escape user text with `escapeRegExp` before any `$regex` (see
+  `/api/courts` `q`); clamp numeric query params with `Number.isFinite`.
+- **Security headers** are set centrally in `next.config.mjs` (`headers()`): CSP, HSTS, `X-Frame-
+  Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP allowlists Google Maps,
+  Cloudinary, Unsplash, and the font hosts; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next
+  hydration + Maps). **If you add a new external origin (script/img/connect), add it to the CSP** or
+  it'll be blocked.
+- **Known follow-ups (not yet done):** payment screenshots + partner ID docs are still on **public**
+  Cloudinary URLs (should move to `type:authenticated` + signed URLs); `npm audit` flags Next.js
+  advisories that only resolve in a **major** upgrade (14→15/16) — partly mitigated by our specific
+  `remotePatterns` and not using CSP nonces/rewrites/i18n.
+
 ## Deployment (Vercel)
 GitHub repo auto-deploys `main`. Set env vars (Production scope): `MONGODB_URI` (Atlas, NOT
 localhost), `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the live URL — set after first deploy, then
@@ -127,6 +154,7 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-04 — **Security & privacy pass.** Added MongoDB-backed rate limiting (`lib/rateLimit.ts`, `models/RateLimit.ts`) on login/forgot/reset/register/bookings/payments/applications/uploads/guest-lookups (429 + `Retry-After`). Closed a PII/IDOR hole: `GET /api/bookings?email=` (open to anyone) is gone — players see only their own (session-scoped), guests use the booking ref; `PATCH /api/bookings/[id]` now lets non-admins only cancel (no notes/other status). Hardened auth: `NEXTAUTH_SECRET` fails fast in prod, booking refs are crypto-random. Escaped the `/api/courts` `q` regex (anti-ReDoS) + clamped numeric params; allow-listed the admin court-create body. Added security headers incl. CSP in `next.config.mjs` (verified Google Maps still works). My Bookings page now shows a logged-in player's list automatically and a ref-only lookup for guests. Deferred: private Cloudinary delivery for payment/ID proofs, and the Next.js major upgrade for outstanding audit advisories.
 - 2026-07-04 — **Mobile pass.** Fixed the navbar hamburger rendering as the literal word "menu" (added `menu` to the Material Symbols `icon_names=` subset) and polished the mobile drawer (chevron rows + active highlight, divider, icon'd auth buttons). **Find Courts is now a Google-Maps-style mobile layout:** the map is always visible and results live in a **draggable bottom sheet** (peek/half/full snap points; tap a pin → sheet reveals that court on top; tap the map → sheet collapses). Desktop layout unchanged. Shared results markup renders in the desktop panel OR the mobile sheet (gated by an `isMobile` matchMedia flag) so images load once. Responsive-audited all public pages at 375px.
 - 2026-07-04 — **Find Courts show/hide animations.** The results panel now fades + slides (0.3s) when it appears/disappears (map click hides it, pin click brings it back) instead of snapping — kept mounted with `opacity`/`translate` + `pointer-events` toggles rather than `hidden`. Court cards ease in with a staggered `card-in` keyframe (`app/globals.css`, capped ~360ms; respects `prefers-reduced-motion`).
 - 2026-07-04 — **Pickleball favicon + alignment polish.** New brand favicon (`app/icon.svg` — court-green rounded tile + lime perforated pickleball; Next auto-generates the links) with matching `app/favicon.ico` (16/32/48) and `app/apple-icon.png` (180). Navbar logo now vertically aligns with the nav links (added `pt-2` to balance the links' `pb-1`+`border-b-4` underline space), and on Find Courts the search pill is vertically centered with the filter chips (`md:items-center`).

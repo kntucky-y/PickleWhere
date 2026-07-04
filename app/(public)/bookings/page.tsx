@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import axios from "axios";
 import { toast } from "sonner";
 import { BookingDTO, CourtDTO } from "@/types";
@@ -23,25 +24,24 @@ const STATUS_BADGE: Record<string, string> = {
 
 function BookingsInner() {
   const sp = useSearchParams();
-  const [query, setQuery] = useState(sp.get("ref") ?? sp.get("email") ?? "");
+  const { data: session } = useSession();
+  const isPlayer = session?.user?.userType === "player";
+  const [query, setQuery] = useState(sp.get("ref") ?? "");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [filter, setFilter] = useState<Filter>("All");
   const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const lookup = useCallback(async (term: string) => {
-    if (!term.trim()) return;
+  // Guest lookup by booking ref only — the ref is the per-booking secret. (The
+  // old email lookup returned anyone's bookings to anyone; that's gone.)
+  const lookupRef = useCallback(async (term: string) => {
+    const ref = term.trim();
+    if (!ref) return;
     setLoading(true);
     setSearched(true);
     try {
-      const isRef = /^PW-/i.test(term.trim());
-      if (isRef) {
-        const { data } = await axios.get(`/api/bookings/${term.trim()}`);
-        setBookings([data.booking]);
-      } else {
-        const { data } = await axios.get(`/api/bookings?email=${encodeURIComponent(term.trim())}`);
-        setBookings(data.bookings);
-      }
+      const { data } = await axios.get(`/api/bookings/${encodeURIComponent(ref)}`);
+      setBookings(data.booking ? [data.booking] : []);
     } catch {
       setBookings([]);
     } finally {
@@ -49,10 +49,23 @@ function BookingsInner() {
     }
   }, []);
 
+  // Logged-in players see all their own bookings automatically (scoped server-side).
   useEffect(() => {
-    const initial = sp.get("ref") ?? sp.get("email");
-    if (initial) lookup(initial);
-  }, [sp, lookup]);
+    if (!isPlayer) return;
+    setLoading(true);
+    setSearched(true);
+    axios
+      .get("/api/bookings")
+      .then(({ data }) => setBookings(data.bookings))
+      .catch(() => setBookings([]))
+      .finally(() => setLoading(false));
+  }, [isPlayer]);
+
+  // Deep link ?ref=PW-XXXX (guests).
+  useEffect(() => {
+    const initial = sp.get("ref");
+    if (initial && !isPlayer) lookupRef(initial);
+  }, [sp, lookupRef, isPlayer]);
 
   async function cancelBooking(b: Booking) {
     if (!confirm("Cancel this booking?")) return;
@@ -73,32 +86,37 @@ function BookingsInner() {
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">My Bookings</h1>
       <p className="font-body-md text-body-md text-on-surface-variant mb-6">
-        No account needed — retrieve with the email or booking ID you used.
+        {isPlayer
+          ? "All your bookings in one place."
+          : "Enter your booking ID (PW-XXXX) to view or cancel it. Log in to see all your bookings at once."}
       </p>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          lookup(query);
-        }}
-        className="flex gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-hard p-2 mb-6 max-w-2xl"
-      >
-        <div className="flex-1 flex items-center px-3">
-          <Icon name="search" className="text-on-surface-variant mr-2" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Email or booking ID (e.g. PW-XXXX)"
-            className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
-          />
-        </div>
-        <button
-          type="submit"
-          className="bg-court-green text-white font-button-text text-button-text uppercase px-6 py-2 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors"
+      {!isPlayer && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            lookupRef(query);
+          }}
+          className="flex gap-2 bg-surface-container-lowest border border-outline-variant rounded-full shadow-hard p-2 mb-6 max-w-2xl"
         >
-          Find
-        </button>
-      </form>
+          <div className="flex-1 flex items-center px-3 min-w-0">
+            <Icon name="search" className="text-on-surface-variant mr-2 shrink-0" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Booking ID (e.g. PW-XXXX)"
+              aria-label="Booking ID"
+              className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md"
+            />
+          </div>
+          <button
+            type="submit"
+            className="bg-court-green text-white font-button-text text-button-text uppercase px-6 py-2 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors shrink-0"
+          >
+            Find
+          </button>
+        </form>
+      )}
 
       {searched && (
         <div className="flex flex-wrap gap-2 mb-6">
@@ -122,7 +140,7 @@ function BookingsInner() {
         <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="search_off" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant">
-            No bookings found. Check your email or booking ID.
+            {isPlayer ? "You have no bookings yet." : "No booking found. Check your booking ID."}
           </p>
         </div>
       )}

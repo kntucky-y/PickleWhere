@@ -6,6 +6,7 @@ import Booking from "@/models/Booking";
 import { uploadImage } from "@/lib/cloudinary";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin } from "@/lib/session";
+import { enforceRateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,9 @@ const createSchema = z.object({
 
 // POST /api/payments — submit GCash proof for a booking (guest, no login).
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "payment", { limit: 15, windowSec: 600 });
+  if (limited) return limited;
+
   await connectDB();
   const parsed = createSchema.safeParse(await req.json());
   if (!parsed.success) {

@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import OtpToken from "@/models/OtpToken";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "@/lib/otp";
+import { enforceRateLimit } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +13,14 @@ const schema = z.object({
   email: z.string().email(),
   userType: z.enum(["player", "admin"]),
   code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
-  newPassword: z.string().min(6, "Password must be at least 6 characters"),
+  newPassword: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 // POST /api/auth/reset — verify the OTP and set a new password.
 export async function POST(req: NextRequest) {
+  const limited = await enforceRateLimit(req, "reset", { limit: 12, windowSec: 600 });
+  if (limited) return limited;
+
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
     return NextResponse.json(
