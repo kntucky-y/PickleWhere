@@ -6,7 +6,7 @@ import Booking from "@/models/Booking";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { sendBookingConfirmation, sendPaymentRejected } from "@/lib/mailgun";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatTime, peso } from "@/lib/utils";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +63,7 @@ export async function PATCH(
         date: formatDate(booking.date),
         time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
         bookingRef: booking.bookingRef,
+        amount: peso(booking.amount),
       });
     }
   } else if (body.status === "REJECTED" && payment.status !== "REJECTED") {

@@ -8,16 +8,154 @@ const mg = isMailgunConfigured
   : null;
 
 const FROM = `PickleWhere <noreply@${env.MAILGUN_DOMAIN || "picklewhere.ph"}>`;
+const SITE = env.NEXTAUTH_URL || "https://picklewhere.vercel.app";
 
 async function send(to: string, subject: string, html: string) {
   if (!mg) {
-    // Stub: log instead of sending until Mailgun keys are configured.
+    // Stub: log instead of sending until Mailgun keys are configured. Returns
+    // the rendered html too, which is handy for tests / local previews.
     console.log(`[mailgun:stub] → ${to} | ${subject}`);
-    return { stubbed: true };
+    return { stubbed: true as const, html };
   }
   return mg.messages.create(env.MAILGUN_DOMAIN, { from: FROM, to: [to], subject, html });
 }
 
+/* ------------------------------------------------------------------ *
+ * Branded HTML email toolkit. Email clients need table layout + inline
+ * styles (no external CSS / web fonts), so everything is built from these
+ * small helpers using the PickleWhere palette. All user-supplied values must
+ * go through esc() to avoid breaking layout / HTML injection into the message.
+ * ------------------------------------------------------------------ */
+const C = {
+  green: "#08502B",
+  volt: "#B5DD3F",
+  ink: "#16223D",
+  paper: "#FBFCF8",
+  lime: "#EEF7D4",
+  muted: "#5B6660",
+  line: "#DCE3DA",
+  white: "#ffffff",
+};
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+function esc(s: unknown): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function layout(opts: { title: string; preheader?: string; body: string }): string {
+  const { title, preheader = "", body } = opts;
+  return `<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="color-scheme" content="light only"/>
+<title>${esc(title)}</title>
+</head>
+<body style="margin:0;padding:0;background:${C.paper};font-family:${FONT};color:${C.ink};-webkit-font-smoothing:antialiased;">
+  <span style="display:none!important;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(preheader)}</span>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper};">
+    <tr><td align="center" style="padding:24px 12px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;">
+        <tr><td style="background:${C.green};border-radius:16px 16px 0 0;padding:22px 28px;">
+          <span style="font-size:22px;font-weight:800;letter-spacing:-0.5px;color:${C.white};text-transform:uppercase;">Pickle<span style="color:${C.volt};">Where</span></span>
+        </td></tr>
+        <tr><td style="background:${C.white};border:1px solid ${C.line};border-top:none;border-radius:0 0 16px 16px;padding:32px 28px;">
+          ${body}
+        </td></tr>
+        <tr><td style="padding:20px 28px 4px;text-align:center;color:${C.muted};font-size:12px;line-height:1.7;">
+          PickleWhere — find &amp; book pickleball courts in Metro Cebu.<br/>
+          <a href="${SITE}" style="color:${C.green};text-decoration:none;font-weight:600;">${esc(SITE.replace(/^https?:\/\//, ""))}</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+const h1 = (t: string) =>
+  `<h1 style="margin:0 0 8px;font-size:22px;line-height:1.25;font-weight:800;text-transform:uppercase;color:${C.ink};">${esc(t)}</h1>`;
+// `p()` allows a small set of pre-escaped inline HTML (e.g. <strong>), so pass
+// already-escaped user values wrapped in tags here.
+const p = (html: string) =>
+  `<p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${C.ink};">${html}</p>`;
+const strong = (t: string) => `<strong style="color:${C.green};">${esc(t)}</strong>`;
+
+function detailTable(rows: [string, string][]): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;border:1px solid ${C.line};border-radius:12px;overflow:hidden;">
+    ${rows
+      .map(
+        ([k, v], i) => `<tr style="background:${i % 2 ? C.paper : C.white};">
+      <td style="padding:12px 16px;font-size:12px;color:${C.muted};text-transform:uppercase;letter-spacing:0.5px;white-space:nowrap;vertical-align:top;">${esc(k)}</td>
+      <td style="padding:12px 16px;font-size:15px;font-weight:700;color:${C.ink};text-align:right;">${esc(v)}</td>
+    </tr>`
+      )
+      .join("")}
+  </table>`;
+}
+
+function button(label: string, url: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 20px;"><tr>
+    <td style="border-radius:999px;background:${C.volt};">
+      <a href="${url}" style="display:inline-block;padding:14px 30px;font-size:14px;font-weight:800;letter-spacing:0.5px;text-transform:uppercase;color:${C.ink};text-decoration:none;border-radius:999px;">${esc(label)}</a>
+    </td></tr></table>`;
+}
+
+function badge(text: string, opts?: { big?: boolean }): string {
+  const size = opts?.big ? "font-size:30px;letter-spacing:8px;padding:14px 26px;" : "font-size:18px;letter-spacing:2px;padding:10px 18px;";
+  return `<div style="margin:0 0 20px;"><span style="display:inline-block;background:${C.lime};color:${C.green};font-weight:800;border-radius:12px;${size}">${esc(text)}</span></div>`;
+}
+
+function note(html: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px;background:${C.lime};border-radius:12px;"><tr>
+    <td style="padding:14px 16px;font-size:14px;line-height:1.6;color:${C.green};">${html}</td></tr></table>`;
+}
+
+/* ------------------------------ Emails ------------------------------ */
+
+/** Sent the moment a booking is created (still pending payment). */
+export async function sendBookingReceived(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  unitLabel?: string;
+  date: string;
+  time: string;
+  amount: string;
+  bookingRef: string;
+}) {
+  const { to, playerName, courtName, unitLabel, date, time, amount, bookingRef } = params;
+  const rows: [string, string][] = [
+    ["Court", unitLabel ? `${courtName} · ${unitLabel}` : courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Amount", amount],
+  ];
+  return send(
+    to,
+    `Booking received — ${courtName}`,
+    layout({
+      title: "Booking received",
+      preheader: `Your ${courtName} booking (${bookingRef}) is reserved — complete payment to confirm.`,
+      body:
+        h1("Booking received") +
+        p(`Hi ${strong(playerName)}, we've reserved your slot. Keep your reference handy:`) +
+        badge(bookingRef) +
+        detailTable(rows) +
+        note(
+          `<strong>Next step:</strong> complete your GCash payment and upload the screenshot at checkout. ` +
+            `Your booking is confirmed once the court verifies it — we'll email you then.`
+        ) +
+        button("View my booking", `${SITE}/booking/${encodeURIComponent(bookingRef)}`),
+    })
+  );
+}
+
+/** Sent after the operator verifies payment (booking confirmed). */
 export async function sendBookingConfirmation(params: {
   to: string;
   playerName: string;
@@ -25,118 +163,29 @@ export async function sendBookingConfirmation(params: {
   date: string;
   time: string;
   bookingRef: string;
+  amount?: string;
 }) {
-  const { to, playerName, courtName, date, time, bookingRef } = params;
+  const { to, playerName, courtName, date, time, bookingRef, amount } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+  ];
+  if (amount) rows.push(["Amount", amount]);
   return send(
     to,
-    `Booking Confirmed — ${courtName}`,
-    `<p>Hi ${playerName},</p>
-     <p>Your booking at <strong>${courtName}</strong> is confirmed.</p>
-     <p><strong>Date:</strong> ${date}<br/>
-        <strong>Time:</strong> ${time}<br/>
-        <strong>Reference:</strong> ${bookingRef}</p>
-     <p>See you on the court!</p>
-     <p>— PickleWhere</p>`
-  );
-}
-
-export async function sendPartnerApplicationAlert(params: {
-  venueName: string;
-  contactName: string;
-  email: string;
-  phone: string;
-  city: string;
-  numberOfCourts?: number;
-  message?: string;
-}) {
-  const { venueName, contactName, email, phone, city, numberOfCourts, message } = params;
-  return send(
-    env.ADMIN_NOTIFY_EMAIL,
-    `New court application — ${venueName}`,
-    `<p>A court owner wants to join PickleWhere.</p>
-     <p><strong>Venue:</strong> ${venueName}<br/>
-        <strong>Contact:</strong> ${contactName}<br/>
-        <strong>Email:</strong> ${email}<br/>
-        <strong>Phone:</strong> ${phone}<br/>
-        <strong>City:</strong> ${city}<br/>
-        ${numberOfCourts ? `<strong>Courts:</strong> ${numberOfCourts}<br/>` : ""}
-        ${message ? `<strong>Message:</strong> ${message}` : ""}</p>
-     <p>Review it in the admin portal under Applications.</p>`
-  );
-}
-
-export async function sendPartnerApplicationAck(params: {
-  to: string;
-  contactName: string;
-  venueName: string;
-}) {
-  const { to, contactName, venueName } = params;
-  return send(
-    to,
-    `We received your PickleWhere application — ${venueName}`,
-    `<p>Hi ${contactName},</p>
-     <p>Thanks for your interest in listing <strong>${venueName}</strong> on PickleWhere.
-        Our team will review your details and reach out shortly to get you set up.</p>
-     <p>— PickleWhere</p>`
-  );
-}
-
-export async function sendOwnerInvite(params: {
-  to: string;
-  contactName: string;
-  venueName: string;
-  courtName: string;
-  setupUrl: string;
-}) {
-  const { to, contactName, venueName, courtName, setupUrl } = params;
-  return send(
-    to,
-    `You're approved — set up your PickleWhere owner account`,
-    `<p>Hi ${contactName},</p>
-     <p>Great news — your application to list <strong>${venueName}</strong> on PickleWhere has been
-        <strong>approved</strong>. We've assigned your court: <strong>${courtName}</strong>.</p>
-     <p>Click the button below to create your owner account and set your password. This link works
-        <strong>once</strong> and expires in <strong>7 days</strong>.</p>
-     <p><a href="${setupUrl}"
-           style="display:inline-block;background:#CCFF00;color:#121212;font-weight:700;
-                  text-decoration:none;padding:12px 24px;border:2px solid #121212;text-transform:uppercase">
-        Set up my account</a></p>
-     <p>Or paste this link into your browser:<br/>${setupUrl}</p>
-     <p>— PickleWhere</p>`
-  );
-}
-
-export async function sendApplicationRejected(params: {
-  to: string;
-  contactName: string;
-  venueName: string;
-  reason?: string;
-}) {
-  const { to, contactName, venueName, reason } = params;
-  return send(
-    to,
-    `Update on your PickleWhere application — ${venueName}`,
-    `<p>Hi ${contactName},</p>
-     <p>Thank you for your interest in listing <strong>${venueName}</strong> on PickleWhere.
-        After review, we're unable to approve your application at this time.</p>
-     ${reason ? `<p><strong>Note:</strong> ${reason}</p>` : ""}
-     <p>You're welcome to reach out or re-apply in the future.</p>
-     <p>— PickleWhere</p>`
-  );
-}
-
-export async function sendPasswordOtp(params: { to: string; code: string }) {
-  const { to, code } = params;
-  return send(
-    to,
-    `Your PickleWhere password reset code`,
-    `<p>Hi,</p>
-     <p>Use this code to reset your PickleWhere password:</p>
-     <p style="font-size:28px;font-weight:700;letter-spacing:6px;
-               background:#CCFF00;border:2px solid #121212;display:inline-block;
-               padding:10px 20px">${code}</p>
-     <p>This code expires in 10 minutes. If you didn't request a reset, you can ignore this email.</p>
-     <p>— PickleWhere</p>`
+    `Booking confirmed — ${courtName}`,
+    layout({
+      title: "Booking confirmed",
+      preheader: `You're all set at ${courtName} — ${date}, ${time}.`,
+      body:
+        h1("You're confirmed!") +
+        p(`Hi ${strong(playerName)}, your payment is verified and your booking at ${strong(courtName)} is locked in.`) +
+        badge(bookingRef) +
+        detailTable(rows) +
+        p(`See you on the court!`) +
+        button("View my booking", `${SITE}/booking/${encodeURIComponent(bookingRef)}`),
+    })
   );
 }
 
@@ -150,12 +199,133 @@ export async function sendPaymentRejected(params: {
   const { to, playerName, courtName, bookingRef, reason } = params;
   return send(
     to,
-    `Payment Issue — ${courtName} Booking`,
-    `<p>Hi ${playerName},</p>
-     <p>Unfortunately your payment for booking <strong>${bookingRef}</strong> at
-        <strong>${courtName}</strong> could not be verified.</p>
-     ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
-     <p>Please re-submit your GCash payment screenshot or contact the court directly.</p>
-     <p>— PickleWhere</p>`
+    `Payment issue — ${courtName} booking`,
+    layout({
+      title: "Payment could not be verified",
+      preheader: `We couldn't verify the payment for booking ${bookingRef}.`,
+      body:
+        h1("Payment not verified") +
+        p(`Hi ${strong(playerName)}, unfortunately the payment for booking ${strong(bookingRef)} at ${strong(courtName)} could not be verified, so this booking has been released.`) +
+        (reason ? note(`<strong>Reason:</strong> ${esc(reason)}`) : "") +
+        p(`Please re-book and re-submit your GCash payment, or contact the court directly.`) +
+        button("Book again", `${SITE}/courts`),
+    })
+  );
+}
+
+export async function sendPartnerApplicationAlert(params: {
+  venueName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  city: string;
+  numberOfCourts?: number;
+  message?: string;
+}) {
+  const { venueName, contactName, email, phone, city, numberOfCourts, message } = params;
+  const rows: [string, string][] = [
+    ["Venue", venueName],
+    ["Contact", contactName],
+    ["Email", email],
+    ["Phone", phone],
+    ["City", city],
+  ];
+  if (numberOfCourts) rows.push(["Courts", String(numberOfCourts)]);
+  return send(
+    env.ADMIN_NOTIFY_EMAIL,
+    `New court application — ${venueName}`,
+    layout({
+      title: "New court application",
+      preheader: `${venueName} wants to join PickleWhere.`,
+      body:
+        h1("New court application") +
+        p(`A court owner wants to list on PickleWhere.`) +
+        detailTable(rows) +
+        (message ? note(`<strong>Message:</strong> ${esc(message)}`) : "") +
+        button("Review in admin", `${SITE}/admin/applications`),
+    })
+  );
+}
+
+export async function sendPartnerApplicationAck(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+}) {
+  const { to, contactName, venueName } = params;
+  return send(
+    to,
+    `We received your application — ${venueName}`,
+    layout({
+      title: "Application received",
+      preheader: `Thanks for applying to list ${venueName} on PickleWhere.`,
+      body:
+        h1("Thanks for applying") +
+        p(`Hi ${strong(contactName)}, thanks for your interest in listing ${strong(venueName)} on PickleWhere.`) +
+        p(`Our team will review your details and reach out shortly to get you set up.`),
+    })
+  );
+}
+
+export async function sendOwnerInvite(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+  courtName: string;
+  setupUrl: string;
+}) {
+  const { to, contactName, venueName, courtName, setupUrl } = params;
+  return send(
+    to,
+    `You're approved — set up your PickleWhere account`,
+    layout({
+      title: "You're approved",
+      preheader: `Set up your owner account for ${courtName}.`,
+      body:
+        h1("You're approved!") +
+        p(`Hi ${strong(contactName)}, your application to list ${strong(venueName)} has been approved. We've assigned your court: ${strong(courtName)}.`) +
+        p(`Create your owner account and set your password below. This link works <strong>once</strong> and expires in <strong>7 days</strong>.`) +
+        button("Set up my account", setupUrl) +
+        p(`Or paste this link into your browser:<br/><a href="${setupUrl}" style="color:${C.green};word-break:break-all;">${esc(setupUrl)}</a>`),
+    })
+  );
+}
+
+export async function sendApplicationRejected(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+  reason?: string;
+}) {
+  const { to, contactName, venueName, reason } = params;
+  return send(
+    to,
+    `Update on your application — ${venueName}`,
+    layout({
+      title: "Application update",
+      preheader: `An update on your PickleWhere application for ${venueName}.`,
+      body:
+        h1("Application update") +
+        p(`Hi ${strong(contactName)}, thank you for your interest in listing ${strong(venueName)} on PickleWhere. After review, we're unable to approve your application at this time.`) +
+        (reason ? note(`<strong>Note:</strong> ${esc(reason)}`) : "") +
+        p(`You're welcome to reach out or re-apply in the future.`),
+    })
+  );
+}
+
+export async function sendPasswordOtp(params: { to: string; code: string }) {
+  const { to, code } = params;
+  return send(
+    to,
+    `Your PickleWhere password reset code`,
+    layout({
+      title: "Password reset code",
+      preheader: `Your reset code is ${code} (expires in 10 minutes).`,
+      body:
+        h1("Password reset") +
+        p(`Use this code to reset your PickleWhere password:`) +
+        badge(code, { big: true }) +
+        p(`This code expires in <strong>10 minutes</strong>. If you didn't request a reset, you can safely ignore this email.`),
+    })
   );
 }

@@ -10,6 +10,8 @@ import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
 import { phoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { sendBookingReceived } from "@/lib/mailgun";
+import { formatDate, formatTime, peso } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +74,7 @@ export async function POST(req: NextRequest) {
   const data = parsed.data;
 
   const [court, unit] = await Promise.all([
-    Court.findById(data.courtId).lean<{ isBookable: boolean }>(),
+    Court.findById(data.courtId).lean<{ isBookable: boolean; name: string }>(),
     CourtUnit.findById(data.unitId).select("label courtId").lean<{ label: string; courtId: unknown }>(),
   ]);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
@@ -129,6 +131,18 @@ export async function POST(req: NextRequest) {
     notes: data.notes,
     status: "PENDING",
   });
+
+  // Email the booker their details right away (don't fail the booking if it errors).
+  await sendBookingReceived({
+    to: booking.playerEmail,
+    playerName: booking.playerName,
+    courtName: court.name,
+    unitLabel: unit.label,
+    date: formatDate(booking.date),
+    time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+    amount: peso(booking.amount),
+    bookingRef: booking.bookingRef,
+  }).catch(() => {});
 
   return NextResponse.json({ booking: serialize(booking) }, { status: 201 });
 }
