@@ -110,7 +110,8 @@ Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle
 - **Icon font subset:** `app/layout.tsx` requests Material Symbols with `icon_names=` (only the
   icons used → 15KB vs 1.1MB). **Add any NEW `<Icon name="…">` to that list** or the glyph is blank.
 - **Map performance:** `LazyCourtMap` only mounts the Google Map when it scrolls into view (saves
-  ~1MB; skips it where CSS-hidden, e.g. /courts on mobile).
+  ~1MB). On /courts the map is the primary surface on **both** mobile and desktop now (mobile shows a
+  draggable bottom sheet over the live map), so it mounts on mobile too.
 - **CLS:** client-fetched lists reserve height / Suspense fallbacks use the layout min-height so the
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
@@ -126,6 +127,7 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-04 — **Mobile pass.** Fixed the navbar hamburger rendering as the literal word "menu" (added `menu` to the Material Symbols `icon_names=` subset) and polished the mobile drawer (chevron rows + active highlight, divider, icon'd auth buttons). **Find Courts is now a Google-Maps-style mobile layout:** the map is always visible and results live in a **draggable bottom sheet** (peek/half/full snap points; tap a pin → sheet reveals that court on top; tap the map → sheet collapses). Desktop layout unchanged. Shared results markup renders in the desktop panel OR the mobile sheet (gated by an `isMobile` matchMedia flag) so images load once. Responsive-audited all public pages at 375px.
 - 2026-07-04 — **Find Courts show/hide animations.** The results panel now fades + slides (0.3s) when it appears/disappears (map click hides it, pin click brings it back) instead of snapping — kept mounted with `opacity`/`translate` + `pointer-events` toggles rather than `hidden`. Court cards ease in with a staggered `card-in` keyframe (`app/globals.css`, capped ~360ms; respects `prefers-reduced-motion`).
 - 2026-07-04 — **Pickleball favicon + alignment polish.** New brand favicon (`app/icon.svg` — court-green rounded tile + lime perforated pickleball; Next auto-generates the links) with matching `app/favicon.ico` (16/32/48) and `app/apple-icon.png` (180). Navbar logo now vertically aligns with the nav links (added `pt-2` to balance the links' `pb-1`+`border-b-4` underline space), and on Find Courts the search pill is vertically centered with the filter chips (`md:items-center`).
 - 2026-07-04 — **Find Courts made fully Google-Maps-like.** The top filter bar is gone — the search pill, filter chips, and results panel now **float** (shadowed) over a full-bleed map instead of sitting in a solid bordered block. Filter chips sit **beside** the search bar (top row: search left, chips right; stacks on mobile), not below it. The search box is a **live typeahead**: typing shows a dropdown of only the matching courts (client-side filter of the loaded set, so the map no longer jumps per keystroke), and **picking one zooms the map to it** (`focusId`→`panTo`). **Clicking empty map** toggles the results panel closed (pins always stay); **clicking a pin** re-opens the panel and lifts that court to the top of the list (`showPanel`/`topId` state; `CourtMap` gained `onMapClick`/`onPinClick`). Search filtering moved off the `/api/courts` query (now client-side over name/city/municipality/address); deep-link `?q=` auto-focuses the top match once loaded. No new icons/env.
