@@ -163,6 +163,12 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-05 — **Lighthouse pass.** Audited key pages (prod build, mobile). Fixed accessibility to
+  **100** on home (94→100) and Find Courts (85→100): the footer used a flipping text token on its
+  always-dark background (invisible in dark) → fixed light `text-white/70`; added `aria-label`s to the
+  filter `<select>`s; removed a prohibited `aria-label` on the bottom-sheet handle div; gave map
+  markers a `title` (accessible name); fixed home heading order (`h3`→`h2`). SEO/Best-Practices were
+  already ~100; Perf ~79–94 (Find Courts ~73, dragged by the Google Maps JS).
 - 2026-07-05 — **Dark mode (whole app).** Converted every Tailwind color token to
   `rgb(var(--token) / <alpha-value>)` with light `:root` + `.dark` overrides in `app/globals.css`;
   added **next-themes** (`ThemeProvider`, `ThemedToaster`, `ThemeToggle`) with a toggle in the navbar

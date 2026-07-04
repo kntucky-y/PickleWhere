@@ -113,6 +113,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, onMapClick, onPinClick, 
             key={c._id}
             position={c.coordinates}
             icon={icon(active)}
+            title={c.name}
             zIndex={active ? 999 : undefined}
             onClick={() => {
               setOpen(c._id);

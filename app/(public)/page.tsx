@@ -92,7 +92,7 @@ export default async function HomePage() {
                   </div>
                   <span className="font-display-lg text-headline-lg text-outline-variant">{i + 1}</span>
                 </div>
-                <h3 className="font-headline-md text-headline-md text-deep-ink uppercase mb-3">{s.title}</h3>
+                <h2 className="font-headline-md text-headline-md text-deep-ink uppercase mb-3">{s.title}</h2>
                 <p className="font-body-md text-body-md text-on-surface-variant">{s.body}</p>
               </div>
             ))}
