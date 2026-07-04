@@ -104,40 +104,48 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <div className="md:hidden border-t border-outline-variant bg-background px-margin-mobile py-4 flex flex-col gap-4">
+        <div className="md:hidden border-t border-outline-variant bg-background px-margin-mobile py-3 flex flex-col">
           {links.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="font-label-bold text-label-bold uppercase text-deep-ink"
+              className={cn(
+                "flex items-center justify-between rounded-lg px-3 py-3.5 font-label-bold text-label-bold uppercase transition-colors",
+                isActive(l.href)
+                  ? "bg-lime-soft text-court-green"
+                  : "text-deep-ink hover:bg-surface-container"
+              )}
             >
               {l.label}
+              <Icon name="chevron_right" className="text-lg text-on-surface-variant" />
             </Link>
           ))}
-          {isPlayer ? (
-            <>
-              <Link href="/account" onClick={() => setOpen(false)} className={buttonClass("accent", "sm")}>
-                My Account
+          <div className="mt-3 pt-3 border-t border-outline-variant flex flex-col gap-3">
+            {isPlayer ? (
+              <>
+                <Link href="/account" onClick={() => setOpen(false)} className={buttonClass("accent", "sm")}>
+                  <Icon name="person" className="text-base" /> My Account
+                </Link>
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    signOut({ callbackUrl: "/" });
+                  }}
+                  className={buttonClass("outline", "sm")}
+                >
+                  <Icon name="logout" className="text-base" /> Sign Out
+                </button>
+              </>
+            ) : (
+              <Link href="/account/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
+                Player Login
               </Link>
-              <button
-                onClick={() => {
-                  setOpen(false);
-                  signOut({ callbackUrl: "/" });
-                }}
-                className={buttonClass("outline", "sm")}
-              >
-                Sign Out
-              </button>
-            </>
-          ) : (
-            <Link href="/account/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
-              Player Login
+            )}
+            <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
+              Operator Login
             </Link>
-          )}
-          <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
-            Operator Login
-          </Link>
+          </div>
         </div>
       )}
     </nav>

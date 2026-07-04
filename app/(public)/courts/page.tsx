@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CompareModal } from "@/components/shared/CompareModal";
-import { Chip } from "@/components/shared/ui/Chip";
 import { useCompareStore } from "@/store/bookmarks";
 
 type Court = CourtDTO & { distanceKm?: number };
@@ -44,6 +43,12 @@ function SearchInner() {
   const [showPanel, setShowPanel] = useState(true);
   // Court lifted to the top of the list (set when a pin/suggestion is picked).
   const [topId, setTopId] = useState<string>();
+  // Mobile only: results live in a draggable bottom sheet (px height). Desktop
+  // keeps the left floating panel driven by showPanel instead.
+  const [isMobile, setIsMobile] = useState(false);
+  const [sheetH, setSheetH] = useState(360);
+  const [dragging, setDragging] = useState(false);
+  const dragRef = useRef<{ y: number; h: number; moved: boolean } | null>(null);
 
   // Compare selection (pin/card → popup). Cap at 3.
   const compared = useCompareStore((s) => s.compared);
@@ -97,6 +102,22 @@ function SearchInner() {
       .catch(() => {});
   }, []);
 
+  // Track the mobile breakpoint so the results render in the bottom sheet
+  // (mobile) or the left floating panel (desktop) — never both at once.
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Open the sheet to a comfortable half-height once we know we're on mobile.
+  useEffect(() => {
+    if (isMobile) setSheetH(snapTargets().half);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile]);
+
   // Client-side text match so the list + typeahead react instantly.
   const filteredCourts = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -129,26 +150,69 @@ function SearchInner() {
     setFocusId(id);
   }
 
+  // Bottom-sheet snap points (mobile). Peek shows the handle + count.
+  function snapTargets() {
+    const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+    return { collapsed: 88, half: Math.round(vh * 0.5), full: Math.round(vh * 0.86) };
+  }
+  function snapNearest(h: number) {
+    const t = snapTargets();
+    return [t.collapsed, t.half, t.full].reduce((a, b) =>
+      Math.abs(b - h) < Math.abs(a - h) ? b : a
+    );
+  }
+  // Reveal the sheet (at least half) — used when a court is picked on mobile.
+  function revealSheet() {
+    setSheetH((h) => Math.max(h, snapTargets().half));
+  }
+  function onSheetStart(e: React.TouchEvent) {
+    dragRef.current = { y: e.touches[0].clientY, h: sheetH, moved: false };
+    setDragging(true);
+  }
+  function onSheetMove(e: React.TouchEvent) {
+    if (!dragRef.current) return;
+    const dy = dragRef.current.y - e.touches[0].clientY;
+    if (Math.abs(dy) > 4) dragRef.current.moved = true;
+    const t = snapTargets();
+    setSheetH(Math.min(t.full, Math.max(t.collapsed, dragRef.current.h + dy)));
+  }
+  function onSheetEnd() {
+    const moved = dragRef.current?.moved;
+    setDragging(false);
+    dragRef.current = null;
+    if (moved) {
+      setSheetH((h) => snapNearest(h));
+    } else {
+      // Tap the handle: toggle between collapsed and half.
+      const t = snapTargets();
+      setSheetH((h) => (h <= t.collapsed + 24 ? t.half : t.collapsed));
+    }
+  }
+
   // Picking a court from the search dropdown zooms the map + lifts it to the top.
   function selectSuggestion(id: string) {
     focusCourt(id);
     setTopId(id);
     setShowSuggestions(false);
-    setShowPanel(true);
+    if (isMobile) revealSheet();
+    else setShowPanel(true);
     listRef.current?.scrollTo({ top: 0 });
   }
 
-  // Clicking empty map space toggles the results panel (pins stay visible).
+  // Clicking empty map space hides the results (collapse sheet on mobile,
+  // toggle the panel on desktop). Pins always stay visible.
   function handleMapClick() {
-    setShowPanel((v) => !v);
+    if (isMobile) setSheetH(snapTargets().collapsed);
+    else setShowPanel((v) => !v);
   }
 
-  // Clicking a pin re-opens the panel and lifts that court to the top.
+  // Clicking a pin re-opens the results and lifts that court to the top.
   function handlePinClick(id: string) {
     setQ("");
     setTopId(id);
-    setShowPanel(true);
     focusCourt(id);
+    if (isMobile) revealSheet();
+    else setShowPanel(true);
     listRef.current?.scrollTo({ top: 0 });
   }
 
@@ -182,10 +246,133 @@ function SearchInner() {
     }
   }, [loading, filteredCourts]);
 
+  // Shared results (header + list). Rendered in the desktop panel OR the mobile
+  // sheet — never both (gated by isMobile) so images load once.
+  const results = (
+    <>
+      <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
+        <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
+          {loading ? "Searching…" : `${orderedCourts.length} Courts`}
+        </h1>
+        <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">
+          {city !== ALL_CITIES ? city : "Metro Cebu"}
+        </span>
+      </div>
+
+      <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {loading && courts.length === 0 &&
+          Array.from({ length: 5 }).map((_, i) => (
+            <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-white animate-pulse">
+              <div className="h-36 bg-surface-variant rounded-t-2xl" />
+              <div className="p-4 space-y-3">
+                <div className="h-5 bg-surface-variant w-2/3 rounded" />
+                <div className="h-4 bg-surface-variant w-1/2 rounded" />
+                <div className="h-9 bg-surface-variant rounded-full" />
+              </div>
+            </div>
+          ))}
+
+        {!loading && orderedCourts.length === 0 && (
+          <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
+            No courts match your search. Try widening it.
+          </p>
+        )}
+
+        {orderedCourts.map((c, i) => {
+          const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
+          const active = activeId === c._id;
+          return (
+            <article
+              key={c._id}
+              onMouseEnter={() => setActiveId(c._id)}
+              onClick={() => focusCourt(c._id)}
+              style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+              className={`animate-card-in rounded-2xl border bg-white overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
+                active ? "border-court-green shadow-hard" : "border-outline-variant"
+              }`}
+            >
+              <Link href={courtHref} className="block h-36 relative overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <div className="absolute top-2 left-2 z-10 bg-deep-ink text-white font-label-bold text-[10px] px-2.5 py-1 uppercase rounded-full">
+                  {c.isIndoor ? "Indoor" : "Outdoor"}
+                </div>
+                <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
+                  <BookmarkButton courtId={c._id} />
+                </div>
+                <Image
+                  src={c.photos[0] ?? COURT_FALLBACK}
+                  alt={c.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 400px"
+                  priority={i === 0}
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+              </Link>
+              <div className="p-4 flex flex-col gap-2">
+                <div className="flex justify-between items-start gap-2">
+                  <Link href={courtHref} onClick={(e) => e.stopPropagation()}>
+                    <h2 className="font-headline-md text-[20px] uppercase leading-tight text-deep-ink">{c.name}</h2>
+                  </Link>
+                  <div className="bg-lime-soft text-court-green px-3 py-1 rounded-full font-label-bold text-label-bold shrink-0">
+                    {peso(c.pricePerHour)}/hr
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 text-court-green">
+                  <Icon name="star" className="text-[16px]" fill />
+                  <span className="font-label-bold text-label-bold">
+                    {c.rating.toFixed(1)} ({c.reviewCount})
+                  </span>
+                </div>
+                <div className="flex items-center gap-1 text-on-surface-variant font-body-md text-[14px]">
+                  <Icon name="location_on" className="text-[16px]" />
+                  <span>
+                    {c.city}
+                    {c.distanceKm != null && ` • ${c.distanceKm}km`}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onCompareToggle(c._id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 font-label-bold text-label-bold uppercase px-3 py-1.5 rounded-full border transition-colors ${
+                      mounted && compared.includes(c._id)
+                        ? "bg-lime-soft text-court-green border-court-green"
+                        : "bg-white text-on-surface-variant border-outline-variant hover:border-deep-ink"
+                    }`}
+                  >
+                    <Icon name="compare_arrows" className="text-base" />
+                    {mounted && compared.includes(c._id) ? "Comparing" : "Compare"}
+                  </button>
+                  {!c.isBookable && (
+                    <span className="font-label-bold text-[10px] uppercase bg-clay-orange text-white px-2.5 py-1 rounded-full">
+                      Discovery only
+                    </span>
+                  )}
+                </div>
+                <Link
+                  href={courtHref}
+                  onClick={(e) => e.stopPropagation()}
+                  className={`mt-1 w-full text-center font-button-text text-button-text uppercase py-2.5 rounded-full transition-colors ${
+                    c.isBookable
+                      ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white"
+                      : "border border-deep-ink text-deep-ink hover:bg-surface-container"
+                  }`}
+                >
+                  {c.isBookable ? "Book Now" : "View Details"}
+                </Link>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+
   return (
     <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
-      {/* Full-bleed map behind everything — Google-Maps style */}
-      <div className={`absolute inset-0 ${showPanel ? "hidden" : "block"} md:block`}>
+      {/* Full-bleed map behind everything — always visible (mobile uses a sheet) */}
+      <div className="absolute inset-0">
         <CourtMap
           courts={courts}
           activeId={activeId}
@@ -291,149 +478,45 @@ function SearchInner() {
             />
           </div>
 
-          {/* Mobile list/map toggle */}
-          <Chip
-            className="md:hidden ml-auto shrink-0 shadow-hard-sm"
-            icon={showPanel ? "map" : "list"}
-            onClick={() => setShowPanel((v) => !v)}
+        </div>
+        </div>
+
+        {/* Desktop: results as a left floating panel */}
+        <div className="hidden md:flex flex-1 min-h-0">
+          <aside
+            className={`flex flex-col w-full md:w-[400px] bg-surface rounded-2xl shadow-hard-lg overflow-hidden transition-[opacity,transform] duration-300 ease-out ${
+              showPanel
+                ? "opacity-100 translate-x-0 pointer-events-auto"
+                : "opacity-0 -translate-x-4 pointer-events-none"
+            }`}
           >
-            {showPanel ? "Map" : "List"}
-          </Chip>
+            {!isMobile && results}
+          </aside>
         </div>
-        </div>
+      </div>
 
-        {/* Results panel (left column); the rest of the row is click-through map */}
-        <div className="flex-1 min-h-0 flex">
-        <aside
-          className={`flex flex-col w-full md:w-[400px] bg-surface rounded-2xl shadow-hard-lg overflow-hidden transition-[opacity,transform] duration-300 ease-out ${
-            showPanel
-              ? "opacity-100 translate-x-0 pointer-events-auto"
-              : "opacity-0 -translate-x-4 pointer-events-none"
-          }`}
+      {/* Mobile: results as a draggable bottom sheet over the live map */}
+      <div
+        className={`md:hidden absolute inset-x-0 bottom-0 z-20 flex flex-col bg-surface rounded-t-2xl shadow-hard-lg overflow-hidden ${
+          dragging ? "" : "transition-[height] duration-300 ease-out"
+        }`}
+        style={{ height: sheetH }}
+      >
+        <div
+          onTouchStart={onSheetStart}
+          onTouchMove={onSheetMove}
+          onTouchEnd={onSheetEnd}
+          className="shrink-0 flex items-center justify-center py-3 cursor-grab active:cursor-grabbing touch-none"
+          aria-label="Drag to resize results"
         >
-          <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
-            <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
-              {loading ? "Searching…" : `${orderedCourts.length} Courts`}
-            </h1>
-            <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">
-              {city !== ALL_CITIES ? city : "Metro Cebu"}
-            </span>
-          </div>
-
-          <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-            {loading && courts.length === 0 &&
-              Array.from({ length: 5 }).map((_, i) => (
-                <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-white animate-pulse">
-                  <div className="h-36 bg-surface-variant rounded-t-2xl" />
-                  <div className="p-4 space-y-3">
-                    <div className="h-5 bg-surface-variant w-2/3 rounded" />
-                    <div className="h-4 bg-surface-variant w-1/2 rounded" />
-                    <div className="h-9 bg-surface-variant rounded-full" />
-                  </div>
-                </div>
-              ))}
-
-            {!loading && orderedCourts.length === 0 && (
-              <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-                No courts match your search. Try widening it.
-              </p>
-            )}
-
-            {orderedCourts.map((c, i) => {
-              const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
-              const active = activeId === c._id;
-              return (
-                <article
-                  key={c._id}
-                  onMouseEnter={() => setActiveId(c._id)}
-                  onClick={() => focusCourt(c._id)}
-                  style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
-                  className={`animate-card-in rounded-2xl border bg-white overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
-                    active ? "border-court-green shadow-hard" : "border-outline-variant"
-                  }`}
-                >
-                  <Link href={courtHref} className="block h-36 relative overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                    <div className="absolute top-2 left-2 z-10 bg-deep-ink text-white font-label-bold text-[10px] px-2.5 py-1 uppercase rounded-full">
-                      {c.isIndoor ? "Indoor" : "Outdoor"}
-                    </div>
-                    <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
-                      <BookmarkButton courtId={c._id} />
-                    </div>
-                    <Image
-                      src={c.photos[0] ?? COURT_FALLBACK}
-                      alt={c.name}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 400px"
-                      priority={i === 0}
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </Link>
-                  <div className="p-4 flex flex-col gap-2">
-                    <div className="flex justify-between items-start gap-2">
-                      <Link href={courtHref} onClick={(e) => e.stopPropagation()}>
-                        <h2 className="font-headline-md text-[20px] uppercase leading-tight text-deep-ink">{c.name}</h2>
-                      </Link>
-                      <div className="bg-lime-soft text-court-green px-3 py-1 rounded-full font-label-bold text-label-bold shrink-0">
-                        {peso(c.pricePerHour)}/hr
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-court-green">
-                      <Icon name="star" className="text-[16px]" fill />
-                      <span className="font-label-bold text-label-bold">
-                        {c.rating.toFixed(1)} ({c.reviewCount})
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 text-on-surface-variant font-body-md text-[14px]">
-                      <Icon name="location_on" className="text-[16px]" />
-                      <span>
-                        {c.city}
-                        {c.distanceKm != null && ` • ${c.distanceKm}km`}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between mt-1">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onCompareToggle(c._id);
-                        }}
-                        className={`inline-flex items-center gap-1.5 font-label-bold text-label-bold uppercase px-3 py-1.5 rounded-full border transition-colors ${
-                          mounted && compared.includes(c._id)
-                            ? "bg-lime-soft text-court-green border-court-green"
-                            : "bg-white text-on-surface-variant border-outline-variant hover:border-deep-ink"
-                        }`}
-                      >
-                        <Icon name="compare_arrows" className="text-base" />
-                        {mounted && compared.includes(c._id) ? "Comparing" : "Compare"}
-                      </button>
-                      {!c.isBookable && (
-                        <span className="font-label-bold text-[10px] uppercase bg-clay-orange text-white px-2.5 py-1 rounded-full">
-                          Discovery only
-                        </span>
-                      )}
-                    </div>
-                    <Link
-                      href={courtHref}
-                      onClick={(e) => e.stopPropagation()}
-                      className={`mt-1 w-full text-center font-button-text text-button-text uppercase py-2.5 rounded-full transition-colors ${
-                        c.isBookable
-                          ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white"
-                          : "border border-deep-ink text-deep-ink hover:bg-surface-container"
-                      }`}
-                    >
-                      {c.isBookable ? "Book Now" : "View Details"}
-                    </Link>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </aside>
+          <div className="h-1.5 w-10 rounded-full bg-outline-variant" />
         </div>
+        {isMobile && results}
       </div>
 
       {/* Compare tray */}
       {mounted && compared.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-court-green text-white rounded-full shadow-hard-lg flex items-center overflow-hidden">
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-court-green text-white rounded-full shadow-hard-lg flex items-center overflow-hidden">
           <span className="px-5 py-3 font-button-text text-button-text uppercase">{compared.length}/3 selected</span>
           <button
             onClick={() => setShowCompare(true)}
