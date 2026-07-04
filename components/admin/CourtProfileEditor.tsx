@@ -172,7 +172,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         <button
           onClick={save}
           disabled={saving}
-          className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {saving ? "Saving…" : "Save Changes"} <Icon name="save" />
         </button>
@@ -184,7 +184,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 }
 
 const input =
-  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -203,7 +203,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
     >
       <span>{label}</span>
       <span className={`w-12 h-6 rounded-full border border-outline-variant flex items-center px-0.5 ${checked ? "bg-pickle-volt justify-end" : "bg-surface-variant justify-start"}`}>
-        <span className="w-4 h-4 bg-deep-ink rounded-full block" />
+        <span className="w-4 h-4 bg-deep-ink-fixed rounded-full block" />
       </span>
     </button>
   );

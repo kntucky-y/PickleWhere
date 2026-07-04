@@ -100,7 +100,7 @@ function SetupInner() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {submitting ? "Creating…" : "Create My Account"} <Icon name="arrow_forward" />
           </button>
@@ -111,7 +111,7 @@ function SetupInner() {
 }
 
 const input =
-  "w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -124,7 +124,7 @@ function Labeled({ label, children }: { label: string; children: React.ReactNode
 
 export default function OwnerSetupPage() {
   return (
-    <main className="min-h-screen flex items-center justify-center bg-court-green px-4 py-12">
+    <main className="min-h-screen flex items-center justify-center bg-court-green-fixed px-4 py-12">
       <Suspense fallback={<div className="p-12 text-center font-body-md text-white">Loading…</div>}>
         <SetupInner />
       </Suspense>

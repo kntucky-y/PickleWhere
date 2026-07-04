@@ -32,7 +32,7 @@ export function Loader({
             ))}
           </svg>
         </div>
-        <div className="absolute bottom-0 h-1.5 w-9 rounded-full bg-deep-ink animate-pickle-shadow" />
+        <div className="absolute bottom-0 h-1.5 w-9 rounded-full bg-deep-ink-fixed animate-pickle-shadow" />
       </div>
       {label && (
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green">

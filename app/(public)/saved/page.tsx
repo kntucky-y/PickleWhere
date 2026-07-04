@@ -40,7 +40,7 @@ export default function SavedPage() {
           <p className="font-body-md text-body-md text-on-surface-variant mb-4">
             You haven&apos;t saved any courts yet. Tap the heart on a court to save it.
           </p>
-          <Link href="/courts" className="inline-block bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors">
+          <Link href="/courts" className="inline-block bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors">
             Find Courts
           </Link>
         </div>

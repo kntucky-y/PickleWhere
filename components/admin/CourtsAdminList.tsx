@@ -10,7 +10,7 @@ import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 
 const input =
-  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
 
@@ -84,7 +84,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
-        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-2.5 flex-1 sm:max-w-sm">
+        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5 flex-1 sm:max-w-sm">
           <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
@@ -100,7 +100,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         </div>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="font-button-text text-button-text uppercase rounded-full px-5 py-3 bg-pickle-volt shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
+          className="font-button-text text-button-text uppercase rounded-full px-5 py-3 bg-pickle-volt shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
         >
           <Icon name={showForm ? "close" : "add"} /> {showForm ? "Cancel" : "New Court"}
         </button>
@@ -157,7 +157,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             <button
               type="submit"
               disabled={busy}
-              className="bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex-shrink-0"
+              className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex-shrink-0"
             >
               {busy ? "Creating…" : "Create Court"}
             </button>
@@ -172,7 +172,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
 
       <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[720px]">
-          <thead className="bg-deep-ink text-white">
+          <thead className="bg-deep-ink-fixed text-white">
             <tr>
               {["Court", "City", "Price", "Discovered", "Active", "Actions"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
@@ -198,7 +198,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                   <button
                     onClick={() => toggle(c, "isActive")}
                     title="Visible on the platform"
-                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
+                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isActive ? "bg-court-green-fixed text-white" : "bg-surface-variant text-deep-ink"}`}
                   >
                     {c.isActive ? "Discovered" : "Hidden"}
                   </button>
@@ -207,7 +207,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                   <button
                     onClick={() => toggle(c, "isBookable")}
                     title="Accepting online bookings"
-                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isBookable ? "bg-pickle-volt text-deep-ink" : "bg-surface-variant text-on-surface-variant"}`}
+                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isBookable ? "bg-pickle-volt text-deep-ink-fixed" : "bg-surface-variant text-on-surface-variant"}`}
                   >
                     {c.isBookable ? "Active" : "Discovery"}
                   </button>

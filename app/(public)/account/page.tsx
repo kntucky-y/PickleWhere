@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
-  CONFIRMED: "bg-court-green text-white",
+  CONFIRMED: "bg-court-green-fixed text-white",
   CANCELLED: "bg-error text-white",
-  COMPLETED: "bg-deep-ink text-pickle-volt",
+  COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
 export default async function AccountPage() {
@@ -36,7 +36,7 @@ export default async function AccountPage() {
         <div className="flex gap-2">
           <Link
             href="/courts"
-            className="font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
+            className="font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
           >
             Find Courts
           </Link>

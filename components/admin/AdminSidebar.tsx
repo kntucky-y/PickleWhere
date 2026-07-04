@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useState } from "react";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 
@@ -29,6 +30,10 @@ export function AdminSidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { resolvedTheme, setTheme } = useTheme();
+  const [themeMounted, setThemeMounted] = useState(false);
+  useEffect(() => setThemeMounted(true), []);
+  const isDark = resolvedTheme === "dark";
 
   const isActive = (href: string) =>
     href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
@@ -42,7 +47,7 @@ export function AdminSidebar({
           PickleWhere
         </Link>
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-court-green flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-court-green-fixed flex items-center justify-center">
             <Icon name="person" className="text-pickle-volt" fill />
           </div>
           <div>
@@ -68,7 +73,7 @@ export function AdminSidebar({
             className={cn(
               "flex items-center gap-3 px-4 py-3 rounded-lg font-label-bold text-label-bold transition-colors",
               isActive(n.href)
-                ? "bg-pickle-volt text-deep-ink shadow-hard-sm"
+                ? "bg-pickle-volt text-deep-ink-fixed shadow-hard-sm"
                 : "text-on-surface-variant hover:bg-surface-container-high"
             )}
           >
@@ -81,12 +86,21 @@ export function AdminSidebar({
             )}
           </Link>
         ))}
-        <button
-          onClick={() => signOut({ callbackUrl: "/admin/login" })}
-          className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors mt-auto font-label-bold text-label-bold"
-        >
-          <Icon name="logout" /> Sign Out
-        </button>
+        <div className="mt-auto flex flex-col gap-1">
+          <button
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors font-label-bold text-label-bold"
+          >
+            <Icon name={themeMounted && isDark ? "light_mode" : "dark_mode"} />
+            {themeMounted && isDark ? "Light Mode" : "Dark Mode"}
+          </button>
+          <button
+            onClick={() => signOut({ callbackUrl: "/admin/login" })}
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors font-label-bold text-label-bold"
+          >
+            <Icon name="logout" /> Sign Out
+          </button>
+        </div>
       </nav>
     </>
   );

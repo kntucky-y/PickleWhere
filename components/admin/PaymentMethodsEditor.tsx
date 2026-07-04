@@ -8,7 +8,7 @@ import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 
 const input =
-  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 const TYPES: { value: PaymentMethodType; label: string }[] = [
   { value: "GCASH", label: "GCash" },
@@ -131,7 +131,7 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
       <button
         onClick={save}
         disabled={saving}
-        className="w-full bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {saving ? "Saving…" : "Save Payment Methods"} <Icon name="save" />
       </button>

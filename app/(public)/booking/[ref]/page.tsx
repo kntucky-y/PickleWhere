@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 const STATUS_META: Record<string, { label: string; className: string; icon: string }> = {
   PENDING: { label: "Pending Verification", className: "bg-surface-variant text-deep-ink", icon: "hourglass_top" },
-  CONFIRMED: { label: "Confirmed", className: "bg-court-green text-white", icon: "check_circle" },
+  CONFIRMED: { label: "Confirmed", className: "bg-court-green-fixed text-white", icon: "check_circle" },
   CANCELLED: { label: "Cancelled", className: "bg-error text-white", icon: "cancel" },
-  COMPLETED: { label: "Completed", className: "bg-deep-ink text-pickle-volt", icon: "verified" },
+  COMPLETED: { label: "Completed", className: "bg-deep-ink-fixed text-pickle-volt", icon: "verified" },
 };
 
 export default async function ConfirmationPage({ params }: { params: { ref: string } }) {
@@ -68,7 +68,7 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
       <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
         <Link
           href={`/bookings?ref=${booking.bookingRef}`}
-          className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2"
+          className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2"
         >
           View My Bookings <Icon name="arrow_forward" />
         </Link>
@@ -101,7 +101,7 @@ function TimelineStep({ label, done, active }: { label: string; done: boolean; a
   return (
     <span
       className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 border flex items-center gap-1 ${
-        active ? "bg-surface-variant border-outline-variant" : done ? "bg-pickle-volt text-deep-ink border-court-green" : "bg-white text-on-surface-variant border-outline-variant"
+        active ? "bg-surface-variant border-outline-variant" : done ? "bg-pickle-volt text-deep-ink-fixed border-court-green" : "bg-surface-container-lowest text-on-surface-variant border-outline-variant"
       }`}
     >
       {done && <Icon name="check" className="text-[12px]" />}

@@ -9,7 +9,7 @@ const links = [
 
 export function Footer() {
   return (
-    <footer className="bg-deep-ink border-t-2 border-court-green mt-auto">
+    <footer className="bg-deep-ink-fixed border-t-2 border-court-green mt-auto">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-5 px-margin-mobile md:px-margin-desktop py-6 max-w-container-max mx-auto w-full">
         <div className="md:col-span-1">
           <span className="font-headline-md text-lg text-pickle-volt uppercase block mb-2">

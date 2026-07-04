@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
-  VERIFIED: "bg-court-green text-white",
+  VERIFIED: "bg-court-green-fixed text-white",
   REJECTED: "bg-error text-white",
 };
 
@@ -56,7 +56,7 @@ export default async function AdminPaymentsPage() {
         ) : (
           <div className="border-2 border-deep-ink overflow-x-auto">
             <table className="w-full border-collapse min-w-[640px]">
-              <thead className="bg-deep-ink text-white">
+              <thead className="bg-deep-ink-fixed text-white">
                 <tr>
                   {["Player", "Booking", "GCash Ref", "Amount", "Date", "Status"].map((h) => (
                     <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">

@@ -22,9 +22,9 @@ type Row = {
 
 const BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
-  CONFIRMED: "bg-court-green text-white",
+  CONFIRMED: "bg-court-green-fixed text-white",
   CANCELLED: "bg-error text-white",
-  COMPLETED: "bg-deep-ink text-pickle-volt",
+  COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
 const FILTERS = ["All", "PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"];
@@ -69,7 +69,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
             key={f}
             onClick={() => setFilter(f)}
             className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
-              filter === f ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
+              filter === f ? "bg-deep-ink-fixed text-white border-deep-ink" : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {f}
@@ -79,7 +79,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
 
       <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[760px]">
-          <thead className="bg-deep-ink text-white">
+          <thead className="bg-deep-ink-fixed text-white">
             <tr>
               {["Booking ID", "Player", "Court", "Date", "Time", "Amount", "Status", "Actions"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
@@ -118,7 +118,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "CONFIRMED")}
                         title="Confirm"
-                        className="bg-court-green text-white px-2.5 py-1.5 rounded-lg hover:bg-primary"
+                        className="bg-court-green-fixed text-white px-2.5 py-1.5 rounded-lg hover:bg-primary"
                       >
                         <Icon name="check" className="text-sm" />
                       </button>
@@ -127,7 +127,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "COMPLETED")}
                         title="Mark completed"
-                        className="bg-deep-ink text-pickle-volt px-2.5 py-1.5 rounded-lg"
+                        className="bg-deep-ink-fixed text-pickle-volt px-2.5 py-1.5 rounded-lg"
                       >
                         <Icon name="done_all" className="text-sm" />
                       </button>
@@ -136,7 +136,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                       <button
                         onClick={() => setStatus(b._id, "CANCELLED")}
                         title="Cancel"
-                        className="bg-white text-error px-2.5 py-1.5 rounded-lg border border-error hover:bg-error hover:text-white"
+                        className="bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error hover:bg-error hover:text-white"
                       >
                         <Icon name="close" className="text-sm" />
                       </button>

@@ -90,7 +90,7 @@ export default async function CourtDetailPage({
               className="object-cover transition-transform duration-500 group-hover:scale-105"
             />
             {i === 0 && (
-              <div className="absolute bottom-4 left-4 bg-deep-ink text-pickle-volt font-label-bold text-label-bold rounded-full px-3 py-1 uppercase">
+              <div className="absolute bottom-4 left-4 bg-deep-ink-fixed text-pickle-volt font-label-bold text-label-bold rounded-full px-3 py-1 uppercase">
                 Main Court
               </div>
             )}
@@ -105,8 +105,8 @@ export default async function CourtDetailPage({
             <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-court-green pb-2 mb-4">About the Court</h2>
             <p className="font-body-lg text-body-lg text-on-surface-variant mb-4">{court.description}</p>
             <div className="flex flex-wrap gap-2">
-              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase rounded-full px-3 py-1">{court.isIndoor ? "Indoor" : "Outdoor"}</span>
-              <span className="bg-deep-ink text-white font-label-bold text-label-bold uppercase rounded-full px-3 py-1">{court.surfaceType} surface</span>
+              <span className="bg-deep-ink-fixed text-white font-label-bold text-label-bold uppercase rounded-full px-3 py-1">{court.isIndoor ? "Indoor" : "Outdoor"}</span>
+              <span className="bg-deep-ink-fixed text-white font-label-bold text-label-bold uppercase rounded-full px-3 py-1">{court.surfaceType} surface</span>
             </div>
           </section>
 

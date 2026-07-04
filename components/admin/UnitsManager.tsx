@@ -11,7 +11,7 @@ type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: num
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"] as const;
 const input =
-  "w-full rounded-lg border border-outline bg-white px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 type Draft = {
   label: string;
@@ -179,7 +179,7 @@ export function UnitsManager({
         <button
           onClick={generate}
           disabled={generating}
-          className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
+          className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
         >
           <Icon name="auto_awesome" className="text-sm" /> {generating ? "Creating…" : "Generate courts"}
         </button>
@@ -217,7 +217,7 @@ export function UnitsManager({
             <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: Number(e.target.value) })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
-            <button type="submit" className="bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors">
+            <button type="submit" className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors">
               Add Court
             </button>
           </div>
@@ -256,7 +256,7 @@ export function UnitsManager({
                 <input type="number" min={0} max={23} className={input} value={d.nightStart} onChange={(e) => setField(u._id, "nightStart", Number(e.target.value))} />
               </Labeled>
               <div className="col-span-2 md:col-span-6 flex gap-2">
-                <button onClick={() => save(u._id)} className="bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center gap-1">
+                <button onClick={() => save(u._id)} className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center gap-1">
                   <Icon name="save" className="text-sm" /> Save
                 </button>
                 <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error hover:text-white transition-colors">

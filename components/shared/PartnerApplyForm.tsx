@@ -8,7 +8,7 @@ import { toUploadDataUri, PDF_MAX_BYTES } from "@/lib/imageUpload";
 import { isValidPhMobile } from "@/lib/validation";
 
 const input =
-  "w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 export function PartnerApplyForm() {
   const [form, setForm] = useState({
@@ -133,7 +133,7 @@ export function PartnerApplyForm() {
         {documents.length > 0 && (
           <ul className="space-y-2 mb-3">
             {documents.map((d, i) => (
-              <li key={i} className="flex items-center justify-between gap-2 border border-outline-variant rounded-lg bg-white px-3 py-2">
+              <li key={i} className="flex items-center justify-between gap-2 border border-outline-variant rounded-lg bg-surface-container-lowest px-3 py-2">
                 <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm min-w-0">
                   {d.isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -162,7 +162,7 @@ export function PartnerApplyForm() {
       <button
         type="submit"
         disabled={submitting || uploading || documents.length === 0}
-        className="w-full bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
       >
         {submitting ? "Submitting…" : "Submit Application"}
         <Icon name="arrow_forward" />

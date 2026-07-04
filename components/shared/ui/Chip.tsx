@@ -24,7 +24,7 @@ export function Chip({
         "inline-flex items-center gap-1.5 rounded-full border px-4 py-2 font-label-bold text-label-bold uppercase whitespace-nowrap transition-colors",
         active
           ? "bg-lime-soft text-court-green border-court-green"
-          : "bg-white text-on-surface-variant border-outline-variant hover:border-deep-ink hover:text-deep-ink",
+          : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-deep-ink hover:text-deep-ink",
         className
       )}
       {...props}

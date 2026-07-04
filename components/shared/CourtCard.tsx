@@ -11,8 +11,8 @@ const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24a
 type Court = CourtDTO & { distanceKm?: number };
 
 function typeBadge(court: Court) {
-  if (!court.isIndoor) return { label: "Outdoor", className: "bg-court-green text-white" };
-  return { label: "Indoor", className: "bg-deep-ink text-white" };
+  if (!court.isIndoor) return { label: "Outdoor", className: "bg-court-green-fixed text-white" };
+  return { label: "Indoor", className: "bg-deep-ink-fixed text-white" };
 }
 
 /** Vertical court card used on the home page and search grid. */
@@ -70,7 +70,7 @@ export function CourtCard({ court, showActions = false }: { court: Court; showAc
       {court.isBookable ? (
         <Link
           href={`/courts/${court.slug}`}
-          className="w-full bg-pickle-volt hover:bg-court-green hover:text-white text-deep-ink font-button-text text-button-text uppercase py-4 transition-colors flex items-center justify-center gap-2"
+          className="w-full bg-pickle-volt hover:bg-court-green-fixed hover:text-white text-deep-ink-fixed font-button-text text-button-text uppercase py-4 transition-colors flex items-center justify-center gap-2"
         >
           Book Now <Icon name="arrow_forward" />
         </Link>

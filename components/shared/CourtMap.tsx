@@ -2,24 +2,41 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from "@react-google-maps/api";
+import { useTheme } from "next-themes";
 import { CourtDTO } from "@/types";
 
 type Court = CourtDTO & { distanceKm?: number };
 
 const MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "";
 
-/** Teardrop pin as an SVG string. Active = tennis-lime body, navy outline. */
-function pinSvg(active: boolean): string {
-  const body = active ? "#B5DD3F" : "#08502B";
-  const dot = active ? "#08502B" : "#B5DD3F";
+/** Teardrop pin as an SVG string. Active = tennis-lime; inactive greens up on dark. */
+function pinSvg(active: boolean, dark = false): string {
+  const body = active ? "#B5DD3F" : dark ? "#5FB574" : "#08502B";
+  const dot = active ? "#08502B" : dark ? "#0F1613" : "#B5DD3F";
+  const stroke = dark ? "#0F1613" : "#16223D";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="48" viewBox="0 0 36 48">
-    <path d="M18 1C9 1 1.5 8.2 1.5 17.5 1.5 29 18 46 18 46s16.5-17 16.5-28.5C34.5 8.2 27 1 18 1z" fill="${body}" stroke="#16223D" stroke-width="2.5"/>
-    <circle cx="18" cy="17.5" r="6.5" fill="${dot}" stroke="#16223D" stroke-width="2"/>
+    <path d="M18 1C9 1 1.5 8.2 1.5 17.5 1.5 29 18 46 18 46s16.5-17 16.5-28.5C34.5 8.2 27 1 18 1z" fill="${body}" stroke="${stroke}" stroke-width="2.5"/>
+    <circle cx="18" cy="17.5" r="6.5" fill="${dot}" stroke="${stroke}" stroke-width="2"/>
   </svg>`;
 }
 
-const pinDataUri = (active: boolean) =>
-  `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(pinSvg(active))}`;
+const pinDataUri = (active: boolean, dark = false) =>
+  `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(pinSvg(active, dark))}`;
+
+/** Compact dark Google Maps style, applied when the site is in dark mode. */
+const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#1b2620" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#0f1613" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#9fb0a4" }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#8aa392" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1f3327" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a352e" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9aa79f" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#3a4a40" }] },
+  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2a352e" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e1a20" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#4e6b78" }] },
+];
 
 type MapProps = {
   courts: Court[];
@@ -38,6 +55,8 @@ type MapProps = {
 /** Live Google Map when a key is configured. */
 function LiveMap({ courts, activeId, focusId, onSelect, onMapClick, onPinClick, comparedIds, onCompareToggle }: MapProps) {
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: MAPS_KEY });
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
   const [open, setOpen] = useState<string | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   // Keep the latest courts without making the focus effect depend on them, so
@@ -70,7 +89,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, onMapClick, onPinClick, 
     const w = active ? 46 : 36;
     const h = active ? 61 : 48;
     return {
-      url: pinDataUri(active),
+      url: pinDataUri(active, dark),
       scaledSize: new google.maps.Size(w, h),
       anchor: new google.maps.Point(w / 2, h),
     };
@@ -85,7 +104,7 @@ function LiveMap({ courts, activeId, focusId, onSelect, onMapClick, onPinClick, 
         mapRef.current = map;
       }}
       onClick={() => onMapClick?.()}
-      options={{ disableDefaultUI: true, zoomControl: true }}
+      options={{ disableDefaultUI: true, zoomControl: true, styles: dark ? DARK_MAP_STYLE : undefined }}
     >
       {courts.map((c) => {
         const active = activeId === c._id;
@@ -149,7 +168,7 @@ function StubMap({ courts, activeId, onSelect, onMapClick, onPinClick }: MapProp
       onClick={() => onMapClick?.()}
       className="absolute inset-0 overflow-hidden bg-[#e5e3df] bg-[linear-gradient(0deg,transparent_29px,#d8dbd5_30px),linear-gradient(90deg,transparent_29px,#d8dbd5_30px)] bg-[size:30px_30px]"
     >
-      <div className="absolute top-3 left-3 bg-white border border-outline-variant rounded-full px-3 py-1 font-label-bold text-label-bold uppercase shadow-hard-sm">
+      <div className="absolute top-3 left-3 bg-surface-container-lowest border border-outline-variant rounded-full px-3 py-1 font-label-bold text-label-bold uppercase shadow-hard-sm">
         Map preview · add a Maps key to go live
       </div>
       {courts.map((c) => {

@@ -39,7 +39,7 @@ export default async function HomePage() {
     <main>
       {/* Hero — full-bleed court photo with the navbar overlaid on top */}
       <section
-        className="relative bg-court-green bg-cover bg-center min-h-[92vh] flex items-center"
+        className="relative bg-court-green-fixed bg-cover bg-center min-h-[92vh] flex items-center"
         style={{ backgroundImage: HERO_BG }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-court-green/95 via-court-green/75 to-court-green/25" />
@@ -63,7 +63,7 @@ export default async function HomePage() {
                   <Link
                     key={c}
                     href={`/courts?city=${encodeURIComponent(c)}`}
-                    className="bg-white/10 hover:bg-pickle-volt hover:text-deep-ink border border-white/30 text-white px-4 py-1.5 rounded-full font-label-bold text-label-bold uppercase transition-colors"
+                    className="bg-surface-container-lowest/10 hover:bg-pickle-volt hover:text-deep-ink-fixed border border-white/30 text-white px-4 py-1.5 rounded-full font-label-bold text-label-bold uppercase transition-colors"
                   >
                     {c}
                   </Link>
@@ -147,7 +147,7 @@ export default async function HomePage() {
 
       {/* Closing CTA — photo band with a diagonal top edge */}
       <section
-        className="relative bg-court-green bg-cover bg-center text-white"
+        className="relative bg-court-green-fixed bg-cover bg-center text-white"
         style={{ backgroundImage: CTA_BG, clipPath: "polygon(0 0, 100% 8vw, 100% 100%, 0 100%)" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-deep-ink/85 via-court-green/80 to-court-green/50" />

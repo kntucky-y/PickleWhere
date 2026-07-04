@@ -105,7 +105,7 @@ export function AvailabilityManager({
             key={u._id}
             onClick={() => setUnitId(u._id)}
             className={`font-label-bold text-label-bold uppercase px-4 py-2 rounded-full border transition-colors ${
-              u._id === unitId ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
+              u._id === unitId ? "bg-deep-ink-fixed text-white border-deep-ink" : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {u.label}
@@ -122,7 +122,7 @@ export function AvailabilityManager({
             value={date}
             min={todayStr()}
             onChange={(e) => setDate(e.target.value)}
-            className="rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
+            className="rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
           />
         </div>
         {unit && (

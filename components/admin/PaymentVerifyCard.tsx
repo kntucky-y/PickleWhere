@@ -71,14 +71,14 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
           <button
             onClick={() => act("VERIFIED")}
             disabled={busy}
-            className="flex-1 bg-court-green text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            className="flex-1 bg-court-green-fixed text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
             <Icon name="check" /> Approve
           </button>
           <button
             onClick={() => act("REJECTED")}
             disabled={busy}
-            className="flex-1 bg-white text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            className="flex-1 bg-surface-container-lowest text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
             <Icon name="close" /> Reject
           </button>
@@ -87,7 +87,7 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
 
       {showShot && (
         <div
-          className="fixed inset-0 bg-deep-ink/80 z-50 flex items-center justify-center p-6"
+          className="fixed inset-0 bg-deep-ink-fixed/80 z-50 flex items-center justify-center p-6"
           onClick={() => setShowShot(false)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -20,9 +20,9 @@ export function HeroSearch() {
   return (
     <form
       onSubmit={search}
-      className="mt-10 max-w-2xl bg-white rounded-2xl md:rounded-full border border-outline-variant flex flex-col md:flex-row shadow-hard-lg overflow-hidden p-1.5"
+      className="mt-10 max-w-2xl bg-surface-container-lowest rounded-2xl md:rounded-full border border-outline-variant flex flex-col md:flex-row shadow-hard-lg overflow-hidden p-1.5"
     >
-      <div className="flex-grow flex items-center px-4 py-2.5 bg-white">
+      <div className="flex-grow flex items-center px-4 py-2.5 bg-surface-container-lowest">
         <Icon name="search" className="text-court-green mr-3" />
         <input
           aria-label="Search by location or court name"
@@ -33,7 +33,7 @@ export function HeroSearch() {
           type="text"
         />
       </div>
-      <div className="flex items-center px-4 py-2.5 border-t md:border-t-0 md:border-l border-outline-variant bg-white">
+      <div className="flex items-center px-4 py-2.5 border-t md:border-t-0 md:border-l border-outline-variant bg-surface-container-lowest">
         <Icon name="calendar_today" className="text-court-green mr-3" />
         <input
           aria-label="Date"
@@ -45,7 +45,7 @@ export function HeroSearch() {
       </div>
       <button
         type="submit"
-        className="bg-court-green hover:bg-pickle-volt hover:text-deep-ink font-button-text text-button-text text-white uppercase px-8 py-4 rounded-xl md:rounded-full transition-colors"
+        className="bg-court-green-fixed hover:bg-pickle-volt hover:text-deep-ink-fixed font-button-text text-button-text text-white uppercase px-8 py-4 rounded-xl md:rounded-full transition-colors"
       >
         Search
       </button>

@@ -223,8 +223,8 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
                   !open
                     ? "border border-outline-variant bg-surface-container-low text-on-surface-variant opacity-50 cursor-not-allowed line-through"
                     : isSel
-                    ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
-                    : "border border-court-green bg-surface text-court-green hover:bg-pickle-volt hover:text-deep-ink"
+                    ? "border border-court-green bg-pickle-volt text-deep-ink-fixed shadow-hard-sm"
+                    : "border border-court-green bg-surface text-court-green hover:bg-pickle-volt hover:text-deep-ink-fixed"
                 }`}
               >
                 {formatTime(s.startTime)}
@@ -262,7 +262,7 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
             `/courts/${court.slug}/book?date=${date}&unitId=${unitId}&slotId=${startSlot._id}&duration=${duration}`
           )
         }
-        className="w-full bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase py-4 rounded-full shadow-hard-sm hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink"
+        className="w-full bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase py-4 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-40 disabled:hover:bg-pickle-volt disabled:hover:text-deep-ink-fixed"
       >
         {startSlot ? "Book this court" : "Select a slot"}
         <Icon name="arrow_forward" />
