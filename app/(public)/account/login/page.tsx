@@ -46,7 +46,7 @@ export default function PlayerLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="you@example.com"
-                className="w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
+                className="w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
               />
             </div>
             <div>
@@ -57,13 +57,13 @@ export default function PlayerLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="••••••••"
-                className="w-full rounded-lg border border-outline bg-white px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
+                className="w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-court-green text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? "Signing in…" : "Sign In"}
               <Icon name="arrow_forward" />

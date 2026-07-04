@@ -262,7 +262,7 @@ function SearchInner() {
       <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4">
         {loading && courts.length === 0 &&
           Array.from({ length: 5 }).map((_, i) => (
-            <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-white animate-pulse">
+            <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-surface-container-lowest animate-pulse">
               <div className="h-36 bg-surface-variant rounded-t-2xl" />
               <div className="p-4 space-y-3">
                 <div className="h-5 bg-surface-variant w-2/3 rounded" />
@@ -287,12 +287,12 @@ function SearchInner() {
               onMouseEnter={() => setActiveId(c._id)}
               onClick={() => focusCourt(c._id)}
               style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
-              className={`animate-card-in rounded-2xl border bg-white overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
+              className={`animate-card-in rounded-2xl border bg-surface-container-lowest overflow-hidden group cursor-pointer transition-all hover:shadow-hard ${
                 active ? "border-court-green shadow-hard" : "border-outline-variant"
               }`}
             >
               <Link href={courtHref} className="block h-36 relative overflow-hidden" onClick={(e) => e.stopPropagation()}>
-                <div className="absolute top-2 left-2 z-10 bg-deep-ink text-white font-label-bold text-[10px] px-2.5 py-1 uppercase rounded-full">
+                <div className="absolute top-2 left-2 z-10 bg-deep-ink-fixed text-white font-label-bold text-[10px] px-2.5 py-1 uppercase rounded-full">
                   {c.isIndoor ? "Indoor" : "Outdoor"}
                 </div>
                 <div className="absolute top-2 right-2 z-10" onClick={(e) => e.stopPropagation()}>
@@ -338,7 +338,7 @@ function SearchInner() {
                     className={`inline-flex items-center gap-1.5 font-label-bold text-label-bold uppercase px-3 py-1.5 rounded-full border transition-colors ${
                       mounted && compared.includes(c._id)
                         ? "bg-lime-soft text-court-green border-court-green"
-                        : "bg-white text-on-surface-variant border-outline-variant hover:border-deep-ink"
+                        : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:border-deep-ink"
                     }`}
                   >
                     <Icon name="compare_arrows" className="text-base" />
@@ -355,7 +355,7 @@ function SearchInner() {
                   onClick={(e) => e.stopPropagation()}
                   className={`mt-1 w-full text-center font-button-text text-button-text uppercase py-2.5 rounded-full transition-colors ${
                     c.isBookable
-                      ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white"
+                      ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white"
                       : "border border-deep-ink text-deep-ink hover:bg-surface-container"
                   }`}
                 >
@@ -473,7 +473,7 @@ function SearchInner() {
               onChange={(e) => setDate(e.target.value)}
               aria-label="Check availability on"
               className={`rounded-full border px-4 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
-                date ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant bg-white"
+                date ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant bg-surface-container-lowest"
               }`}
             />
           </div>
@@ -516,11 +516,11 @@ function SearchInner() {
 
       {/* Compare tray */}
       {mounted && compared.length > 0 && (
-        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-court-green text-white rounded-full shadow-hard-lg flex items-center overflow-hidden">
+        <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-court-green-fixed text-white rounded-full shadow-hard-lg flex items-center overflow-hidden">
           <span className="px-5 py-3 font-button-text text-button-text uppercase">{compared.length}/3 selected</span>
           <button
             onClick={() => setShowCompare(true)}
-            className="px-5 py-3 border-l border-white/30 font-button-text text-button-text uppercase hover:bg-pickle-volt hover:text-deep-ink transition-colors flex items-center gap-2"
+            className="px-5 py-3 border-l border-white/30 font-button-text text-button-text uppercase hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors flex items-center gap-2"
           >
             Compare <Icon name="arrow_forward" />
           </button>
@@ -553,7 +553,7 @@ function ChipSelect({
       <select
         value={value}
         onChange={onChange}
-        className={`appearance-none rounded-full border bg-white pl-4 pr-9 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
+        className={`appearance-none rounded-full border bg-surface-container-lowest pl-4 pr-9 py-2 font-label-bold text-label-bold uppercase cursor-pointer outline-none shadow-hard-sm ${
           active ? "border-court-green text-court-green bg-lime-soft" : "border-outline-variant text-on-surface-variant"
         }`}
       >

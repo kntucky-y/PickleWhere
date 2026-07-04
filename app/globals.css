@@ -3,6 +3,95 @@
 @tailwind utilities;
 
 @layer base {
+  /* Light theme (default). RGB triplets consumed by tailwind's rgb(var(--x)/…). */
+  :root {
+    --on-tertiary-container: 174 172 171;
+    --on-primary-fixed-variant: 11 82 41;
+    --surface-tint: 42 106 63;
+    --on-tertiary: 255 255 255;
+    --tertiary-fixed: 229 226 225;
+    --on-primary-container: 121 187 135;
+    --tertiary-fixed-dim: 200 198 197;
+    --outline-variant: 192 201 190;
+    --on-background: 25 29 25;
+    --pickle-volt: 181 221 63;
+    --lime-soft: 238 247 212;
+    --royal-blue: 46 80 212;
+    --royal-blue-dark: 30 58 168;
+    --on-primary-fixed: 0 33 12;
+    --background: 251 252 248;
+    --surface: 251 252 248;
+    --inverse-surface: 46 49 45;
+    --surface-container-low: 242 244 238;
+    --error-container: 255 218 214;
+    --surface-off-white: 248 249 250;
+    --on-secondary-container: 84 107 0;
+    --on-secondary: 255 255 255;
+    --deep-ink: 22 34 61;
+    --primary-fixed-dim: 147 214 160;
+    --on-error: 255 255 255;
+    --surface-container-lowest: 255 255 255;
+    --primary: 0 50 21;
+    --secondary-container: 193 241 0;
+    --on-surface: 25 29 25;
+    --tertiary-container: 65 64 64;
+    --surface-container-highest: 225 227 221;
+    --on-secondary-fixed: 22 30 0;
+    --primary-fixed: 174 242 187;
+    --clay-orange: 231 111 81;
+    --surface-container-high: 230 233 227;
+    --surface-bright: 251 252 248;
+    --surface-variant: 225 227 221;
+    --surface-dim: 216 219 213;
+    --outline: 112 121 112;
+    --on-surface-variant: 64 73 65;
+    --court-green: 8 80 43;
+    --surface-container: 236 239 232;
+    --on-error-container: 147 0 10;
+    --on-tertiary-fixed: 28 27 27;
+    --error: 186 26 26;
+    --secondary: 80 102 0;
+    --on-tertiary-fixed-variant: 71 71 70;
+    --secondary-fixed-dim: 171 214 0;
+    --primary-container: 0 75 35;
+    --inverse-on-surface: 239 242 235;
+    --secondary-fixed: 195 244 0;
+    --inverse-primary: 147 214 160;
+    --on-primary: 255 255 255;
+    --on-secondary-fixed-variant: 60 77 0;
+    --tertiary: 42 42 42;
+    --deep-ink-fixed: 22 34 61;
+    --court-green-fixed: 8 80 43;
+  }
+
+  /* Dark theme — overrides for the tokens that flip (surfaces, ink, outlines,
+     court-green/lime as text). Brand backgrounds use the *-fixed tokens instead. */
+  .dark {
+    --background: 15 22 19;
+    --surface: 15 22 19;
+    --surface-off-white: 20 28 24;
+    --surface-container-lowest: 20 28 24;
+    --surface-container-low: 24 32 27;
+    --surface-container: 28 38 32;
+    --surface-container-high: 33 44 37;
+    --surface-container-highest: 39 51 43;
+    --surface-variant: 33 44 37;
+    --surface-dim: 12 18 15;
+    --surface-bright: 39 51 43;
+    --on-background: 231 236 231;
+    --on-surface: 231 236 231;
+    --on-surface-variant: 174 185 176;
+    --outline: 122 133 123;
+    --outline-variant: 51 61 54;
+    --deep-ink: 232 237 233;
+    --court-green: 122 200 140;
+    --lime-soft: 30 46 33;
+    --surface-tint: 122 200 140;
+    --inverse-surface: 231 236 231;
+    --inverse-on-surface: 20 28 24;
+    --inverse-primary: 8 80 43;
+  }
+
   body {
     @apply bg-background text-on-background;
   }
@@ -36,6 +125,16 @@
 }
 .shadow-hard-sm {
   box-shadow: 0 2px 8px 0 rgba(22, 34, 61, 0.08);
+}
+/* Navy-tinted shadows disappear on dark surfaces — deepen them in dark mode. */
+.dark .shadow-hard {
+  box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.5);
+}
+.dark .shadow-hard-lg {
+  box-shadow: 0 12px 28px 0 rgba(0, 0, 0, 0.6);
+}
+.dark .shadow-hard-sm {
+  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.4);
 }
 
 /* Hide scrollbar (date strip) */

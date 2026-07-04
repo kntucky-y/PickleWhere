@@ -54,7 +54,7 @@ export default function HelpPage() {
   return (
     <main className="flex-grow">
       {/* Hero */}
-      <section className="bg-court-green text-white pt-24 pb-28 px-margin-mobile md:px-margin-desktop border-b-4 border-pickle-volt">
+      <section className="bg-court-green-fixed text-white pt-24 pb-28 px-margin-mobile md:px-margin-desktop border-b-4 border-pickle-volt">
         <div className="max-w-container-max mx-auto">
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
             Help &amp; FAQ
@@ -107,7 +107,7 @@ export default function HelpPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <a
               href="mailto:adminpicklewhere@gmail.com"
-              className="inline-flex items-center justify-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
             >
               <Icon name="mail" /> Email support
             </a>
@@ -119,7 +119,7 @@ export default function HelpPage() {
             </Link>
             <Link
               href="/partner"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-court-green text-court-green font-button-text text-button-text uppercase px-6 py-3 hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-court-green text-court-green font-button-text text-button-text uppercase px-6 py-3 hover:bg-court-green-fixed hover:text-white transition-colors"
             >
               List your court
             </Link>

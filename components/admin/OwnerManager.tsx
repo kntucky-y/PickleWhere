@@ -58,7 +58,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
       </p>
 
       {owners.length > 0 && (
-        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-white px-4 py-2.5">
+        <div className="flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-4 py-2.5">
           <Icon name="search" className="text-on-surface-variant" />
           <input
             value={query}
@@ -95,7 +95,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => toggleActive(o)}
-                className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${o.isActive ? "bg-court-green text-white" : "bg-surface-variant text-deep-ink"}`}
+                className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${o.isActive ? "bg-court-green-fixed text-white" : "bg-surface-variant text-deep-ink"}`}
               >
                 {o.isActive ? "Active" : "Disabled"}
               </button>

@@ -17,9 +17,9 @@ type Filter = (typeof FILTERS)[number];
 
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
-  CONFIRMED: "bg-court-green text-white",
+  CONFIRMED: "bg-court-green-fixed text-white",
   CANCELLED: "bg-error text-white",
-  COMPLETED: "bg-deep-ink text-pickle-volt",
+  COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
 function BookingsInner() {
@@ -111,7 +111,7 @@ function BookingsInner() {
           </div>
           <button
             type="submit"
-            className="bg-court-green text-white font-button-text text-button-text uppercase px-6 py-2 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors shrink-0"
+            className="bg-court-green-fixed text-white font-button-text text-button-text uppercase px-6 py-2 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors shrink-0"
           >
             Find
           </button>
@@ -125,7 +125,7 @@ function BookingsInner() {
               key={f}
               onClick={() => setFilter(f)}
               className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
-                filter === f ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
+                filter === f ? "bg-deep-ink-fixed text-white border-deep-ink" : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
               }`}
             >
               {f}

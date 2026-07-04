@@ -250,7 +250,7 @@ export function BookingForm({
                     }}
                     className={`aspect-square rounded-lg flex items-center justify-center font-button-text text-button-text transition-all ${
                       date === cell.dateStr
-                        ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
+                        ? "border border-court-green bg-pickle-volt text-deep-ink-fixed shadow-hard-sm"
                         : "border border-outline-variant text-deep-ink hover:border-court-green"
                     }`}
                   >
@@ -346,8 +346,8 @@ export function BookingForm({
                       onClick={() => pick(s)}
                       className={`py-3 rounded-lg font-button-text text-button-text transition-colors ${
                         sel
-                          ? "border border-court-green bg-pickle-volt text-deep-ink shadow-hard-sm"
-                          : "border border-court-green bg-surface text-court-green hover:bg-court-green hover:text-white"
+                          ? "border border-court-green bg-pickle-volt text-deep-ink-fixed shadow-hard-sm"
+                          : "border border-court-green bg-surface text-court-green hover:bg-court-green-fixed hover:text-white"
                       }`}
                     >
                       {formatTime(s.startTime)}
@@ -362,7 +362,7 @@ export function BookingForm({
         {/* Right: summary + form */}
         <div className="lg:col-span-5">
           <div className="sticky top-24 space-y-6">
-            <div className="bg-court-green text-white rounded-2xl p-6 md:p-8 shadow-hard">
+            <div className="bg-court-green-fixed text-white rounded-2xl p-6 md:p-8 shadow-hard">
               <h3 className="font-headline-md text-headline-md uppercase text-pickle-volt border-b-2 border-pickle-volt/30 pb-4 mb-6">
                 Booking Summary
               </h3>
@@ -427,7 +427,7 @@ export function BookingForm({
               <button
                 type="submit"
                 disabled={submitting || !startSlot}
-                className="w-full mt-8 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase py-4 hover:bg-court-green hover:text-white transition-colors flex items-center justify-center gap-2 shadow-hard-sm disabled:opacity-40"
+                className="w-full mt-8 bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2 shadow-hard-sm disabled:opacity-40"
               >
                 {submitting ? "Creating booking…" : "Continue to Payment"}
                 <Icon name="arrow_forward" />

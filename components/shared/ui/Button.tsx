@@ -12,8 +12,8 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-button-text text-button-text uppercase transition-colors disabled:opacity-50 disabled:pointer-events-none";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-court-green text-white shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink",
-  accent: "bg-pickle-volt text-deep-ink shadow-hard-sm hover:bg-court-green hover:text-white",
+  primary: "bg-court-green-fixed text-white shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed",
+  accent: "bg-pickle-volt text-deep-ink-fixed shadow-hard-sm hover:bg-court-green-fixed hover:text-white",
   blue: "bg-royal-blue text-white shadow-hard-sm hover:bg-royal-blue-dark",
   outline: "border border-deep-ink text-deep-ink bg-transparent hover:bg-surface-container",
   ghost: "text-court-green hover:bg-surface-container",

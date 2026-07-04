@@ -98,6 +98,15 @@ classes so shape + spacing stay consistent. **Spacing convention:** sections `py
 card grids `gap-6`, in-card stacks `gap-4`, form fields `space-y-5`.
 Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
 `components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
+**Dark mode (2026-07-05):** every color token is `rgb(var(--token) / <alpha-value>)`; the RGB triplets
+live in `app/globals.css` (`:root` = light, `.dark` = the tokens that flip — surfaces, `on-*`,
+`outline*`, and `deep-ink`/`court-green`/`lime-soft` as *text*). Theme is managed by **next-themes**
+(`components/shared/ThemeProvider.tsx`, `attribute="class"`, system default) with a
+`ThemeToggle` in the navbar + admin sidebar. **Gotcha:** `deep-ink` and `court-green` flip light for
+text, so brand **backgrounds** with white text must use the fixed `bg-deep-ink-fixed` /
+`bg-court-green-fixed`, and text sitting on the lime accents uses `text-deep-ink-fixed`. Use surface
+tokens (e.g. `bg-surface-container-lowest`) instead of literal `bg-white`. The Google Map switches to
+a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
 
 ## Critical conventions & gotchas (hard-won — don't reintroduce)
 - **Dates/timezone:** NEVER `new Date().toISOString().slice(0,10)` (UTC → off-by-one in Cebu+8).
@@ -154,6 +163,14 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-05 — **Dark mode (whole app).** Converted every Tailwind color token to
+  `rgb(var(--token) / <alpha-value>)` with light `:root` + `.dark` overrides in `app/globals.css`;
+  added **next-themes** (`ThemeProvider`, `ThemedToaster`, `ThemeToggle`) with a toggle in the navbar
+  and admin sidebar (system default, no-flash, persisted). Split the dual-purpose `deep-ink`/
+  `court-green` into flipping text tokens + fixed `*-fixed` background tokens (swept `bg-court-green`/
+  `bg-deep-ink`→`-fixed`, on-lime `text-deep-ink`→`text-deep-ink-fixed`, literal `bg-white`→surface).
+  Google Map gets a dark style in dark mode. Public + admin both themed; emails stay light. New icons
+  `dark_mode`/`light_mode` added to the subset. `<html>` no longer hardcodes `className="light"`.
 - 2026-07-04 — **Branded HTML emails + booking-received email.** Rewrote every email in `lib/mailgun.ts` from plain `<p>` text into a branded, table-based responsive template (court-green header band + lime accents, ref/OTP badges, detail tables, note boxes, **centered** CTA buttons + centered OTP code; all user values `esc()`-escaped). **Added `sendBookingReceived`** — the booker gets an email with their details **when they submit their GCash payment** (`POST /api/payments`), i.e. only after they've paid (not at booking creation); the confirm/reject emails still fire when the operator verifies. The stub (`send()` with no Mailgun keys) now returns the rendered `html` (handy for previews/tests). No new env vars.
 - 2026-07-04 — **Security & privacy pass.** Added MongoDB-backed rate limiting (`lib/rateLimit.ts`, `models/RateLimit.ts`) on login/forgot/reset/register/bookings/payments/applications/uploads/guest-lookups (429 + `Retry-After`). Closed a PII/IDOR hole: `GET /api/bookings?email=` (open to anyone) is gone — players see only their own (session-scoped), guests use the booking ref; `PATCH /api/bookings/[id]` now lets non-admins only cancel (no notes/other status). Hardened auth: `NEXTAUTH_SECRET` fails fast in prod, booking refs are crypto-random. Escaped the `/api/courts` `q` regex (anti-ReDoS) + clamped numeric params; allow-listed the admin court-create body. Added security headers incl. CSP in `next.config.mjs` (verified Google Maps still works). My Bookings page now shows a logged-in player's list automatically and a ref-only lookup for guests. Deferred: private Cloudinary delivery for payment/ID proofs, and the Next.js major upgrade for outstanding audit advisories.
 - 2026-07-04 — **Mobile pass.** Fixed the navbar hamburger rendering as the literal word "menu" (added `menu` to the Material Symbols `icon_names=` subset) and polished the mobile drawer (chevron rows + active highlight, divider, icon'd auth buttons). **Find Courts is now a Google-Maps-style mobile layout:** the map is always visible and results live in a **draggable bottom sheet** (peek/half/full snap points; tap a pin → sheet reveals that court on top; tap the map → sheet collapses). Desktop layout unchanged. Shared results markup renders in the desktop panel OR the mobile sheet (gated by an `isMobile` matchMedia flag) so images load once. Responsive-audited all public pages at 375px.

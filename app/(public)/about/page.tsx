@@ -24,7 +24,7 @@ export default function AboutPage() {
   return (
     <main className="flex-grow">
       {/* Hero */}
-      <section className="bg-court-green text-white pt-24 pb-28 px-margin-mobile md:px-margin-desktop border-b-4 border-pickle-volt">
+      <section className="bg-court-green-fixed text-white pt-24 pb-28 px-margin-mobile md:px-margin-desktop border-b-4 border-pickle-volt">
         <div className="max-w-container-max mx-auto">
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
             About PickleWhere
@@ -54,7 +54,7 @@ export default function AboutPage() {
             </p>
             <Link
               href="/courts"
-              className="inline-flex items-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase px-6 py-3 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
             >
               Find a court <Icon name="arrow_forward" />
             </Link>
@@ -100,7 +100,7 @@ export default function AboutPage() {
       </section>
 
       {/* For owners */}
-      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-court-green text-white border-b border-outline-variant">
+      <section className="py-24 px-margin-mobile md:px-margin-desktop bg-court-green-fixed text-white border-b border-outline-variant">
         <div className="max-w-container-max mx-auto flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="max-w-xl">
             <h2 className="font-headline-lg text-headline-lg text-pickle-volt uppercase mb-4">Own or manage a court?</h2>
@@ -111,7 +111,7 @@ export default function AboutPage() {
           </div>
           <Link
             href="/partner"
-            className="flex-shrink-0 inline-flex items-center gap-2 bg-pickle-volt text-deep-ink rounded-full font-button-text text-button-text uppercase px-8 py-4 shadow-hard-sm hover:bg-white transition-colors"
+            className="flex-shrink-0 inline-flex items-center gap-2 bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase px-8 py-4 shadow-hard-sm hover:bg-surface-container-lowest transition-colors"
           >
             List your court <Icon name="arrow_forward" />
           </Link>

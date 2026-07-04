@@ -138,7 +138,7 @@ function CheckoutInner() {
 
           {/* QR + form */}
           <div className="flex-1 flex flex-col gap-6">
-            <div className="border border-outline-variant rounded-xl bg-white overflow-hidden">
+            <div className="border border-outline-variant rounded-xl bg-surface-container-lowest overflow-hidden">
               {methods && methods.length > 1 && (
                 <div className="flex flex-wrap gap-1.5 p-2 border-b border-outline-variant">
                   {methods.map((m, i) => (
@@ -146,7 +146,7 @@ function CheckoutInner() {
                       key={i}
                       onClick={() => setMethodIdx(i)}
                       className={`font-label-bold text-label-bold uppercase px-3 py-1 rounded-full border transition-colors ${
-                        i === methodIdx ? "bg-lime-soft text-court-green border-court-green" : "bg-white text-on-surface-variant border-outline-variant hover:bg-surface-container"
+                        i === methodIdx ? "bg-lime-soft text-court-green border-court-green" : "bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container"
                       }`}
                     >
                       {METHOD_LABEL[m.type]}
@@ -212,7 +212,7 @@ function CheckoutInner() {
           <button
             onClick={submit}
             disabled={submitting}
-            className="bg-court-green text-white font-button-text text-button-text uppercase px-8 py-4 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink transition-colors flex items-center gap-2 disabled:opacity-40"
+            className="bg-court-green-fixed text-white font-button-text text-button-text uppercase px-8 py-4 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors flex items-center gap-2 disabled:opacity-40"
           >
             {submitting ? "Submitting…" : "Submit Verification"}
             <Icon name="arrow_forward" className="text-xl" />

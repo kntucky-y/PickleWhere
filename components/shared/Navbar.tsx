@@ -7,6 +7,7 @@ import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 import { buttonClass } from "./ui/Button";
+import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
   { href: "/courts", label: "Find Courts" },
@@ -37,7 +38,7 @@ export function Navbar() {
   // Shared outline-pill style for the two auth buttons (Player + Operator login).
   const outlinePill = cn(
     "hidden md:inline-flex rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
-    overlay ? "border-white/70 text-white hover:bg-white hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
+    overlay ? "border-white/70 text-white hover:bg-surface-container-lowest hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
   );
 
   const isActive = (href: string) => pathname.startsWith(href);
@@ -81,7 +82,8 @@ export function Navbar() {
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 md:gap-4">
+          <ThemeToggle className={overlay ? "text-white hover:bg-white/10 hover:text-white" : undefined} />
           {isPlayer ? (
             <Link href="/account" className={cn(buttonClass("accent", "sm"), "hidden md:inline-flex")}>
               <Icon name="person" className="text-base" /> My Account

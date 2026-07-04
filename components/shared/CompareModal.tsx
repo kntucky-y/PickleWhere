@@ -41,7 +41,7 @@ export function CompareModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-deep-ink/50 flex items-end md:items-center justify-center p-0 md:p-4"
+      className="fixed inset-0 z-[60] bg-deep-ink-fixed/50 flex items-end md:items-center justify-center p-0 md:p-4"
       onClick={onClose}
     >
       <div
@@ -96,7 +96,7 @@ export function CompareModal({ onClose }: { onClose: () => void }) {
                   <Link
                     href={`/courts/${c.slug}`}
                     className={`mt-auto block text-center rounded-full font-button-text text-button-text uppercase py-2.5 transition-colors ${
-                      c.isBookable ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white" : "border border-deep-ink text-deep-ink hover:bg-surface-container"
+                      c.isBookable ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white" : "border border-deep-ink text-deep-ink-fixed hover:bg-surface-container"
                     }`}
                   >
                     {c.isBookable ? "Book" : "View"}

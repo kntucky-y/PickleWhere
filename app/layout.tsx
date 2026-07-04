@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Sora, Space_Grotesk, Hanken_Grotesk } from "next/font/google";
-import { Toaster } from "sonner";
 import "./globals.css";
+import { ThemeProvider } from "@/components/shared/ThemeProvider";
+import { ThemedToaster } from "@/components/shared/ThemedToaster";
 
 const sora = Sora({
   subsets: ["latin"],
@@ -32,7 +33,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="light">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -44,23 +45,16 @@ export default function RootLayout({
         */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=ac_unit,add,add_a_photo,analytics,arrow_back,arrow_forward,auto_awesome,calendar_month,calendar_today,call,cancel,check,check_circle,chevron_left,chevron_right,close,cloud_upload,compare_arrows,dashboard,delete,description,directions,done_all,event_available,event_busy,event_note,expand_more,explore,favorite,filter_alt,format_quote,group,groups,help,hourglass_top,inbox,info,lightbulb,link_off,list,local_drink,local_parking,location_on,lock_reset,logout,mail,map,menu,my_location,north_east,payments,person,person_add,qr_code_scanner,restaurant,save,schedule,search,search_off,shield_person,shower,sports_tennis,stadium,star,storefront,task_alt,tune,upload,verified,verified_user,visibility,visibility_off,wc,wifi&display=block"
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names=ac_unit,add,add_a_photo,analytics,arrow_back,arrow_forward,auto_awesome,calendar_month,calendar_today,call,cancel,check,check_circle,chevron_left,chevron_right,close,cloud_upload,compare_arrows,dark_mode,dashboard,delete,description,directions,done_all,event_available,event_busy,event_note,expand_more,explore,favorite,filter_alt,format_quote,group,groups,help,hourglass_top,inbox,info,light_mode,lightbulb,link_off,list,local_drink,local_parking,location_on,lock_reset,logout,mail,map,menu,my_location,north_east,payments,person,person_add,qr_code_scanner,restaurant,save,schedule,search,search_off,shield_person,shower,sports_tennis,stadium,star,storefront,task_alt,tune,upload,verified,verified_user,visibility,visibility_off,wc,wifi&display=block"
         />
       </head>
       <body
-        className={`${sora.variable} ${spaceGrotesk.variable} ${hankenGrotesk.variable} bg-background text-on-background font-body-md selection:bg-pickle-volt selection:text-deep-ink antialiased`}
+        className={`${sora.variable} ${spaceGrotesk.variable} ${hankenGrotesk.variable} bg-background text-on-background font-body-md selection:bg-pickle-volt selection:text-deep-ink-fixed antialiased`}
       >
-        {children}
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              border: "1px solid #C0C9BE",
-              borderRadius: 12,
-              fontFamily: "var(--font-space-grotesk)",
-            },
-          }}
-        />
+        <ThemeProvider>
+          {children}
+          <ThemedToaster />
+        </ThemeProvider>
       </body>
     </html>
   );

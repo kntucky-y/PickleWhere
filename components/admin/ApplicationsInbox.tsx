@@ -28,8 +28,8 @@ const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "ONBOARDED", "REJEC
 const BADGE: Record<string, string> = {
   PENDING: "bg-clay-orange text-white",
   CONTACTED: "bg-surface-variant text-deep-ink",
-  APPROVED: "bg-pickle-volt text-deep-ink",
-  ONBOARDED: "bg-court-green text-white",
+  APPROVED: "bg-pickle-volt text-deep-ink-fixed",
+  ONBOARDED: "bg-court-green-fixed text-white",
   REJECTED: "bg-error text-white",
 };
 
@@ -119,7 +119,7 @@ export function ApplicationsInbox({
             key={s}
             onClick={() => setFilter(s)}
             className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
-              filter === s ? "bg-deep-ink text-white border-deep-ink" : "bg-white text-deep-ink border-outline-variant hover:bg-surface-container"
+              filter === s ? "bg-deep-ink-fixed text-white border-deep-ink" : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
             }`}
           >
             {s}
@@ -204,7 +204,7 @@ export function ApplicationsInbox({
                           value={courtId}
                           onChange={(e) => setCourtId(e.target.value)}
                           disabled={mode !== "existing"}
-                          className="mt-1 w-full rounded-lg border border-outline bg-white px-3 py-2 font-body-md disabled:opacity-50"
+                          className="mt-1 w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 font-body-md disabled:opacity-50"
                         >
                           {unclaimedCourts.map((c) => (
                             <option key={c._id} value={c._id}>
@@ -219,7 +219,7 @@ export function ApplicationsInbox({
                     <button
                       onClick={() => confirmApprove(a._id)}
                       disabled={busy || (mode === "existing" && !courtId)}
-                      className="bg-pickle-volt text-deep-ink font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green hover:text-white transition-colors disabled:opacity-50"
+                      className="bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50"
                     >
                       {busy ? "Sending…" : "Confirm & Send Invite"}
                     </button>
@@ -288,7 +288,7 @@ function Action({
   danger?: boolean;
 }) {
   const cls = primary
-    ? "bg-pickle-volt text-deep-ink hover:bg-court-green hover:text-white border-court-green shadow-hard-sm"
+    ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white border-court-green shadow-hard-sm"
     : danger
     ? "border-error text-error hover:bg-error hover:text-white"
     : "border-deep-ink hover:bg-surface-container";
