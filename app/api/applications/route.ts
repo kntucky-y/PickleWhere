@@ -7,6 +7,7 @@ import { requirePlatformAdmin } from "@/lib/session";
 import { sendPartnerApplicationAlert, sendPartnerApplicationAck } from "@/lib/mailgun";
 import { phoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { apiHandler, parseJson } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -23,12 +24,12 @@ const createSchema = z.object({
 });
 
 // POST /api/applications — a court owner applies to join (public, no login).
-export async function POST(req: NextRequest) {
+export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "application", { limit: 5, windowSec: 3600 });
   if (limited) return limited;
 
   await connectDB();
-  const parsed = createSchema.safeParse(await req.json());
+  const parsed = createSchema.safeParse(await parseJson(req));
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
@@ -42,10 +43,10 @@ export async function POST(req: NextRequest) {
   ]);
 
   return NextResponse.json({ application: serialize(application) }, { status: 201 });
-}
+});
 
 // GET /api/applications — review queue (platform admin only).
-export async function GET(req: NextRequest) {
+export const GET = apiHandler(async (req: NextRequest) => {
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -55,4 +56,4 @@ export async function GET(req: NextRequest) {
   if (status) query.status = status;
   const applications = await PartnerApplication.find(query).sort({ createdAt: -1 }).lean();
   return NextResponse.json({ applications: serialize(applications) });
-}
+});

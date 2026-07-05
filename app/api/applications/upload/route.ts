@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { uploadDocument } from "@/lib/cloudinary";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { apiHandler, parseJson, ApiError } from "@/lib/apiError";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +10,11 @@ const MAX_BYTES = 8 * 1024 * 1024; // 8MB
 
 // POST /api/applications/upload { file: dataUri } → { url }
 // Public (applicants aren't logged in). Accepts images and PDFs only.
-export async function POST(req: NextRequest) {
+export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "app-upload", { limit: 20, windowSec: 600 });
   if (limited) return limited;
 
-  const { file } = await req.json();
+  const { file } = (await parseJson(req)) as { file?: string };
   if (typeof file !== "string" || !file.startsWith("data:")) {
     return NextResponse.json({ error: "No file provided" }, { status: 400 });
   }
@@ -25,6 +27,12 @@ export async function POST(req: NextRequest) {
   if ((b64.length * 3) / 4 > MAX_BYTES) {
     return NextResponse.json({ error: "File too large (max 8MB)." }, { status: 413 });
   }
-  const url = await uploadDocument(file);
+  let url: string;
+  try {
+    url = await uploadDocument(file);
+  } catch (err) {
+    logError("application-upload", err);
+    throw new ApiError(502, "Couldn't upload your document. Please try again.");
+  }
   return NextResponse.json({ url });
-}
+});

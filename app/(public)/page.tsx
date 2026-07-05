@@ -42,7 +42,10 @@ export default async function HomePage() {
         className="relative bg-court-green-fixed bg-cover bg-center min-h-[92vh] flex items-center"
         style={{ backgroundImage: HERO_BG }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-court-green/95 via-court-green/75 to-court-green/25" />
+        {/* Scrim uses the FIXED brand green so it stays dark in dark mode (the
+            flipping `court-green` token turns light and let the photo glare). */}
+        <div className="absolute inset-0 bg-gradient-to-r from-court-green-fixed/95 via-court-green-fixed/75 to-court-green-fixed/25" />
+        <div className="absolute inset-0 hidden dark:block bg-deep-ink-fixed/35 pointer-events-none" />
         <div className="relative w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-28 pb-16">
           <div className="max-w-2xl text-white">
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
@@ -106,6 +109,7 @@ export default async function HomePage() {
         style={{ backgroundImage: JOIN_BG, clipPath: "polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 10vw))" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-royal-blue/95 via-royal-blue/80 to-royal-blue/25" />
+        <div className="absolute inset-0 hidden dark:block bg-deep-ink-fixed/35 pointer-events-none" />
         <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-24 md:pt-28 pb-[calc(10vw+6rem)]">
           <div className="max-w-lg">
             <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
@@ -150,7 +154,8 @@ export default async function HomePage() {
         className="relative bg-court-green-fixed bg-cover bg-center text-white"
         style={{ backgroundImage: CTA_BG, clipPath: "polygon(0 0, 100% 8vw, 100% 100%, 0 100%)" }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-deep-ink/85 via-court-green/80 to-court-green/50" />
+        <div className="absolute inset-0 bg-gradient-to-r from-deep-ink-fixed/85 via-court-green-fixed/80 to-court-green-fixed/50" />
+        <div className="absolute inset-0 hidden dark:block bg-deep-ink-fixed/35 pointer-events-none" />
         <div className="relative max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop pt-[calc(8vw+3rem)] pb-24 text-center flex flex-col items-center">
           <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg uppercase mb-4">
             Ready to play?

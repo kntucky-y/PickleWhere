@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
+import { toast } from "sonner";
 import { CourtDTO, CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
@@ -39,37 +40,64 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
   const [anchorHour, setAnchorHour] = useState<number | null>(null);
   const [selected, setSelected] = useState<SlotDTO[]>([]);
   const [loading, setLoading] = useState(true);
+  // Recovery: surface a retryable error instead of spinning forever on a failed
+  // fetch. `reloadKey` bumps to force both effects to re-run on Retry.
+  const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load the venue's individual courts; default to the first.
   useEffect(() => {
     let active = true;
-    axios.get(`/api/units?courtId=${court._id}`).then(({ data }) => {
-      if (!active) return;
-      setUnits(data.units);
-      setUnitId((prev) => prev ?? data.units[0]?._id);
-    });
+    axios
+      .get(`/api/units?courtId=${court._id}`)
+      .then(({ data }) => {
+        if (!active) return;
+        setUnits(data.units);
+        setUnitId((prev) => prev ?? data.units[0]?._id);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoading(false);
+        setError(true);
+        toast.error("Couldn't load this court's booking options. Please try again.");
+      });
     return () => {
       active = false;
     };
-  }, [court._id]);
+  }, [court._id, reloadKey]);
 
   // Slots are per individual court + date.
   useEffect(() => {
     if (!unitId) return;
     let active = true;
     setLoading(true);
+    setError(false);
     setAnchorHour(null);
     setSelected([]);
-    axios.get(`/api/availability?unitId=${unitId}&date=${date}`).then(({ data }) => {
-      if (active) {
+    axios
+      .get(`/api/availability?unitId=${unitId}&date=${date}`)
+      .then(({ data }) => {
+        if (!active) return;
         setSlots(data.slots);
         setLoading(false);
-      }
-    });
+      })
+      .catch(() => {
+        if (!active) return;
+        setSlots([]);
+        setLoading(false);
+        setError(true);
+        toast.error("Couldn't load availability. Please try again.");
+      });
     return () => {
       active = false;
     };
-  }, [unitId, date]);
+  }, [unitId, date, reloadKey]);
+
+  function retry() {
+    setError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  }
 
   const selectedUnit = units.find((u) => u._id === unitId);
 
@@ -205,6 +233,19 @@ export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDat
       <div className="min-h-[230px]">
       {loading ? (
         <Loader label="Finding slots" className="py-6" />
+      ) : error ? (
+        <div className="py-6 text-center">
+          <Icon name="warning" className="text-2xl text-clay-orange" fill />
+          <p className="font-body-md text-body-md text-on-surface-variant mt-2 mb-3">
+            Couldn&apos;t load availability.
+          </p>
+          <button
+            onClick={retry}
+            className="inline-flex items-center gap-1 font-button-text text-button-text uppercase text-court-green hover:text-royal-blue"
+          >
+            <Icon name="refresh" className="text-base" /> Retry
+          </button>
+        </div>
       ) : slots.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
           No slots published for this date.

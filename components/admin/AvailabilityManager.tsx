@@ -43,6 +43,10 @@ export function AvailabilityManager({
       ]);
       setSlots(avail.data.slots);
       setBlackouts(bl.data.blackouts);
+    } catch {
+      setSlots([]);
+      setBlackouts([]);
+      toast.error("Couldn't load availability for this date. Please try again.");
     } finally {
       setLoading(false);
     }

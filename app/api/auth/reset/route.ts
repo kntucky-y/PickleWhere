@@ -6,6 +6,7 @@ import User from "@/models/User";
 import OtpToken from "@/models/OtpToken";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { apiHandler, parseJson } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +18,11 @@ const schema = z.object({
 });
 
 // POST /api/auth/reset — verify the OTP and set a new password.
-export async function POST(req: NextRequest) {
+export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "reset", { limit: 12, windowSec: 600 });
   if (limited) return limited;
 
-  const parsed = schema.safeParse(await req.json());
+  const parsed = schema.safeParse(await parseJson(req));
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid input." },
@@ -55,4 +56,4 @@ export async function POST(req: NextRequest) {
   token.usedAt = new Date();
   await token.save();
   return NextResponse.json({ ok: true });
-}
+});

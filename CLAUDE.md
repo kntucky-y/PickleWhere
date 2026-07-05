@@ -125,6 +125,15 @@ a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
   (unsplash, res.cloudinary.com, placehold.co).
+- **Error handling:** API route handlers wrap their body in `apiHandler()` (`lib/apiError.ts`) and
+  read JSON via `parseJson(req)` so a malformed body is a clean 400 and any thrown error is a
+  structured, logged JSON response (not a bare 500). Throw `new ApiError(status, message)` for a
+  specific client-safe error (e.g. `502` when a Cloudinary upload fails); emails after a state
+  change stay best-effort (`.catch(logError)`). Server logging is `logError(scope, err, meta)`
+  (`lib/logger.ts`) → `console.error` (Vercel logs; no external service). Recovery UI: App Router
+  error boundaries (`app/global-error.tsx`, `app/(public)/error.tsx`, `app/(admin)/error.tsx`) render
+  a branded "Try again" instead of a crash screen. Client fetches that feed a loader (BookingBox /
+  BookingForm) must `.catch()` → stop the loader + show an inline Retry, or they hang forever.
 
 ## Security & privacy (hard-won — keep these in place)
 - **Rate limiting is MongoDB-backed** (`lib/rateLimit.ts` + `models/RateLimit.ts`) — a fixed-window
@@ -163,6 +172,19 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-05 — **Error handling hardening + dark-mode hero fix.** Prevention/detection/recovery pass:
+  added `lib/apiError.ts` (`ApiError`, `apiHandler` wrapper, `parseJson`) + `lib/logger.ts`
+  (`logError` → console) and applied them to the core mutation routes (bookings, payments,
+  applications(+upload), upload, auth/forgot, auth/reset, availability) — malformed bodies now return
+  a clean 400, thrown errors a structured+logged 500, and Cloudinary upload failures a friendly 502;
+  confirm/reject emails are best-effort. Added App Router **error boundaries** (`app/global-error.tsx`,
+  `app/(public)/error.tsx`, `app/(admin)/error.tsx`) with a branded "Try again". Fixed client fetches
+  that could **hang the loader forever** on failure (BookingBox/BookingForm now `.catch()` → inline
+  Retry; courts list + AvailabilityManager toast on failure). Added `refresh`/`warning` to the icon
+  subset. **Dark-mode home hero:** the hero + closing-CTA photo scrims used the *flipping*
+  `court-green`/`deep-ink` tokens, which turn light in dark mode and let the photo glare — switched to
+  the non-flipping `-fixed` variants and added a `dark:` scrim (`bg-deep-ink-fixed/35`) over all three
+  photo bands so the image reads calm in dark mode.
 - 2026-07-05 — **Lighthouse pass.** Audited key pages (prod build, mobile). Fixed accessibility to
   **100** on home (94→100) and Find Courts (85→100): the footer used a flipping text token on its
   always-dark background (invisible in dark) → fixed light `text-white/70`; added `aria-label`s to the
