@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
+import { apiHandler, parseJson } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -18,23 +19,23 @@ async function findBooking(idOrRef: string) {
 }
 
 // GET /api/bookings/[ref] — used by My Bookings history lookup.
-export async function GET(
+export const GET = apiHandler(async (
   _req: NextRequest,
   { params }: { params: { id: string } }
-) {
+) => {
   await connectDB();
   const booking = await findBooking(params.id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   return NextResponse.json({ booking: serialize(booking) });
-}
+});
 
 // PATCH /api/bookings/[id] — update status (guest cancel, or admin confirm/cancel).
-export async function PATCH(
+export const PATCH = apiHandler(async (
   req: NextRequest,
   { params }: { params: { id: string } }
-) {
+) => {
   await connectDB();
-  const body = await req.json();
+  const body = (await parseJson(req)) as { status?: string; notes?: string };
   const booking = await findBooking(params.id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
@@ -62,4 +63,4 @@ export async function PATCH(
   // Availability is derived from booking status, so cancelling a booking
   // automatically frees those hours — no slot bookkeeping required.
   return NextResponse.json({ booking: serialize(booking) });
-}
+});

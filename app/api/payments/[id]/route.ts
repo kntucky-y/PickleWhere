@@ -8,32 +8,38 @@ import { serialize } from "@/lib/serialize";
 import { sendBookingConfirmation, sendPaymentRejected } from "@/lib/mailgun";
 import { formatDate, formatTime, peso } from "@/lib/utils";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
+import { apiHandler, parseJson } from "@/lib/apiError";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
+export const GET = apiHandler(async (
   _req: NextRequest,
   { params }: { params: { id: string } }
-) {
+) => {
   await connectDB();
   const payment = await Payment.findById(params.id)
     .populate({ path: "bookingId", populate: { path: "courtId" } })
     .lean();
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
   return NextResponse.json({ payment: serialize(payment) });
-}
+});
 
 // PATCH /api/payments/[id] { status: 'VERIFIED' | 'REJECTED', rejectionReason? }
 // Drives the booking + slot side effects described in the data-flow doc (§12).
-export async function PATCH(
+export const PATCH = apiHandler(async (
   req: NextRequest,
   { params }: { params: { id: string } }
-) {
+) => {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();
-  const body = await req.json();
+  const body = (await parseJson(req)) as {
+    status?: string;
+    rejectionReason?: string;
+    verifiedBy?: string;
+  };
   const payment = await Payment.findById(params.id);
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
   // Owners may only act on payments for their own court; admins on any court.
@@ -56,6 +62,8 @@ export async function PATCH(
       booking.status = "CONFIRMED";
       await booking.save();
 
+      // Best-effort: the status is already saved, so a Mailgun outage must not
+      // roll it back or fail the request.
       await sendBookingConfirmation({
         to: booking.playerEmail,
         playerName: booking.playerName,
@@ -64,7 +72,7 @@ export async function PATCH(
         time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
         bookingRef: booking.bookingRef,
         amount: peso(booking.amount),
-      });
+      }).catch((err) => logError("booking-confirmation-email", err, { bookingRef: booking.bookingRef }));
     }
   } else if (body.status === "REJECTED" && payment.status !== "REJECTED") {
     payment.status = "REJECTED";
@@ -82,7 +90,7 @@ export async function PATCH(
         courtName: court?.name ?? "your court",
         bookingRef: booking.bookingRef,
         reason: body.rejectionReason,
-      });
+      }).catch((err) => logError("payment-rejected-email", err, { bookingRef: booking.bookingRef }));
     }
   }
 
@@ -92,4 +100,4 @@ export async function PATCH(
   revalidatePath("/admin");
 
   return NextResponse.json({ payment: serialize(payment) });
-}
+});

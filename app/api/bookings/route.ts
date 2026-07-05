@@ -10,6 +10,7 @@ import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
 import { phoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { apiHandler, parseJson } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ const createSchema = z.object({
 // GET /api/bookings?status= — operator list, or a logged-in player's own list.
 // Guests do NOT get an open email lookup (that leaked anyone's PII); they use
 // the per-booking ref endpoint /api/bookings/[ref] instead.
-export async function GET(req: NextRequest) {
+export const GET = apiHandler(async (req: NextRequest) => {
   await connectDB();
   const sp = req.nextUrl.searchParams;
   const query: Record<string, any> = {};
@@ -54,15 +55,15 @@ export async function GET(req: NextRequest) {
     .sort({ createdAt: -1 })
     .lean();
   return NextResponse.json({ bookings: serialize(bookings) });
-}
+});
 
 // POST /api/bookings — create a guest booking (no login). Returns the booking ref.
-export async function POST(req: NextRequest) {
+export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "booking", { limit: 15, windowSec: 600 });
   if (limited) return limited;
 
   await connectDB();
-  const parsed = createSchema.safeParse(await req.json());
+  const parsed = createSchema.safeParse(await parseJson(req));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid booking", details: parsed.error.flatten() },
@@ -133,4 +134,4 @@ export async function POST(req: NextRequest) {
   // Note: the booker's details email is sent when they submit payment
   // (POST /api/payments), not here — so they don't get an email before paying.
   return NextResponse.json({ booking: serialize(booking) }, { status: 201 });
-}
+});

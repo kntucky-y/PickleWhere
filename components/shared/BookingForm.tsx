@@ -49,6 +49,8 @@ export function BookingForm({
   const [anchorHour, setAnchorHour] = useState<number | null>(null);
   const [selected, setSelected] = useState<SlotDTO[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(true);
+  const [slotsError, setSlotsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   // Calendar view state
@@ -81,15 +83,23 @@ export function BookingForm({
   // Load the venue's individual courts; default to the one passed in (or first).
   useEffect(() => {
     let active = true;
-    axios.get(`/api/units?courtId=${court._id}`).then(({ data }) => {
-      if (!active) return;
-      setUnits(data.units);
-      setUnitId((prev) => prev ?? data.units[0]?._id);
-    });
+    axios
+      .get(`/api/units?courtId=${court._id}`)
+      .then(({ data }) => {
+        if (!active) return;
+        setUnits(data.units);
+        setUnitId((prev) => prev ?? data.units[0]?._id);
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoadingSlots(false);
+        setSlotsError(true);
+        toast.error("Couldn't load this court's booking options. Please try again.");
+      });
     return () => {
       active = false;
     };
-  }, [court._id]);
+  }, [court._id, reloadKey]);
 
   // Reconstruct the selection passed from the court page (start slot + hours), once.
   const initialApplied = useRef(false);
@@ -98,27 +108,43 @@ export function BookingForm({
     if (!unitId) return;
     let active = true;
     setLoadingSlots(true);
-    axios.get(`/api/availability?unitId=${unitId}&date=${date}`).then(({ data }) => {
-      if (!active) return;
-      setSlots(data.slots);
-      setLoadingSlots(false);
-      if (!initialApplied.current && initialSlotId) {
-        initialApplied.current = true;
-        const range = rangeFromStart(
-          data.slots,
-          initialSlotId,
-          initialDuration && initialDuration > 0 ? initialDuration : 1
-        );
-        if (range.length) {
-          setAnchorHour(slotHour(range[0].startTime));
-          setSelected(range);
+    setSlotsError(false);
+    axios
+      .get(`/api/availability?unitId=${unitId}&date=${date}`)
+      .then(({ data }) => {
+        if (!active) return;
+        setSlots(data.slots);
+        setLoadingSlots(false);
+        if (!initialApplied.current && initialSlotId) {
+          initialApplied.current = true;
+          const range = rangeFromStart(
+            data.slots,
+            initialSlotId,
+            initialDuration && initialDuration > 0 ? initialDuration : 1
+          );
+          if (range.length) {
+            setAnchorHour(slotHour(range[0].startTime));
+            setSelected(range);
+          }
         }
-      }
-    });
+      })
+      .catch(() => {
+        if (!active) return;
+        setSlots([]);
+        setLoadingSlots(false);
+        setSlotsError(true);
+        toast.error("Couldn't load availability. Please try again.");
+      });
     return () => {
       active = false;
     };
-  }, [unitId, date, initialSlotId, initialDuration]);
+  }, [unitId, date, initialSlotId, initialDuration, reloadKey]);
+
+  function retrySlots() {
+    setSlotsError(false);
+    setLoadingSlots(true);
+    setReloadKey((k) => k + 1);
+  }
 
   const selectedUnit = units.find((u) => u._id === unitId);
 
@@ -322,6 +348,19 @@ export function BookingForm({
             </div>
             {loadingSlots ? (
               <Loader label="Finding slots" className="py-6" />
+            ) : slotsError ? (
+              <div className="py-6 text-center">
+                <Icon name="warning" className="text-2xl text-clay-orange" fill />
+                <p className="font-body-md text-body-md text-on-surface-variant mt-2 mb-3">
+                  Couldn&apos;t load availability.
+                </p>
+                <button
+                  onClick={retrySlots}
+                  className="inline-flex items-center gap-1 font-button-text text-button-text uppercase text-court-green hover:text-royal-blue"
+                >
+                  <Icon name="refresh" className="text-base" /> Retry
+                </button>
+              </div>
             ) : slots.length === 0 ? (
               <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
                 No slots published for this date.

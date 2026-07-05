@@ -10,6 +10,8 @@ import { requireAdmin } from "@/lib/session";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { sendBookingReceived } from "@/lib/mailgun";
 import { formatDate, formatTime, peso } from "@/lib/utils";
+import { apiHandler, parseJson, ApiError } from "@/lib/apiError";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +23,12 @@ const createSchema = z.object({
 });
 
 // POST /api/payments — submit GCash proof for a booking (guest, no login).
-export async function POST(req: NextRequest) {
+export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "payment", { limit: 15, windowSec: 600 });
   if (limited) return limited;
 
   await connectDB();
-  const parsed = createSchema.safeParse(await req.json());
+  const parsed = createSchema.safeParse(await parseJson(req));
   if (!parsed.success) {
     return NextResponse.json(
       { error: "Invalid payment", details: parsed.error.flatten() },
@@ -38,7 +40,13 @@ export async function POST(req: NextRequest) {
   const booking = await Booking.findById(bookingId);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  const screenshotUrl = await uploadImage(screenshot, "picklewhere/payments");
+  let screenshotUrl: string;
+  try {
+    screenshotUrl = await uploadImage(screenshot, "picklewhere/payments");
+  } catch (err) {
+    logError("payment-upload", err, { bookingId });
+    throw new ApiError(502, "Couldn't upload your payment screenshot. Please try again.");
+  }
 
   const payment = await Payment.create({
     bookingId: booking._id,
@@ -64,13 +72,13 @@ export async function POST(req: NextRequest) {
     time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
     amount: peso(booking.amount),
     bookingRef: booking.bookingRef,
-  }).catch(() => {});
+  }).catch((err) => logError("payment-received-email", err, { bookingId }));
 
   return NextResponse.json({ payment: serialize(payment) }, { status: 201 });
-}
+});
 
 // GET /api/payments?status=  → admin queue (scoped to the operator's court).
-export async function GET(req: NextRequest) {
+export const GET = apiHandler(async (req: NextRequest) => {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -87,4 +95,4 @@ export async function GET(req: NextRequest) {
     .sort({ createdAt: -1 })
     .lean();
   return NextResponse.json({ payments: serialize(payments) });
-}
+});

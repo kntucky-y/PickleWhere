@@ -82,8 +82,10 @@ function SearchInner() {
       setCourts(data.courts);
     } catch {
       // Don't get stuck on the loader if a request fails (e.g. transient API/DB
-      // hiccup) — surface the empty state and let the next change retry.
+      // hiccup) — surface the empty state, tell the user, and let the next
+      // change retry.
       setCourts([]);
+      toast.error("Couldn't load courts. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
