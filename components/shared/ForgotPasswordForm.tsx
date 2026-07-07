@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 const input =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 export function ForgotPasswordForm({
   userType,
@@ -30,7 +31,7 @@ export function ForgotPasswordForm({
     setBusy(true);
     try {
       await axios.post("/api/auth/forgot", { email, userType });
-      toast.success("If that account exists, a code is on its way.");
+      toast.success("Kindly check your email for your 6-digit reset code.");
       setStep("reset");
     } catch {
       toast.error("Something went wrong. Try again.");
@@ -131,7 +132,15 @@ function Submit({ busy, label }: { busy: boolean; label: string }) {
       disabled={busy}
       className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
     >
-      {busy ? "Please wait…" : label} <Icon name="arrow_forward" />
+      {busy ? (
+        <>
+          <Spinner /> Please wait…
+        </>
+      ) : (
+        <>
+          {label} <Icon name="arrow_forward" />
+        </>
+      )}
     </button>
   );
 }

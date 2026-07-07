@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CourtDTO } from "@/types";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
@@ -174,7 +175,15 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           disabled={saving}
           className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {saving ? "Saving…" : "Save Changes"} <Icon name="save" />
+          {saving ? (
+            <>
+              <Spinner /> Saving…
+            </>
+          ) : (
+            <>
+              Save Changes <Icon name="save" />
+            </>
+          )}
         </button>
       </div>
       </div>

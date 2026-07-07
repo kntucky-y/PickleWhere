@@ -3,14 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "./Icon";
+import { Spinner } from "./ui/Spinner";
 
 export function HeroSearch() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [date, setDate] = useState("");
+  const [searching, setSearching] = useState(false);
 
   function search(e: React.FormEvent) {
     e.preventDefault();
+    setSearching(true);
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (date) params.set("date", date);
@@ -45,9 +48,16 @@ export function HeroSearch() {
       </div>
       <button
         type="submit"
-        className="bg-court-green-fixed hover:bg-pickle-volt hover:text-deep-ink-fixed font-button-text text-button-text text-white uppercase px-8 py-4 rounded-xl md:rounded-full transition-colors"
+        disabled={searching}
+        className="bg-court-green-fixed hover:bg-pickle-volt hover:text-deep-ink-fixed font-button-text text-button-text text-white uppercase px-8 py-4 rounded-xl md:rounded-full transition-colors disabled:opacity-60 inline-flex items-center justify-center gap-2"
       >
-        Search
+        {searching ? (
+          <>
+            <Spinner /> Searching…
+          </>
+        ) : (
+          "Search"
+        )}
       </button>
     </form>
   );

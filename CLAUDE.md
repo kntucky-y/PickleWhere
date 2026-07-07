@@ -172,6 +172,15 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-05 — **UX polish: passive reset copy, faded placeholders, loading spinners, account button.**
+  Forgot-password success toast now reads "Kindly check your email for your 6-digit reset code" (was
+  the conditional "If that account exists…"; still privacy-safe). Faded every input placeholder
+  (`placeholder:text-on-surface-variant` → `/60`, ~14 spots incl. `ui/Field.tsx`) so a placeholder no
+  longer reads like a typed value. New **`components/shared/ui/Spinner.tsx`** (currentColor ring,
+  `animate-spin`) added to every async submit button — public (forgot, booking, checkout, login,
+  register, owner setup, partner apply, Find Courts search) **and** admin (login, court save, payment
+  methods, court create, applications invite, unit generate, payment verify/reject). Centered the
+  My Account "Find Courts" button (`inline-flex items-center justify-center`).
 - 2026-07-05 — **Error handling hardening + dark-mode hero fix.** Prevention/detection/recovery pass:
   added `lib/apiError.ts` (`ApiError`, `apiHandler` wrapper, `parseJson`) + `lib/logger.ts`
   (`logError` → console) and applied them to the core mutation routes (bookings, payments,

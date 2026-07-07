@@ -405,7 +405,7 @@ function SearchInner() {
               onFocus={() => q.trim() && setShowSuggestions(true)}
               placeholder="Search courts or areas…"
               aria-label="Search courts or areas"
-              className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant"
+              className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60"
             />
             {q && (
               <button

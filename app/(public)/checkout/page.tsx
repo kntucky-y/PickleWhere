@@ -10,6 +10,7 @@ import { peso, formatDate, formatTime } from "@/lib/utils";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { Loader } from "@/components/shared/Loader";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 const METHOD_LABEL: Record<string, string> = {
   GCASH: "GCash",
@@ -214,8 +215,15 @@ function CheckoutInner() {
             disabled={submitting}
             className="bg-court-green-fixed text-white font-button-text text-button-text uppercase px-8 py-4 rounded-full shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors flex items-center gap-2 disabled:opacity-40"
           >
-            {submitting ? "Submitting…" : "Submit Verification"}
-            <Icon name="arrow_forward" className="text-xl" />
+            {submitting ? (
+              <>
+                <Spinner /> Submitting…
+              </>
+            ) : (
+              <>
+                Submit Verification <Icon name="arrow_forward" className="text-xl" />
+              </>
+            )}
           </button>
         </div>
       </div>

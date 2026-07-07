@@ -4,11 +4,12 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "./Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 import { toUploadDataUri, PDF_MAX_BYTES } from "@/lib/imageUpload";
 import { isValidPhMobile } from "@/lib/validation";
 
 const input =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 export function PartnerApplyForm() {
   const [form, setForm] = useState({
@@ -164,8 +165,15 @@ export function PartnerApplyForm() {
         disabled={submitting || uploading || documents.length === 0}
         className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
       >
-        {submitting ? "Submitting…" : "Submit Application"}
-        <Icon name="arrow_forward" />
+        {submitting ? (
+          <>
+            <Spinner /> Submitting…
+          </>
+        ) : (
+          <>
+            Submit Application <Icon name="arrow_forward" />
+          </>
+        )}
       </button>
       <p className="text-center font-body-md text-sm text-on-surface-variant">
         No commitment — we&apos;ll reach out to discuss next steps.

@@ -36,7 +36,7 @@ export default async function AccountPage() {
         <div className="flex gap-2">
           <Link
             href="/courts"
-            className="font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
+            className="inline-flex items-center justify-center font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
           >
             Find Courts
           </Link>
