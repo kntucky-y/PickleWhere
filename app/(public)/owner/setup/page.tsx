@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 import { Loader } from "@/components/shared/Loader";
 
 type TokenInfo = { valid: boolean; email?: string; contactName?: string; venueName?: string; courtName?: string };
@@ -102,7 +103,15 @@ function SetupInner() {
             disabled={submitting}
             className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {submitting ? "Creating…" : "Create My Account"} <Icon name="arrow_forward" />
+            {submitting ? (
+              <>
+                <Spinner /> Creating…
+              </>
+            ) : (
+              <>
+                Create My Account <Icon name="arrow_forward" />
+              </>
+            )}
           </button>
         </form>
       </div>
@@ -111,7 +120,7 @@ function SetupInner() {
 }
 
 const input =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (

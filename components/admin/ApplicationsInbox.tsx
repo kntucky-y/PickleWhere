@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
 import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 type Application = {
   _id: string;
@@ -219,9 +220,15 @@ export function ApplicationsInbox({
                     <button
                       onClick={() => confirmApprove(a._id)}
                       disabled={busy || (mode === "existing" && !courtId)}
-                      className="bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50"
+                      className="bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
                     >
-                      {busy ? "Sending…" : "Confirm & Send Invite"}
+                      {busy ? (
+                        <>
+                          <Spinner /> Sending…
+                        </>
+                      ) : (
+                        "Confirm & Send Invite"
+                      )}
                     </button>
                     <button
                       onClick={() => setApproving(null)}

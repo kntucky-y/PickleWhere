@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 const input =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
@@ -157,9 +158,15 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             <button
               type="submit"
               disabled={busy}
-              className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex-shrink-0"
+              className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex-shrink-0 inline-flex items-center justify-center gap-2"
             >
-              {busy ? "Creating…" : "Create Court"}
+              {busy ? (
+                <>
+                  <Spinner /> Creating…
+                </>
+              ) : (
+                "Create Court"
+              )}
             </button>
           </div>
         </form>

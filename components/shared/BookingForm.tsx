@@ -16,6 +16,7 @@ import { priceLabel } from "@/lib/pricing";
 import { phoneSchema } from "@/lib/validation";
 import { Icon } from "./Icon";
 import { Loader } from "./Loader";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
@@ -444,7 +445,7 @@ export function BookingForm({
                   <input
                     {...register("playerName")}
                     placeholder="Enter your full name"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
                   />
                 </Field>
                 <Field label="Mobile Number" error={errors.playerPhone?.message}>
@@ -452,14 +453,14 @@ export function BookingForm({
                     {...register("playerPhone")}
                     inputMode="tel"
                     placeholder="e.g. 0917 123 4567"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
                   />
                 </Field>
                 <Field label="Email Address" error={errors.playerEmail?.message}>
                   <input
                     {...register("playerEmail")}
                     placeholder="receipts@example.com"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant"
+                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
                   />
                 </Field>
               </div>
@@ -468,8 +469,15 @@ export function BookingForm({
                 disabled={submitting || !startSlot}
                 className="w-full mt-8 bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2 shadow-hard-sm disabled:opacity-40"
               >
-                {submitting ? "Creating booking…" : "Continue to Payment"}
-                <Icon name="arrow_forward" />
+                {submitting ? (
+                  <>
+                    <Spinner /> Creating booking…
+                  </>
+                ) : (
+                  <>
+                    Continue to Payment <Icon name="arrow_forward" />
+                  </>
+                )}
               </button>
             </form>
           </div>

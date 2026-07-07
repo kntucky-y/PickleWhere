@@ -6,6 +6,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { CourtUnitDTO, SurfaceType } from "@/types";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: number };
 
@@ -181,7 +182,7 @@ export function UnitsManager({
           disabled={generating}
           className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
         >
-          <Icon name="auto_awesome" className="text-sm" /> {generating ? "Creating…" : "Generate courts"}
+          {generating ? <Spinner /> : <Icon name="auto_awesome" className="text-sm" />} {generating ? "Creating…" : "Generate courts"}
         </button>
         <p className="font-body-md text-xs text-on-surface-variant flex-1 min-w-[180px]">
           Creates empty courts (using this venue&apos;s default type/price) until you have this many.

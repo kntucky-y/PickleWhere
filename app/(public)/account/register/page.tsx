@@ -7,6 +7,7 @@ import axios from "axios";
 import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 import { PasswordInput } from "@/components/shared/PasswordInput";
 import { isValidPhMobile } from "@/lib/validation";
 
@@ -76,8 +77,15 @@ export default function PlayerRegisterPage() {
               disabled={loading}
               className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {loading ? "Creating…" : "Create Account"}
-              <Icon name="arrow_forward" />
+              {loading ? (
+                <>
+                  <Spinner /> Creating…
+                </>
+              ) : (
+                <>
+                  Create Account <Icon name="arrow_forward" />
+                </>
+              )}
             </button>
           </form>
           <div className="border-t border-outline-variant bg-surface-container px-6 py-4 text-center">
@@ -95,7 +103,7 @@ export default function PlayerRegisterPage() {
 }
 
 const input =
-  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

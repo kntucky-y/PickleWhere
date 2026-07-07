@@ -6,6 +6,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { Spinner } from "@/components/shared/ui/Spinner";
 
 type PaymentItem = {
   _id: string;
@@ -73,14 +74,14 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
             disabled={busy}
             className="flex-1 bg-court-green-fixed text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
-            <Icon name="check" /> Approve
+            {busy ? <Spinner /> : <Icon name="check" />} Approve
           </button>
           <button
             onClick={() => act("REJECTED")}
             disabled={busy}
             className="flex-1 bg-surface-container-lowest text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
           >
-            <Icon name="close" /> Reject
+            {busy ? <Spinner /> : <Icon name="close" />} Reject
           </button>
         </div>
       </div>
