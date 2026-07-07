@@ -21,7 +21,7 @@ export default function PlayerRegisterPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (form.password !== form.confirm) return toast.error("Passwords don't match.");
-    if (form.password.length < 6) return toast.error("Password must be at least 6 characters.");
+    if (form.password.length < 8) return toast.error("Password must be at least 8 characters.");
     if (form.phone && !isValidPhMobile(form.phone)) {
       return toast.error("Enter a valid PH mobile number (e.g. 09171234567).");
     }
@@ -67,7 +67,7 @@ export default function PlayerRegisterPage() {
               <input className={input} inputMode="tel" value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="0917 123 4567" />
             </Field>
             <Field label="Password">
-              <PasswordInput value={form.password} onChange={(v) => set("password", v)} required minLength={6} autoComplete="new-password" placeholder="At least 6 characters" />
+              <PasswordInput value={form.password} onChange={(v) => set("password", v)} required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" />
             </Field>
             <Field label="Confirm Password">
               <PasswordInput value={form.confirm} onChange={(v) => set("confirm", v)} required minLength={6} autoComplete="new-password" placeholder="Re-enter password" />

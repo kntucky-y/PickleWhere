@@ -94,7 +94,7 @@ export function ForgotPasswordForm({
               />
             </Labeled>
             <Labeled label="New Password">
-              <input type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" className={input} />
+              <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" className={input} />
             </Labeled>
             <Labeled label="Confirm Password">
               <input type="password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={input} />
