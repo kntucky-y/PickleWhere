@@ -96,7 +96,7 @@ export function CompareModal({ onClose }: { onClose: () => void }) {
                   <Link
                     href={`/courts/${c.slug}`}
                     className={`mt-auto block text-center rounded-full font-button-text text-button-text uppercase py-2.5 transition-colors ${
-                      c.isBookable ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white" : "border border-deep-ink text-deep-ink-fixed hover:bg-surface-container"
+                      c.isBookable ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white" : "border border-deep-ink text-deep-ink hover:bg-surface-container"
                     }`}
                   >
                     {c.isBookable ? "Book" : "View"}

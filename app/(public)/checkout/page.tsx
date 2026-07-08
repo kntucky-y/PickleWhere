@@ -101,10 +101,10 @@ function CheckoutInner() {
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex items-center justify-center">
       <div className="w-full max-w-2xl bg-surface-container-lowest border border-outline-variant rounded-2xl overflow-hidden flex flex-col shadow-hard-lg">
         <div className="bg-pickle-volt p-6 md:p-8 flex items-center gap-4">
-          <Icon name="qr_code_scanner" className="text-4xl text-deep-ink" fill />
+          <Icon name="qr_code_scanner" className="text-4xl text-deep-ink-fixed" fill />
           <div>
-            <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase leading-none">Manual Payment</h1>
-            <p className="font-body-md text-body-md text-deep-ink mt-2 font-bold">Scan QR &amp; verify</p>
+            <h1 className="font-headline-lg text-headline-lg text-deep-ink-fixed uppercase leading-none">Manual Payment</h1>
+            <p className="font-body-md text-body-md text-deep-ink-fixed mt-2 font-bold">Scan QR &amp; verify</p>
           </div>
         </div>
 

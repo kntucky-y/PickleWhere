@@ -85,7 +85,7 @@ export function PartnerApplyForm() {
     return (
       <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-8 text-center">
         <div className="w-16 h-16 bg-pickle-volt rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <Icon name="check_circle" className="text-3xl text-deep-ink" fill />
+          <Icon name="check_circle" className="text-3xl text-deep-ink-fixed" fill />
         </div>
         <h2 className="font-headline-md text-headline-md uppercase text-deep-ink mb-2">Application received</h2>
         <p className="font-body-md text-body-md text-on-surface-variant">

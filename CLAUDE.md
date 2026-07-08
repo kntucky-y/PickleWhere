@@ -172,6 +172,14 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-08 — **Dark-mode readability fix: lime bands.** The bright lime (`bg-pickle-volt`)
+  header bands and icon tiles used the *flipping* `text-deep-ink`, which turns near-white in dark
+  mode → near-white text on lime = washed out and hard to read. Swapped those children to the
+  non-flipping `text-deep-ink-fixed` on all six lime header bands (player/operator login, register,
+  checkout, owner setup, forgot) and the two lime icon tiles (booking confirmation, partner success).
+  Also fixed the CompareModal "View" button (non-bookable), which used fixed-dark `text-deep-ink-fixed`
+  on a transparent/surface button → invisible on dark; switched to the flipping `text-deep-ink`.
+  Reinforces the gotcha: **text ON lime → `text-deep-ink-fixed`; text on a surface → `text-deep-ink`.**
 - 2026-07-05 — **UX polish: passive reset copy, faded placeholders, loading spinners, account button.**
   Forgot-password success toast now reads "Kindly check your email for your 6-digit reset code" (was
   the conditional "If that account exists…"; still privacy-safe). Faded every input placeholder
