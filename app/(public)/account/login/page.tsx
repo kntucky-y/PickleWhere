@@ -32,7 +32,7 @@ export default function PlayerLoginPage() {
       <div className="w-full max-w-md">
         <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg overflow-hidden">
           <div className="bg-pickle-volt p-6 flex items-center gap-3">
-            <Icon name="pickleball" className="text-3xl text-deep-ink" />
+            <Icon name="pickleball" className="text-2xl text-deep-ink" />
             <div>
               <h1 className="font-headline-md text-headline-md text-deep-ink uppercase leading-none">Player Login</h1>
               <p className="font-label-bold text-label-bold text-deep-ink uppercase mt-1">Track your bookings</p>

@@ -4,6 +4,7 @@ import { getAdminSession } from "@/lib/session";
 import { getPlayerBookings } from "@/lib/data";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { buttonClass } from "@/components/shared/ui/Button";
 import { AccountSignOut } from "./AccountSignOut";
 
 export const dynamic = "force-dynamic";
@@ -33,11 +34,8 @@ export default async function AccountPage() {
           </h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-1">{session.user.email}</p>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/courts"
-            className="inline-flex items-center justify-center font-button-text text-button-text uppercase rounded-full bg-pickle-volt px-5 py-2 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors"
-          >
+        <div className="flex gap-2 shrink-0">
+          <Link href="/courts" className={buttonClass("accent", "sm", "whitespace-nowrap")}>
             Find Courts
           </Link>
           <AccountSignOut />
@@ -71,10 +69,7 @@ export default async function AccountPage() {
                 <Row label="Booking ID" value={b.bookingRef} />
                 <Row label="Amount" value={peso(b.amount)} />
               </div>
-              <Link
-                href={`/booking/${b.bookingRef}`}
-                className="inline-block font-button-text text-button-text uppercase rounded-full border border-deep-ink px-4 py-2 hover:bg-surface-container transition-colors"
-              >
+              <Link href={`/booking/${b.bookingRef}`} className={buttonClass("outline", "sm")}>
                 View Receipt
               </Link>
             </div>
