@@ -31,7 +31,7 @@ export function BookmarkButton({
       aria-label={active ? "Remove bookmark" : "Save court"}
       className={cn(
         "inline-flex items-center gap-1 rounded-full border border-outline-variant px-2.5 py-1.5 font-label-bold text-label-bold uppercase shadow-hard-sm transition-colors",
-        active ? "bg-pickle-volt text-deep-ink-fixed border-court-green" : "bg-surface-container-lowest text-deep-ink-fixed hover:bg-surface-container",
+        active ? "bg-pickle-volt text-deep-ink-fixed border-court-green" : "bg-surface-container-lowest text-deep-ink hover:bg-surface-container",
         className
       )}
     >

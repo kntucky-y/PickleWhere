@@ -1,12 +1,13 @@
 "use client";
 
 import { signOut } from "next-auth/react";
+import { buttonClass } from "@/components/shared/ui/Button";
 
 export function AccountSignOut() {
   return (
     <button
       onClick={() => signOut({ callbackUrl: "/" })}
-      className="font-button-text text-button-text uppercase rounded-full border border-deep-ink px-5 py-2 hover:bg-surface-container transition-colors"
+      className={buttonClass("outline", "sm", "whitespace-nowrap")}
     >
       Sign Out
     </button>
