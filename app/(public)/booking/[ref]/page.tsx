@@ -24,7 +24,7 @@ export default async function ConfirmationPage({ params }: { params: { ref: stri
   return (
     <main className="flex-grow w-full max-w-2xl mx-auto px-margin-mobile py-12 flex flex-col items-center text-center">
       <div className="w-20 h-20 bg-pickle-volt rounded-2xl flex items-center justify-center shadow-hard mb-6">
-        <Icon name={meta.icon} className="text-4xl text-deep-ink" fill />
+        <Icon name={meta.icon} className="text-4xl text-deep-ink-fixed" fill />
       </div>
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-3">
         {booking.status === "CONFIRMED" ? "Booking Confirmed!" : "Booking Submitted!"}
