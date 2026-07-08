@@ -385,9 +385,9 @@ async function main() {
   console.log(`✔ seeded ${createdCourts.length} venues with their courts (units)`);
 
   // Platform admin (no court) + one owner per bookable court.
-  const passwordHash = await bcrypt.hash("password123", 10);
+  const passwordHash = await bcrypt.hash("PickleWhere!!!!", 10);
   await User.create({
-    email: "admin@picklewhere.ph",
+    email: "adminpicklewhere@gmail.com",
     passwordHash,
     role: "ADMIN",
     name: "Platform Admin",
@@ -407,7 +407,7 @@ async function main() {
   await Promise.all(bookableCourts.map((c) => c.save()));
   const demoOwner = `owner@${bookableCourts[0].slug}.ph`;
   console.log(
-    `✔ seeded admins (admin: admin@picklewhere.ph · owner: ${demoOwner} · password123)`
+    `✔ seeded admins (admin: adminpicklewhere@gmail.com · owner: ${demoOwner} · password123)`
   );
 
   // Availability is now derived from bookings + operating hours — no slot rows.
@@ -427,8 +427,8 @@ async function main() {
     endTime: `${sampleHour + 1}:00`,
     durationHours: 1,
     amount: sampleAmount,
-    playerName: "Lady Cruz",
-    playerEmail: "lady@example.com",
+    playerName: "Erina Seno",
+    playerEmail: "paulseno550@gmail.com",
     playerPhone: "0917 222 3344",
     status: "PENDING",
   });
