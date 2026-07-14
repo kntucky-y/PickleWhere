@@ -58,8 +58,9 @@ function buildUnits(court: {
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-const COURT_PHOTO =
-  "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=80";
+// Local dummy photo used for every court (cards + detail gallery). Drop your
+// image at public/images/court.jpg and it shows everywhere — no remote host.
+const COURT_PHOTO = "/images/court.jpg";
 
 const ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -392,6 +393,16 @@ async function main() {
     role: "ADMIN",
     name: "Platform Admin",
   });
+
+  // Demo player account for quick login testing.
+  await User.create({
+    email: "jestergatchalian@gmail.com",
+    passwordHash: await bcrypt.hash("kentucky123", 10),
+    role: "PLAYER",
+    name: "Jester Gatchalian",
+    isActive: true,
+  });
+  console.log("✔ seeded player login (jestergatchalian@gmail.com · kentucky123)");
 
   const bookableCourts = createdCourts.filter((c) => c.isBookable);
   for (const court of bookableCourts) {
