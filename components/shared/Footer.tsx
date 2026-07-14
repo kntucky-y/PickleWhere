@@ -10,16 +10,12 @@ const links = [
 export function Footer() {
   return (
     <footer className="bg-deep-ink-fixed border-t-2 border-court-green mt-auto">
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5 px-margin-mobile md:px-margin-desktop py-6 max-w-container-max mx-auto w-full">
-        <div className="md:col-span-1">
-          <span className="font-headline-md text-lg text-pickle-volt uppercase block mb-2">
-            PickleWhere
-          </span>
-          <p className="font-body-md text-sm text-white/70">
-            © {new Date().getFullYear()} PickleWhere. Find &amp; book pickleball courts in Metro Cebu.
-          </p>
-        </div>
-        <div className="md:col-span-3 flex flex-col md:flex-row gap-3 md:gap-8 md:justify-end md:items-start">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-1.5 md:gap-6 px-margin-mobile md:px-margin-desktop py-2.5 max-w-container-max mx-auto w-full">
+        <p className="font-body-md text-xs text-white/70">
+          <span className="font-headline-md text-pickle-volt uppercase mr-1.5">PickleWhere</span>
+          © {new Date().getFullYear()} · Find &amp; book pickleball courts in Metro Cebu.
+        </p>
+        <div className="flex flex-row flex-wrap gap-x-4 gap-y-1 md:justify-end">
           {links.map((l) => (
             <Link
               key={l.label}
