@@ -392,7 +392,7 @@ function SearchInner() {
         {/* Top row: search on the left, filter chips alongside it */}
         <div className="shrink-0 flex flex-col md:flex-row md:items-center gap-2">
         {/* Search pill with live court typeahead */}
-        <div ref={searchRef} className="pointer-events-auto relative w-full md:w-[360px] md:shrink-0">
+        <div ref={searchRef} className="pointer-events-auto relative w-full md:w-[400px] md:shrink-0">
           <div className="flex items-center gap-2 bg-surface rounded-full px-4 py-3 shadow-hard-lg">
             <Icon name="search" className="text-court-green" />
             <input
@@ -518,7 +518,7 @@ function SearchInner() {
       {/* Compare tray */}
       {mounted && compared.length > 0 && (
         <div className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-court-green-fixed text-white rounded-full shadow-hard-lg flex items-center overflow-hidden">
-          <span className="px-5 py-3 font-button-text text-button-text uppercase">{compared.length}/3 selected</span>
+          <span className="px-5 py-3 font-button-text text-button-text uppercase">{compared.length} selected</span>
           <button
             onClick={() => setShowCompare(true)}
             className="px-5 py-3 border-l border-white/30 font-button-text text-button-text uppercase hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors flex items-center gap-2"
