@@ -4,6 +4,7 @@ import CourtUnit from "@/models/CourtUnit";
 import Booking from "@/models/Booking";
 import Blackout from "@/models/Blackout";
 import { priceForHour } from "./pricing";
+import { todayStr, manilaHour } from "./utils";
 import { SlotDTO } from "@/types";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -42,9 +43,16 @@ export async function getUnitAvailability(unitId: string, date: string): Promise
     for (let h = hourOf(r.startTime); h < hourOf(r.endTime); h++) blocked.add(h);
   }
 
+  // Hours that have already started (Cebu time) can't be booked. A past date is
+  // wholly past; today, any hour up to and including the current one is.
+  const today = todayStr();
+  const nowH = manilaHour();
+  const isPastHour = (h: number) => date < today || (date === today && h <= nowH);
+
   const slots: SlotDTO[] = [];
   for (let h = openH; h < closeH; h++) {
     const taken = blocked.has(h);
+    const past = isPastHour(h);
     slots.push({
       _id: `${unitId}-${date}-${String(h).padStart(2, "0")}`,
       courtId: String(unit.courtId),
@@ -55,7 +63,8 @@ export async function getUnitAvailability(unitId: string, date: string): Promise
       durationHours: 1,
       maxBookings: 1,
       currentBookings: taken ? 1 : 0,
-      isAvailable: !taken,
+      isAvailable: !taken && !past,
+      isPast: past,
       price: priceForHour(unit.pricing, h),
     });
   }

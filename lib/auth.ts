@@ -71,6 +71,8 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           role: "PLAYER" as const,
           userType: "player" as const,
+          // Carried into the session so the booking form can prefill it.
+          phone: user.phone ?? "",
         };
       },
     }),
@@ -82,6 +84,7 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role;
         token.uid = (user as any).id;
         token.userType = (user as any).userType;
+        token.phone = (user as any).phone;
       }
       return token;
     },
@@ -91,6 +94,7 @@ export const authOptions: NextAuthOptions = {
         session.user.courtId = token.courtId as string | undefined;
         session.user.role = token.role as "ADMIN" | "OWNER" | "PLAYER";
         session.user.userType = token.userType as "admin" | "player";
+        session.user.phone = token.phone as string | undefined;
       }
       return session;
     },

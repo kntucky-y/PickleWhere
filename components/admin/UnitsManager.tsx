@@ -14,13 +14,18 @@ const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"] as const;
 const input =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
 
+/**
+ * Numeric fields are held as raw strings while editing so the field can be
+ * emptied (storing Number("") === 0 made a stubborn "0" stick in the input).
+ * `payload()` coerces back to numbers on save.
+ */
 type Draft = {
   label: string;
   surfaceType: string;
   isIndoor: boolean;
-  day: number;
-  night: number;
-  nightStart: number;
+  day: number | string;
+  night: number | string;
+  nightStart: number | string;
 };
 
 function toDraft(u: CourtUnitDTO): Draft {
@@ -58,8 +63,9 @@ export function UnitsManager({
     Object.fromEntries(initial.map((u) => [u._id, toDraft(u)]))
   );
   const [adding, setAdding] = useState(false);
-  const [count, setCount] = useState(initial.length || 1);
+  const [count, setCount] = useState<number | string>(initial.length || 1);
   const [generating, setGenerating] = useState(false);
+  const [savingAll, setSavingAll] = useState(false);
   const [newUnit, setNewUnit] = useState<Draft>({
     label: `Court ${initial.length + 1}`,
     surfaceType: defaults.surfaceType,
@@ -85,13 +91,25 @@ export function UnitsManager({
     setDrafts((d) => ({ ...d, [unit._id]: toDraft(unit) }));
   }
 
-  async function save(id: string) {
+  /**
+   * Ids whose draft differs from the saved unit. Compared via payload() so a
+   * field edited to the same value (string "500" vs number 500) isn't "dirty".
+   */
+  const dirtyIds = units
+    .filter((u) => drafts[u._id] && JSON.stringify(payload(drafts[u._id])) !== JSON.stringify(payload(toDraft(u))))
+    .map((u) => u._id);
+
+  /** One save for the whole section — only offered when something changed. */
+  async function saveAll() {
+    setSavingAll(true);
     try {
-      await axios.patch(`/api/units/${id}`, payload(drafts[id]));
-      toast.success("Court saved.");
+      await Promise.all(dirtyIds.map((id) => axios.patch(`/api/units/${id}`, payload(drafts[id]))));
+      toast.success(`Saved ${dirtyIds.length} court${dirtyIds.length > 1 ? "s" : ""}.`);
       router.refresh();
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Save failed.");
+    } finally {
+      setSavingAll(false);
     }
   }
 
@@ -100,7 +118,7 @@ export function UnitsManager({
     try {
       await axios.delete(`/api/units/${id}`);
       setUnits((u) => u.filter((x) => x._id !== id));
-      setCount((c) => Math.max(1, c - 1));
+      setCount((c) => Math.max(1, Number(c) - 1));
       toast.success("Court removed.");
       router.refresh();
     } catch (e: any) {
@@ -152,14 +170,27 @@ export function UnitsManager({
 
   return (
     <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="font-headline-md text-headline-md uppercase">Individual Courts</h2>
-        <button
-          onClick={() => setAdding((s) => !s)}
-          className="font-label-bold text-label-bold uppercase text-court-green flex items-center gap-1 hover:underline"
-        >
-          <Icon name={adding ? "close" : "add"} className="text-base" /> {adding ? "Cancel" : "Add court"}
-        </button>
+        <div className="flex items-center gap-4">
+          {/* Only offered once something actually changed. */}
+          {dirtyIds.length > 0 && (
+            <button
+              onClick={saveAll}
+              disabled={savingAll}
+              className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2 px-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+            >
+              {savingAll ? <Spinner /> : <Icon name="save" className="text-sm" />}
+              {savingAll ? "Saving…" : `Save ${dirtyIds.length} change${dirtyIds.length > 1 ? "s" : ""}`}
+            </button>
+          )}
+          <button
+            onClick={() => setAdding((s) => !s)}
+            className="font-label-bold text-label-bold uppercase text-court-green flex items-center gap-1 hover:underline"
+          >
+            <Icon name={adding ? "close" : "add"} className="text-base" /> {adding ? "Cancel" : "Add court"}
+          </button>
+        </div>
       </div>
       <p className="font-body-md text-sm text-on-surface-variant">
         Each court can have its own type and day/night pricing. Set night rate equal to day rate for flat pricing.
@@ -174,7 +205,7 @@ export function UnitsManager({
             max={30}
             className={`${input} w-28`}
             value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
+            onChange={(e) => setCount(e.target.value)}
           />
         </Labeled>
         <button
@@ -209,13 +240,13 @@ export function UnitsManager({
             </select>
           </Labeled>
           <Labeled label="Day rate (₱)">
-            <input type="number" className={input} value={newUnit.day} onChange={(e) => setNewUnit({ ...newUnit, day: Number(e.target.value) })} />
+            <input type="number" className={input} value={newUnit.day} onChange={(e) => setNewUnit({ ...newUnit, day: e.target.value })} />
           </Labeled>
           <Labeled label="Night rate (₱)">
-            <input type="number" className={input} value={newUnit.night} onChange={(e) => setNewUnit({ ...newUnit, night: Number(e.target.value) })} />
+            <input type="number" className={input} value={newUnit.night} onChange={(e) => setNewUnit({ ...newUnit, night: e.target.value })} />
           </Labeled>
           <Labeled label="Night starts (hour)">
-            <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: Number(e.target.value) })} />
+            <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: e.target.value })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
             <button type="submit" className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors">
@@ -248,18 +279,17 @@ export function UnitsManager({
                 </select>
               </Labeled>
               <Labeled label="Day ₱">
-                <input type="number" className={input} value={d.day} onChange={(e) => setField(u._id, "day", Number(e.target.value))} />
+                <input type="number" className={input} value={d.day} onChange={(e) => setField(u._id, "day", e.target.value)} />
               </Labeled>
               <Labeled label="Night ₱">
-                <input type="number" className={input} value={d.night} onChange={(e) => setField(u._id, "night", Number(e.target.value))} />
+                <input type="number" className={input} value={d.night} onChange={(e) => setField(u._id, "night", e.target.value)} />
               </Labeled>
               <Labeled label="Night @">
-                <input type="number" min={0} max={23} className={input} value={d.nightStart} onChange={(e) => setField(u._id, "nightStart", Number(e.target.value))} />
+                <input type="number" min={0} max={23} className={input} value={d.nightStart} onChange={(e) => setField(u._id, "nightStart", e.target.value)} />
               </Labeled>
+              {/* No per-court Save — the section-level button above saves every
+                  edited court at once (and only appears when there are changes). */}
               <div className="col-span-2 md:col-span-6 flex gap-2">
-                <button onClick={() => save(u._id)} className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center gap-1">
-                  <Icon name="save" className="text-sm" /> Save
-                </button>
                 <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error hover:text-white transition-colors">
                   Remove
                 </button>

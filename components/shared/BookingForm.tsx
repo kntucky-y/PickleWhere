@@ -71,15 +71,22 @@ export function BookingForm({
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(formSchema) });
 
+  // Depend on the primitives, not the `player` object — that's a fresh
+  // reference every render, so the effect never settled and the prefill was
+  // unreliable. Existing input keeps precedence, so edits are never clobbered.
+  const prefillName = player?.name ?? "";
+  const prefillEmail = player?.email ?? "";
+  const prefillPhone = player?.phone ?? "";
+
   useEffect(() => {
-    if (player) {
-      reset((prev) => ({
-        ...prev,
-        playerName: prev.playerName || player.name || "",
-        playerEmail: prev.playerEmail || player.email || "",
-      }));
-    }
-  }, [player, reset]);
+    if (!prefillName && !prefillEmail && !prefillPhone) return;
+    reset((prev) => ({
+      ...prev,
+      playerName: prev.playerName || prefillName,
+      playerEmail: prev.playerEmail || prefillEmail,
+      playerPhone: prev.playerPhone || prefillPhone,
+    }));
+  }, [prefillName, prefillEmail, prefillPhone, reset]);
 
   // Load the venue's individual courts; default to the one passed in (or first).
   useEffect(() => {
@@ -371,10 +378,23 @@ export function BookingForm({
                 {slots.map((s) => {
                   const open = isOpen(s);
                   const sel = selectedHours.has(slotHour(s.startTime));
+                  // Past hours are unbookable too, but styled apart from booked
+                  // ones (dashed + faded, no strike-through) to avoid confusion.
+                  if (s.isPast)
+                    return (
+                      <div
+                        key={s._id}
+                        title="This time has already passed"
+                        className="rounded-lg border border-dashed border-outline-variant bg-transparent py-3 font-button-text text-button-text text-on-surface-variant/50 text-center cursor-not-allowed"
+                      >
+                        {formatTime(s.startTime)}
+                      </div>
+                    );
                   if (!open)
                     return (
                       <div
                         key={s._id}
+                        title="Already booked"
                         className="rounded-lg border border-outline-variant bg-surface-container-high py-3 font-button-text text-button-text text-on-surface-variant text-center opacity-50 cursor-not-allowed line-through"
                       >
                         {formatTime(s.startTime)}
