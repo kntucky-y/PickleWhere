@@ -23,7 +23,14 @@ type PaymentItem = {
   } | null;
 };
 
-export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
+export function PaymentVerifyCard({
+  payment,
+  canProcess = true,
+}: {
+  payment: PaymentItem;
+  // Platform admins can view payments but not verify/reject — that's the owner's job.
+  canProcess?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [showShot, setShowShot] = useState(false);
@@ -68,22 +75,28 @@ export function PaymentVerifyCard({ payment }: { payment: PaymentItem }) {
         <p className="font-label-bold text-label-bold uppercase text-on-surface-variant mb-4">
           GCash Ref: <span className="text-deep-ink">{payment.gcashRef}</span>
         </p>
-        <div className="flex gap-2">
-          <button
-            onClick={() => act("VERIFIED")}
-            disabled={busy}
-            className="flex-1 bg-court-green-fixed text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
-          >
-            {busy ? <Spinner /> : <Icon name="check" />} Approve
-          </button>
-          <button
-            onClick={() => act("REJECTED")}
-            disabled={busy}
-            className="flex-1 bg-surface-container-lowest text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
-          >
-            {busy ? <Spinner /> : <Icon name="close" />} Reject
-          </button>
-        </div>
+        {canProcess ? (
+          <div className="flex gap-2">
+            <button
+              onClick={() => act("VERIFIED")}
+              disabled={busy}
+              className="flex-1 bg-court-green-fixed text-white font-button-text text-button-text uppercase py-2.5 rounded-full shadow-hard-sm hover:bg-primary transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            >
+              {busy ? <Spinner /> : <Icon name="check" />} Approve
+            </button>
+            <button
+              onClick={() => act("REJECTED")}
+              disabled={busy}
+              className="flex-1 bg-surface-container-lowest text-error font-button-text text-button-text uppercase py-2.5 rounded-full border border-error hover:bg-error hover:text-white transition-colors flex items-center justify-center gap-1 disabled:opacity-50"
+            >
+              {busy ? <Spinner /> : <Icon name="close" />} Reject
+            </button>
+          </div>
+        ) : (
+          <p className="flex items-center gap-2 font-label-bold text-label-bold uppercase text-on-surface-variant bg-surface-container rounded-full px-4 py-2.5">
+            <Icon name="info" className="text-base text-clay-orange" fill /> Verified by the court owner
+          </p>
+        )}
       </div>
 
       {showShot && (

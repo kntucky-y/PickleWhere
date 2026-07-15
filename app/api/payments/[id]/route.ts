@@ -33,6 +33,14 @@ export const PATCH = apiHandler(async (
 ) => {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Payments are processed by the court OWNER, not the platform admin — admins
+  // can monitor payments but must not verify/reject them.
+  if (admin.role === "ADMIN") {
+    return NextResponse.json(
+      { error: "Payments are processed by the court owner, not the platform admin." },
+      { status: 403 }
+    );
+  }
 
   await connectDB();
   const body = (await parseJson(req)) as {
