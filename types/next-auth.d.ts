@@ -13,12 +13,15 @@ declare module "next-auth" {
       courtId?: string;
       role: AppRole;
       userType: UserType;
+      // PLAYER contact number — lets the booking form prefill it.
+      phone?: string;
     };
   }
   interface User {
     courtId?: string;
     role: AppRole;
     userType: UserType;
+    phone?: string;
   }
 }
 
@@ -28,5 +31,6 @@ declare module "next-auth/jwt" {
     courtId?: string;
     role: AppRole;
     userType: UserType;
+    phone?: string;
   }
 }

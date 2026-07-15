@@ -70,6 +70,9 @@ export interface SlotDTO {
   maxBookings: number;
   currentBookings: number;
   isAvailable: boolean;
+  /** Hour already started (or date already passed) in Cebu — unbookable, but
+   *  shown differently from a booked slot so the two aren't confused. */
+  isPast?: boolean;
   price: number;
 }
 

@@ -45,6 +45,21 @@ export function todayStr(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date());
 }
 
+/**
+ * Current hour (0–23) in Cebu (Asia/Manila) — independent of the server's
+ * timezone, same reasoning as `todayStr()`. Used to hide hours that have
+ * already started today.
+ */
+export function manilaHour(): number {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Manila",
+      hour: "2-digit",
+      hour12: false,
+    }).format(new Date())
+  );
+}
+
 /** Format a YYYY-MM-DD string as e.g. "Jun 25, 2026". */
 export function formatDate(dateStr: string): string {
   const d = new Date(dateStr + "T00:00:00");

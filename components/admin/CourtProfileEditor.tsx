@@ -12,17 +12,17 @@ import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
 
-export function CourtProfileEditor({ court }: { court: CourtDTO }) {
-  const router = useRouter();
-  const [form, setForm] = useState({
+/** The saved court as editable form values — also the baseline for "is dirty". */
+function toForm(court: CourtDTO) {
+  return {
     name: court.name,
     description: court.description,
     address: court.address,
     city: court.city,
-    pricePerHour: court.pricePerHour,
+    pricePerHour: court.pricePerHour as number | string,
     surfaceType: court.surfaceType,
     isIndoor: court.isIndoor,
-    numberOfCourts: court.numberOfCourts,
+    numberOfCourts: court.numberOfCourts as number | string,
     amenities: court.amenities.join(", "),
     gcashNumber: court.gcashNumber ?? "",
     gcashName: court.gcashName ?? "",
@@ -30,10 +30,23 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
     isActive: court.isActive,
     openTime: court.operatingHours.open,
     closeTime: court.operatingHours.close,
-  });
+  };
+}
+
+/** Numeric inputs hold raw strings while editing, so compare coerced values. */
+function norm(f: ReturnType<typeof toForm>) {
+  return JSON.stringify({ ...f, pricePerHour: Number(f.pricePerHour), numberOfCourts: Number(f.numberOfCourts) });
+}
+
+export function CourtProfileEditor({ court }: { court: CourtDTO }) {
+  const router = useRouter();
+  const [form, setForm] = useState(() => toForm(court));
   const [photos, setPhotos] = useState<string[]>(court.photos);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Only offer "Save Changes" once something actually changed.
+  const dirty = norm(form) !== norm(toForm(court)) || JSON.stringify(photos) !== JSON.stringify(court.photos);
 
   const set = (k: keyof typeof form, v: any) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -170,21 +183,23 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
         </section>
 
-        <button
-          onClick={save}
-          disabled={saving}
-          className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {saving ? (
-            <>
-              <Spinner /> Saving…
-            </>
-          ) : (
-            <>
-              Save Changes <Icon name="save" />
-            </>
-          )}
-        </button>
+        {dirty && (
+          <button
+            onClick={save}
+            disabled={saving}
+            className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          >
+            {saving ? (
+              <>
+                <Spinner /> Saving…
+              </>
+            ) : (
+              <>
+                Save Changes <Icon name="save" />
+              </>
+            )}
+          </button>
+        )}
       </div>
       </div>
       <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />

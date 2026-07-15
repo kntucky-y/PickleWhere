@@ -23,6 +23,9 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState<number | null>(null);
 
+  // Only offer "Save" once something actually changed.
+  const dirty = JSON.stringify(methods) !== JSON.stringify(initial ?? []);
+
   const update = (i: number, patch: Partial<PaymentMethod>) =>
     setMethods((m) => m.map((x, idx) => (idx === i ? { ...x, ...patch } : x)));
   const removeAt = (i: number) => setMethods((m) => m.filter((_, idx) => idx !== i));
@@ -129,21 +132,23 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
         </div>
       )}
 
-      <button
-        onClick={save}
-        disabled={saving}
-        className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-      >
-        {saving ? (
-          <>
-            <Spinner /> Saving…
-          </>
-        ) : (
-          <>
-            Save Payment Methods <Icon name="save" />
-          </>
-        )}
-      </button>
+      {dirty && (
+        <button
+          onClick={save}
+          disabled={saving}
+          className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+        >
+          {saving ? (
+            <>
+              <Spinner /> Saving…
+            </>
+          ) : (
+            <>
+              Save Payment Methods <Icon name="save" />
+            </>
+          )}
+        </button>
+      )}
     </section>
   );
 }
