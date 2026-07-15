@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const STEPS = [
   { icon: "search", title: "Find a court", body: "Browse courts across Metro Cebu by location, surface, court type, and price." },
   { icon: "event_available", title: "Book a slot", body: "Pick your court and consecutive hours, with day/night pricing calculated automatically." },
-  { icon: "sports_tennis", title: "Pay & play", body: "Send your GCash payment, get verified by the venue, grab your paddle, and play." },
+  { icon: "pickleball", title: "Pay & play", body: "Send your GCash payment, get verified by the venue, grab your paddle, and play." },
 ];
 
 const VALUES = [
