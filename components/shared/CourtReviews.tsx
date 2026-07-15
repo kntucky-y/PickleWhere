@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { useSession } from "next-auth/react";
@@ -27,6 +27,21 @@ function fmtDate(iso: string) {
   }
 }
 
+function ReviewItem({ r }: { r: ReviewDTO }) {
+  return (
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5">
+      <div className="flex items-center justify-between gap-3 mb-2">
+        <span className="font-headline-md text-[16px] uppercase text-deep-ink">{r.playerName}</span>
+        <span className="font-body-md text-xs text-on-surface-variant">{fmtDate(r.createdAt)}</span>
+      </div>
+      <Stars value={r.rating} className="text-[16px] mb-2" />
+      {r.comment && <p className="font-body-md text-body-md text-on-surface-variant">{r.comment}</p>}
+    </div>
+  );
+}
+
+const PREVIEW_COUNT = 3;
+
 export function CourtReviews({
   courtId,
   initialReviews,
@@ -44,6 +59,7 @@ export function CourtReviews({
   const [reviews, setReviews] = useState<ReviewDTO[]>(initialReviews);
   const [rating, setRating] = useState(initialRating);
   const [count, setCount] = useState(initialCount);
+  const [showAll, setShowAll] = useState(false);
 
   // Prefill from the player's existing review (so re-submitting edits it).
   const mine = useMemo(
@@ -54,6 +70,19 @@ export function CourtReviews({
   const [hover, setHover] = useState<number>(0);
   const [comment, setComment] = useState<string>(mine?.comment ?? "");
   const [submitting, setSubmitting] = useState(false);
+
+  // Lock body scroll + close the "see all" modal on Escape.
+  useEffect(() => {
+    if (!showAll) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setShowAll(false);
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [showAll]);
 
   async function submit() {
     if (score < 1) {
@@ -74,6 +103,9 @@ export function CourtReviews({
       setSubmitting(false);
     }
   }
+
+  const preview = reviews.slice(0, PREVIEW_COUNT);
+  const extra = reviews.length - preview.length;
 
   return (
     <section>
@@ -149,23 +181,63 @@ export function CourtReviews({
         </div>
       )}
 
-      {/* Reviews list */}
+      {/* Reviews list — preview of the first few, with a "see all" popup */}
       {reviews.length === 0 ? (
         <p className="font-body-md text-body-md text-on-surface-variant py-4">
           No reviews yet — be the first to review this court.
         </p>
       ) : (
-        <div className="space-y-4">
-          {reviews.map((r) => (
-            <div key={r._id} className="bg-surface-container-lowest border border-outline-variant rounded-2xl p-5">
-              <div className="flex items-center justify-between gap-3 mb-2">
-                <span className="font-headline-md text-[16px] uppercase text-deep-ink">{r.playerName}</span>
-                <span className="font-body-md text-xs text-on-surface-variant">{fmtDate(r.createdAt)}</span>
+        <>
+          <div className="space-y-4">
+            {preview.map((r) => (
+              <ReviewItem key={r._id} r={r} />
+            ))}
+          </div>
+          {extra > 0 && (
+            <button
+              onClick={() => setShowAll(true)}
+              className="mt-4 inline-flex items-center gap-2 font-button-text text-button-text uppercase rounded-full border border-deep-ink text-deep-ink px-6 py-2.5 hover:bg-surface-container transition-colors"
+            >
+              See all {reviews.length} reviews <Icon name="expand_more" className="text-base" />
+            </button>
+          )}
+        </>
+      )}
+
+      {/* "See all reviews" popup — only the card scrolls, not the page */}
+      {showAll && (
+        <div
+          className="fixed inset-0 z-50 bg-deep-ink-fixed/80 flex items-center justify-center p-4 sm:p-6"
+          onClick={() => setShowAll(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="All reviews"
+        >
+          <div
+            className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-lg w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-outline-variant">
+              <div className="flex items-center gap-3">
+                <h3 className="font-headline-md text-headline-md text-deep-ink uppercase">All Reviews</h3>
+                <span className="flex items-center gap-1.5 font-label-bold text-label-bold uppercase text-court-green bg-lime-soft rounded-full px-3 py-1">
+                  <Icon name="star" className="text-[14px]" fill /> {rating.toFixed(1)} · {count}
+                </span>
               </div>
-              <Stars value={r.rating} className="text-[16px] mb-2" />
-              {r.comment && <p className="font-body-md text-body-md text-on-surface-variant">{r.comment}</p>}
+              <button
+                onClick={() => setShowAll(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-full text-on-surface-variant hover:bg-surface-container hover:text-deep-ink transition-colors"
+              >
+                <Icon name="close" className="text-2xl" />
+              </button>
             </div>
-          ))}
+            <div className="overflow-y-auto px-6 py-5 space-y-4">
+              {reviews.map((r) => (
+                <ReviewItem key={r._id} r={r} />
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </section>

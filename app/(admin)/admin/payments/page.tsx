@@ -21,6 +21,9 @@ export default async function AdminPaymentsPage() {
       : await getCourtPayments(session!.user.courtId!);
   const pending = payments.filter((p) => p.status === "PENDING");
   const history = payments.filter((p) => p.status !== "PENDING");
+  // Platform admins monitor payments across courts but don't verify them — that
+  // is the court owner's responsibility.
+  const canProcess = session!.user.role === "OWNER";
 
   return (
     <AdminShell>
@@ -43,7 +46,7 @@ export default async function AdminPaymentsPage() {
         ) : (
           <div className="flex flex-col gap-4">
             {pending.map((p) => (
-              <PaymentVerifyCard key={p._id} payment={p} />
+              <PaymentVerifyCard key={p._id} payment={p} canProcess={canProcess} />
             ))}
           </div>
         )}
