@@ -62,21 +62,26 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
 - **CourtUnit** — an individual playing court within a venue (label, surface, indoor, day/night
   `pricing`). A venue has ≥1 unit; bookings target a unit.
 - **Availability is DERIVED, not stored** — there is no Slot collection. `lib/availability.ts` +
-  `/api/availability` compute open hours from a unit's operating hours minus existing bookings and
-  **Blackout** ranges. **Blackout** = an owner-blocked time window.
+  `/api/availability` compute open hours from a unit's operating hours minus **CONFIRMED** bookings
+  (PENDING bookings do NOT block — see the booking model) and **Blackout** ranges. **Blackout** = an
+  owner-blocked time window.
 - **Booking** — guest or player; references court+unit+date+time range; `bookingRef` (PW-XXXX);
-  status PENDING→CONFIRMED→COMPLETED/CANCELLED. **DB-level double-booking guard:** an `active` field
-  (derived from status by a pre-save hook = `status !== CANCELLED`) backs a **partial unique index**
-  on `{unitId,date,startTime}` where `active:true`, so no two live bookings can share a start hour.
-  The bookings POST catches the duplicate-key error → clean **409**. (Partial can't express
-  `status != CANCELLED`, hence the `active` mirror.) Backstops the app-level availability re-check.
-- **Payment** — GCash proof (ref + Cloudinary screenshot); admin/owner VERIFIES → booking CONFIRMED.
+  status PENDING→CONFIRMED→COMPLETED/CANCELLED. **First-come, first-verified model:** several players
+  may hold a PENDING booking for the same slot (PENDING doesn't block availability). The first booking
+  whose **payment is verified** becomes CONFIRMED and OWNS the slot; the verify handler then
+  auto-cancels every overlapping PENDING booking, rejects their payments, and emails those players
+  (`sendSlotTaken`). An `active` field (pre-save hook = `status is CONFIRMED|COMPLETED`) backs a
+  **partial unique index** on `{unitId,date,startTime}` where `active:true` → at most one CONFIRMED
+  booking per slot (guards the exact-start race; the verify handler covers multi-hour overlaps).
+- **Payment** — GCash proof (ref + Cloudinary screenshot); the **court OWNER** (not the platform
+  admin — API 403s admins) VERIFIES → booking CONFIRMED + overlapping pending bookings released.
 - **Review** (`models/Review.ts`) — a player's `rating` (1–5) + `comment` for a court. A logged-in
   player leaves ONE review per court (partial unique `{courtId,playerId}`); seeded/historical reviews
   carry only `playerName`. Every write recomputes `Court.rating`/`reviewCount` (`lib/reviews.ts`).
   `POST /api/reviews` (player-only, rate-limited, upserts) · `GET /api/reviews?courtId=` (public list).
 - **PartnerApplication** — "list your court" request; requires `documents[]` (proof-of-ownership
-  uploads); statuses PENDING/CONTACTED/APPROVED/REJECTED/ONBOARDED + invite fields.
+  uploads) and `address` (so admins can verify the venue); statuses
+  PENDING/CONTACTED/APPROVED/REJECTED/ONBOARDED + invite fields.
 - **OtpToken** — single-use, 10-min, 6-digit password-reset codes (hash stored).
 
 ## Auth & roles
@@ -184,6 +189,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **First-come, first-verified booking model + required application address.** Bookings
+  no longer block a slot while PENDING — several players can hold a booking for the same slot, and the
+  first whose **payment is verified** wins it. On verify (`PATCH /api/payments/[id]`), the winner's
+  booking is CONFIRMED and every overlapping PENDING booking is auto-cancelled, its payment REJECTED,
+  and the player emailed (`sendSlotTaken`). `lib/availability.ts` now only counts CONFIRMED/COMPLETED
+  bookings as blocking; the `Booking.active` flag (and its partial unique index) was repurposed to
+  mean "holds the slot" (`status is CONFIRMED|COMPLETED`), so it now enforces **one CONFIRMED booking
+  per slot** rather than one live booking. The owner's payment queue shows **when each booking was
+  placed** and is sorted **first-come-first-served** so they verify in order (`PaymentVerifyCard`,
+  admin dashboard + payments page). Also: partner-application **`address` is now required** (model +
+  Zod; the form already was) since admins need it to verify the venue.
 - 2026-07-15 — **Reviews feature + DB-level double-booking guard.** New **Review** model
   (`models/Review.ts`) — players rate a court 1–5 with a comment; `Court.rating`/`reviewCount` are now
   **derived** from reviews and recomputed on every write (`lib/reviews.ts`). `POST /api/reviews`

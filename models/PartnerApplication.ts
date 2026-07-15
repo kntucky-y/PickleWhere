@@ -18,7 +18,7 @@ export interface IPartnerApplication extends Document {
   email: string;
   phone: string;
   city: string;
-  address?: string;
+  address: string;
   numberOfCourts?: number;
   message?: string;
   documents: string[]; // proof-of-ownership uploads (≥1, required)
@@ -43,7 +43,7 @@ const PartnerApplicationSchema = new Schema<IPartnerApplication>(
     email: { type: String, required: true, lowercase: true, trim: true },
     phone: { type: String, required: true, trim: true },
     city: { type: String, required: true, trim: true },
-    address: { type: String },
+    address: { type: String, required: true, trim: true },
     numberOfCourts: { type: Number },
     message: { type: String },
     documents: {

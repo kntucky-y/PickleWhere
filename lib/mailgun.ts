@@ -217,6 +217,41 @@ export async function sendPaymentRejected(params: {
   );
 }
 
+/**
+ * Sent when a competing booking is CONFIRMED first, so this player's overlapping
+ * PENDING booking is auto-released (first-come, first-verified wins the slot).
+ */
+export async function sendSlotTaken(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+}) {
+  const { to, playerName, courtName, date, time, bookingRef } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+  ];
+  return send(
+    to,
+    `Slot no longer available — ${courtName}`,
+    layout({
+      title: "Slot no longer available",
+      preheader: `Your booking ${bookingRef} couldn't be confirmed — the slot was taken.`,
+      body:
+        h1("This slot was taken") +
+        p(`Hi ${strong(playerName)}, sorry — the time you booked at ${strong(courtName)} was confirmed for an earlier booking first, so booking ${strong(bookingRef)} has been released.`) +
+        detailTable(rows) +
+        note(`Bookings are <strong>first come, first served</strong> — the earliest booking to have its payment verified gets the slot. Any payment you submitted will not be charged.`) +
+        p(`Please pick another time — there's plenty of court to go around.`) +
+        button("Find another slot", `${SITE}/courts`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;

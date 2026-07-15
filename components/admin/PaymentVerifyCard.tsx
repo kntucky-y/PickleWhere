@@ -8,6 +8,21 @@ import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 
+/** When the booking was placed, in Cebu time — the tiebreaker for first-come-first-serve. */
+function fmtBooked(iso: string) {
+  try {
+    return new Date(iso).toLocaleString("en-PH", {
+      timeZone: "Asia/Manila",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
+
 type PaymentItem = {
   _id: string;
   amount: number;
@@ -20,6 +35,7 @@ type PaymentItem = {
     date: string;
     startTime: string;
     endTime: string;
+    createdAt?: string;
   } | null;
 };
 
@@ -72,9 +88,14 @@ export function PaymentVerifyCard({
           </div>
           <span className="font-headline-md text-headline-md text-court-green">{peso(payment.amount)}</span>
         </div>
-        <p className="font-label-bold text-label-bold uppercase text-on-surface-variant mb-4">
+        <p className="font-label-bold text-label-bold uppercase text-on-surface-variant mb-2">
           GCash Ref: <span className="text-deep-ink">{payment.gcashRef}</span>
         </p>
+        {b?.createdAt && (
+          <p className="inline-flex items-center gap-1.5 font-label-bold text-label-bold uppercase text-court-green bg-lime-soft rounded-full px-3 py-1 mb-4">
+            <Icon name="schedule" className="text-base" /> Booked {fmtBooked(b.createdAt)}
+          </p>
+        )}
         {canProcess ? (
           <div className="flex gap-2">
             <button
