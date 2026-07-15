@@ -118,8 +118,8 @@ export function PartnerApplyForm() {
           <input type="number" min={1} className={input} value={form.numberOfCourts} onChange={(e) => set("numberOfCourts", e.target.value)} placeholder="e.g. 3" />
         </Field>
       </div>
-      <Field label="Address (optional)">
-        <input className={input} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Street, barangay" />
+      <Field label="Address">
+        <input className={input} value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Street, barangay" required />
       </Field>
       <Field label="Anything else? (optional)">
         <textarea rows={4} className={input} value={form.message} onChange={(e) => set("message", e.target.value)} placeholder="Tell us about your courts, hours, or pricing." />

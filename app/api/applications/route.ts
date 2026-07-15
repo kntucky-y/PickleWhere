@@ -17,7 +17,7 @@ const createSchema = z.object({
   email: z.string().email("Enter a valid email"),
   phone: phoneSchema,
   city: z.string().min(2, "Enter your city"),
-  address: z.string().optional(),
+  address: z.string().min(5, "Enter your venue address"),
   numberOfCourts: z.coerce.number().int().positive().optional(),
   message: z.string().optional(),
   documents: z.array(z.string().url()).min(1, "Attach at least one proof document").max(3),

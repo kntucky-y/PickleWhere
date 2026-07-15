@@ -11,7 +11,7 @@ import {
 import { AdminShell } from "@/components/admin/AdminShell";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
-import { formatTime, peso, todayStr } from "@/lib/utils";
+import { formatTime, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -143,7 +143,6 @@ async function PlatformDashboard() {
         <Link href="/admin/applications" className="block">
           <StatCard label="Pending Applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" />
         </Link>
-        <StatCard label="Verified Revenue" value={peso(stats.revenue)} icon="payments" highlight />
       </section>
 
       {/* Analytics — lives here at the bottom of the dashboard, not a separate tab. */}
