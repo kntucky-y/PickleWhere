@@ -5,6 +5,8 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { optionalPhoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { requirePlayer } from "@/lib/session";
+import { serialize } from "@/lib/serialize";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,13 @@ const registerSchema = z.object({
   name: z.string().min(2, "Enter your full name"),
   email: z.string().email("Enter a valid email"),
   password: z.string().min(8, "Use at least 8 characters"),
+  phone: optionalPhoneSchema,
+});
+
+// Self-service profile edit. Only name/phone — never email, role or password
+// (email is the account key; password has its own reset flow).
+const profileSchema = z.object({
+  name: z.string().min(2, "Enter your full name"),
   phone: optionalPhoneSchema,
 });
 
@@ -39,4 +48,29 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ ok: true }, { status: 201 });
+}
+
+// PATCH /api/players — the signed-in player updates their own profile.
+// Scoped to the session user, so one player can never edit another's.
+export async function PATCH(req: NextRequest) {
+  const player = await requirePlayer();
+  if (!player) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const limited = await enforceRateLimit(req, "profile", { limit: 20, windowSec: 600 }, player.id);
+  if (limited) return limited;
+
+  await connectDB();
+  const parsed = profileSchema.safeParse(await req.json());
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
+  }
+
+  const updated = await User.findOneAndUpdate(
+    { _id: player.id, role: "PLAYER" },
+    { name: parsed.data.name, phone: parsed.data.phone ?? "" },
+    { new: true }
+  ).select("name email phone");
+  if (!updated) return NextResponse.json({ error: "Account not found" }, { status: 404 });
+
+  return NextResponse.json({ player: serialize(updated) });
 }
