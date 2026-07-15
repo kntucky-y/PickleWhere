@@ -1,10 +1,11 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getCourtBySlug, getCourtUnits } from "@/lib/data";
+import { getCourtBySlug, getCourtUnits, getCourtReviews } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
+import { CourtReviews } from "@/components/shared/CourtReviews";
 import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { amenityIcon } from "@/lib/amenities";
 import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
@@ -23,6 +24,7 @@ export default async function CourtDetailPage({
   if (!court) notFound();
 
   const units = await getCourtUnits(court._id);
+  const reviews = await getCourtReviews(court._id);
 
   const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=75";
   // Up to 4 real photos; always show at least one so the gallery is never empty.
@@ -148,6 +150,13 @@ export default async function CourtDetailPage({
               ))}
             </div>
           </section>
+
+          <CourtReviews
+            courtId={court._id}
+            initialReviews={reviews}
+            initialRating={court.rating}
+            initialCount={court.reviewCount}
+          />
 
           <section>
             <h2 className="font-headline-md text-headline-md text-deep-ink uppercase border-b-2 border-court-green pb-2 mb-4">Location</h2>

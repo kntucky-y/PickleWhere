@@ -18,6 +18,9 @@ export interface IBooking extends Document {
   playerEmail: string;
   playerPhone: string;
   status: BookingStatus;
+  // Derived from status (true unless CANCELLED). Backs the double-booking guard
+  // index below, since a partial filter can't express `status != CANCELLED`.
+  active: boolean;
   paymentId?: mongoose.Types.ObjectId;
   notes?: string;
   createdAt: Date;
@@ -44,16 +47,30 @@ const BookingSchema = new Schema<IBooking>(
       enum: ["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"],
       default: "PENDING",
     },
+    active: { type: Boolean, default: true },
     paymentId: { type: Schema.Types.ObjectId, ref: "Payment" },
     notes: { type: String },
   },
   { timestamps: true }
 );
 
+// Keep `active` in sync with status on every save (create + status changes).
+BookingSchema.pre<IBooking>("save", function () {
+  this.active = this.status !== "CANCELLED";
+});
+
 BookingSchema.index({ playerEmail: 1 });
 BookingSchema.index({ courtId: 1, status: 1 });
 // Drives availability lookups (which hours are taken for a unit on a date).
 BookingSchema.index({ unitId: 1, date: 1, status: 1 });
+// DB-level double-booking guard: no two ACTIVE bookings may share the same
+// (unit, date, start hour). Partial on `active` so cancelled bookings free the
+// slot. Backstops the app-level availability re-check against races on the exact
+// start hour (multi-hour partial overlaps are still caught by that live check).
+BookingSchema.index(
+  { unitId: 1, date: 1, startTime: 1 },
+  { unique: true, partialFilterExpression: { active: true } }
+);
 
 export default mongoose.models.Booking ||
   mongoose.model<IBooking>("Booking", BookingSchema);

@@ -5,9 +5,10 @@ import Payment from "@/models/Payment"; // ensure model is registered for popula
 import User from "@/models/User";
 import CourtUnit from "@/models/CourtUnit";
 import PartnerApplication from "@/models/PartnerApplication";
+import Review from "@/models/Review";
 import { serialize } from "./serialize";
 import { todayStr } from "./utils";
-import { CourtDTO, CourtUnitDTO, BookingDTO, PaymentDTO } from "@/types";
+import { CourtDTO, CourtUnitDTO, BookingDTO, PaymentDTO, ReviewDTO } from "@/types";
 
 void Payment;
 
@@ -43,6 +44,13 @@ export async function getCourtUnits(courtId: string): Promise<CourtUnitDTO[]> {
   await connectDB();
   const units = await CourtUnit.find({ courtId, isActive: true }).sort({ label: 1 }).lean();
   return serialize<CourtUnitDTO[]>(units);
+}
+
+/** A court's reviews (newest first) for the public detail page. */
+export async function getCourtReviews(courtId: string, limit = 30): Promise<ReviewDTO[]> {
+  await connectDB();
+  const reviews = await Review.find({ courtId }).sort({ createdAt: -1 }).limit(limit).lean();
+  return serialize<ReviewDTO[]>(reviews);
 }
 
 export async function getBookingByRef(

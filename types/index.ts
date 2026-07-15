@@ -39,6 +39,16 @@ export interface CourtDTO {
   isActive: boolean;
 }
 
+export interface ReviewDTO {
+  _id: string;
+  courtId: string;
+  playerId?: string;
+  playerName: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+}
+
 export interface CourtUnitDTO {
   _id: string;
   courtId: string;

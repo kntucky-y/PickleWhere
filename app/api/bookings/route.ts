@@ -10,7 +10,7 @@ import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
 import { phoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
-import { apiHandler, parseJson } from "@/lib/apiError";
+import { apiHandler, parseJson, ApiError } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -113,23 +113,34 @@ export const POST = apiHandler(async (req: NextRequest) => {
   // Attach the player account when one is logged in (guests stay accountless).
   const player = await requirePlayer();
 
-  const booking = await Booking.create({
-    courtId: data.courtId,
-    unitId: data.unitId,
-    unitLabel: unit.label,
-    bookingRef: generateBookingRef(),
-    date: data.date,
-    startTime: data.startTime,
-    endTime: `${String(endHour).padStart(2, "0")}:00`,
-    durationHours: data.durationHours,
-    amount,
-    playerId: player?.id,
-    playerName: data.playerName,
-    playerEmail: data.playerEmail.toLowerCase(),
-    playerPhone: data.playerPhone,
-    notes: data.notes,
-    status: "PENDING",
-  });
+  let booking;
+  try {
+    booking = await Booking.create({
+      courtId: data.courtId,
+      unitId: data.unitId,
+      unitLabel: unit.label,
+      bookingRef: generateBookingRef(),
+      date: data.date,
+      startTime: data.startTime,
+      endTime: `${String(endHour).padStart(2, "0")}:00`,
+      durationHours: data.durationHours,
+      amount,
+      playerId: player?.id,
+      playerName: data.playerName,
+      playerEmail: data.playerEmail.toLowerCase(),
+      playerPhone: data.playerPhone,
+      notes: data.notes,
+      status: "PENDING",
+    });
+  } catch (err) {
+    // DB-level double-booking guard (unique index on active unit+date+start).
+    // Someone grabbed this exact start hour between the availability check above
+    // and this write — surface a clean 409 instead of a 500.
+    if ((err as { code?: number })?.code === 11000) {
+      throw new ApiError(409, "This time was just taken. Please choose another slot.");
+    }
+    throw err;
+  }
 
   // Note: the booker's details email is sent when they submit payment
   // (POST /api/payments), not here — so they don't get an email before paying.

@@ -13,6 +13,7 @@ import Booking from "../models/Booking";
 import Payment from "../models/Payment";
 import User from "../models/User";
 import Blackout from "../models/Blackout";
+import Review from "../models/Review";
 import { generateBookingRef, toDateStr } from "../lib/utils";
 import { priceForHour } from "../lib/pricing";
 
@@ -340,6 +341,7 @@ async function main() {
     User.deleteMany({}),
     CourtUnit.deleteMany({}),
     Blackout.deleteMany({}),
+    Review.deleteMany({}),
   ]);
   console.log("✔ cleared existing collections");
 
@@ -384,6 +386,53 @@ async function main() {
     unitsByCourt[String(court._id)] = units;
   }
   console.log(`✔ seeded ${createdCourts.length} venues with their courts (units)`);
+
+  // Reviews — each court gets a handful; its rating + reviewCount are DERIVED
+  // from them (recomputed below), so the cached fields on Court reflect reality.
+  const REVIEWERS = [
+    "Miguel Santos", "Andrea Reyes", "Paolo Cruz", "Bea Villanueva", "Carlo Mendoza",
+    "Isabella Tan", "Rafael Lim", "Nicole Garcia", "Diego Ramos", "Sophia Uy",
+    "Marco dela Cruz", "Kyla Fernandez", "Enzo Aquino", "Trisha Gonzales", "Josh Navarro",
+    "Camille Ong", "Gabriel Yu", "Patricia Sy", "Leandro Chua", "Mika Bautista",
+  ];
+  const COMMENTS = [
+    "Great courts and super easy to book — will play here again.",
+    "Well-maintained surface and friendly staff.",
+    "Booking was smooth and the lights are perfect for night games.",
+    "Clean facilities and fair pricing. Highly recommend.",
+    "Courts play true and parking was convenient.",
+    "Paddle rental saved me since I forgot mine. Nice touch.",
+    "Loved the vibe — good for casual games with friends.",
+    "Payment was verified quickly and the slot was confirmed right away.",
+    "Solid indoor setup with great ventilation.",
+    "A bit busy on weekends but worth it for the quality.",
+    "Staff were accommodating and the courts were spotless.",
+    "Best pickleball spot in the area, hands down.",
+  ];
+  const RATINGS = [5, 5, 5, 4, 4, 4, 3, 5, 4, 5]; // weighted toward 4–5
+  const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+
+  let reviewTotal = 0;
+  for (const court of createdCourts) {
+    const n = 8 + Math.floor(Math.random() * 9); // 8–16 reviews
+    const names = [...REVIEWERS].sort(() => Math.random() - 0.5).slice(0, n);
+    const docs = names.map((name) => {
+      const createdAt = new Date(Date.now() - (1 + Math.floor(Math.random() * 160)) * 86_400_000);
+      return { courtId: court._id, playerName: name, rating: pick(RATINGS), comment: pick(COMMENTS), createdAt, updatedAt: createdAt };
+    });
+    await Review.insertMany(docs);
+    reviewTotal += docs.length;
+
+    // Derive rating (1-decimal average) + reviewCount from the reviews.
+    const [agg] = await Review.aggregate<{ avg: number; count: number }>([
+      { $match: { courtId: court._id } },
+      { $group: { _id: null, avg: { $avg: "$rating" }, count: { $sum: 1 } } },
+    ]);
+    court.rating = agg ? Math.round(agg.avg * 10) / 10 : 0;
+    court.reviewCount = agg ? agg.count : 0;
+    await court.save();
+  }
+  console.log(`✔ seeded ${reviewTotal} reviews and derived court ratings`);
 
   // Platform admin (no court) + one owner per bookable court.
   const passwordHash = await bcrypt.hash("PickleWhere!!!!", 10);

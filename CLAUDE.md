@@ -36,10 +36,12 @@ app/(admin)/admin/  login, (dashboard), applications, bookings, payments, slots 
                     courts, courts/[id], owners
 app/api/        applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
                 blackouts(+/[id]), bookings(+/[id]), cities, courts(+/[id]), health,
-                owners(+/[id], /setup), payments(+/[id]), players, units(+/[id]), upload
-models/         User, Court, CourtUnit, Blackout, Booking, Payment, PartnerApplication, OtpToken
+                owners(+/[id], /setup), payments(+/[id]), players, reviews, units(+/[id]), upload
+models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, PartnerApplication,
+                OtpToken, RateLimit
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
-                cloudinary, mailgun, otp, invite, imageUpload, amenities, utils
+                reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
+                apiError, logger, rateLimit, validation
 components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
                     Icon, SessionProvider
@@ -54,15 +56,25 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
   `OWNER` (one court, `courtId` required) / `PLAYER` (optional). Replaced the old separate
   `Admin`+`Player` collections (migrate with `npm run migrate-users`).
 - **Court** — a venue (name, slug, city, coordinates, photos, amenities, `isBookable`,
-  `adminId`→owner, `paymentMethods[]` with QR images, legacy `gcashNumber/Name`).
+  `adminId`→owner, `paymentMethods[]` with QR images, legacy `gcashNumber/Name`). `rating` +
+  `reviewCount` are a **denormalised cache DERIVED from Review** (recomputed on every review write,
+  `lib/reviews.ts`) — never set them by hand.
 - **CourtUnit** — an individual playing court within a venue (label, surface, indoor, day/night
   `pricing`). A venue has ≥1 unit; bookings target a unit.
 - **Availability is DERIVED, not stored** — there is no Slot collection. `lib/availability.ts` +
   `/api/availability` compute open hours from a unit's operating hours minus existing bookings and
   **Blackout** ranges. **Blackout** = an owner-blocked time window.
 - **Booking** — guest or player; references court+unit+date+time range; `bookingRef` (PW-XXXX);
-  status PENDING→CONFIRMED→COMPLETED/CANCELLED.
+  status PENDING→CONFIRMED→COMPLETED/CANCELLED. **DB-level double-booking guard:** an `active` field
+  (derived from status by a pre-save hook = `status !== CANCELLED`) backs a **partial unique index**
+  on `{unitId,date,startTime}` where `active:true`, so no two live bookings can share a start hour.
+  The bookings POST catches the duplicate-key error → clean **409**. (Partial can't express
+  `status != CANCELLED`, hence the `active` mirror.) Backstops the app-level availability re-check.
 - **Payment** — GCash proof (ref + Cloudinary screenshot); admin/owner VERIFIES → booking CONFIRMED.
+- **Review** (`models/Review.ts`) — a player's `rating` (1–5) + `comment` for a court. A logged-in
+  player leaves ONE review per court (partial unique `{courtId,playerId}`); seeded/historical reviews
+  carry only `playerName`. Every write recomputes `Court.rating`/`reviewCount` (`lib/reviews.ts`).
+  `POST /api/reviews` (player-only, rate-limited, upserts) · `GET /api/reviews?courtId=` (public list).
 - **PartnerApplication** — "list your court" request; requires `documents[]` (proof-of-ownership
   uploads); statuses PENDING/CONTACTED/APPROVED/REJECTED/ONBOARDED + invite fields.
 - **OtpToken** — single-use, 10-min, 6-digit password-reset codes (hash stored).
@@ -172,6 +184,18 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-15 — **Reviews feature + DB-level double-booking guard.** New **Review** model
+  (`models/Review.ts`) — players rate a court 1–5 with a comment; `Court.rating`/`reviewCount` are now
+  **derived** from reviews and recomputed on every write (`lib/reviews.ts`). `POST /api/reviews`
+  (logged-in player only, rate-limited, **one review per court** via a partial unique
+  `{courtId,playerId}` — re-submitting edits it) + `GET /api/reviews?courtId=` (public). Court detail
+  page shows a Reviews section with a star-picker form (guests get a "log in to review" prompt) —
+  `components/shared/CourtReviews.tsx`, `lib/data.ts` `getCourtReviews`. Seed now generates ~8–16
+  realistic reviews per court and derives ratings from them. **Double-booking guard:** Booking gained
+  an `active` field (pre-save hook = `status !== CANCELLED`) backing a **partial unique index** on
+  `{unitId,date,startTime}` where `active:true`; the bookings POST turns the duplicate-key error into
+  a clean 409. Guards the exact-start race; the app-level availability check still covers multi-hour
+  partial overlaps.
 - 2026-07-08 — **Dark-mode readability fix: lime bands.** The bright lime (`bg-pickle-volt`)
   header bands and icon tiles used the *flipping* `text-deep-ink`, which turns near-white in dark
   mode → near-white text on lime = washed out and hard to read. Swapped those children to the
