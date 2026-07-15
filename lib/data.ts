@@ -150,17 +150,12 @@ export async function getPlatformStats() {
     totalOwners,
     totalBookings,
     pendingPayments,
-    verified,
   ] = await Promise.all([
     Court.countDocuments({ isActive: true }),
     Court.countDocuments({ isActive: true, isBookable: true }),
     User.countDocuments({ role: "OWNER" }),
     Booking.countDocuments({ status: { $ne: "CANCELLED" } }),
     Payment.countDocuments({ status: "PENDING" }),
-    Payment.aggregate([
-      { $match: { status: "VERIFIED" } },
-      { $group: { _id: null, total: { $sum: "$amount" } } },
-    ]),
   ]);
   return {
     totalCourts,
@@ -168,7 +163,6 @@ export async function getPlatformStats() {
     totalOwners,
     totalBookings,
     pendingPayments,
-    revenue: verified[0]?.total ?? 0,
   };
 }
 
