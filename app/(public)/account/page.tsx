@@ -6,6 +6,9 @@ import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { buttonClass } from "@/components/shared/ui/Button";
 import { AccountSignOut } from "./AccountSignOut";
+import { AccountProfile } from "./AccountProfile";
+import { connectDB } from "@/lib/db";
+import User from "@/models/User";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,12 @@ export default async function AccountPage() {
   if (!session?.user || session.user.userType !== "player") redirect("/account/login");
 
   const bookings = await getPlayerBookings(session.user.email);
+
+  // Read name/phone from the DB rather than the session: the phone may be
+  // missing there for accounts that registered without one (or signed in
+  // before the token carried it).
+  await connectDB();
+  const profile = await User.findById(session.user.id).select("name phone").lean<{ name: string; phone?: string }>();
 
   return (
     <main className="flex-grow w-full max-w-3xl mx-auto px-margin-mobile py-12">
@@ -41,6 +50,12 @@ export default async function AccountPage() {
           <AccountSignOut />
         </div>
       </div>
+
+      <AccountProfile
+        email={session.user.email}
+        initialName={profile?.name ?? session.user.name ?? ""}
+        initialPhone={profile?.phone ?? ""}
+      />
 
       <h2 className="font-headline-md text-headline-md uppercase border-b-4 border-deep-ink pb-2 mb-6">
         My Bookings ({bookings.length})

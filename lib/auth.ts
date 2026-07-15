@@ -78,7 +78,13 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      // Profile edits call useSession().update(...) so the token (and any
+      // prefill that reads it) refreshes without forcing a re-login.
+      if (trigger === "update" && session) {
+        if (typeof session.name === "string") token.name = session.name;
+        if (typeof session.phone === "string") token.phone = session.phone;
+      }
       if (user) {
         token.courtId = (user as any).courtId;
         token.role = (user as any).role;
