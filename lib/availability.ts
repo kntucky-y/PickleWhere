@@ -12,9 +12,12 @@ const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
 
 /**
  * Virtual hourly availability for one court (unit) on one date — derived from
- * the court's operating hours, minus any overlapping booking (PENDING/CONFIRMED)
- * or owner blackout. Returns SlotDTO-shaped objects so the existing booking UI
- * and lib/booking.ts helpers work unchanged. No Slot documents are stored.
+ * the court's operating hours, minus any **CONFIRMED** booking (a paid, verified
+ * reservation that owns the slot) or owner blackout. PENDING bookings do NOT
+ * block: several players may reserve the same slot and the first one whose
+ * payment is verified wins it (the rest are auto-released — see the payments
+ * PATCH). Returns SlotDTO-shaped objects so the booking UI + lib/booking.ts
+ * helpers work unchanged. No Slot documents are stored.
  */
 export async function getUnitAvailability(unitId: string, date: string): Promise<SlotDTO[]> {
   await connectDB();
@@ -32,7 +35,7 @@ export async function getUnitAvailability(unitId: string, date: string): Promise
   if (closeH <= openH) closeH = 24; // 24-hour venues (e.g. 00:00–23:59)
 
   const [bookings, blackouts] = await Promise.all([
-    Booking.find({ unitId, date, status: { $in: ["PENDING", "CONFIRMED"] } })
+    Booking.find({ unitId, date, status: { $in: ["CONFIRMED", "COMPLETED"] } })
       .select("startTime endTime")
       .lean<any[]>(),
     Blackout.find({ unitId, date }).select("startTime endTime").lean<any[]>(),

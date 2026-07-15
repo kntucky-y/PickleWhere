@@ -5,7 +5,7 @@ import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
-import { sendBookingConfirmation, sendPaymentRejected } from "@/lib/mailgun";
+import { sendBookingConfirmation, sendPaymentRejected, sendSlotTaken } from "@/lib/mailgun";
 import { formatDate, formatTime, peso } from "@/lib/utils";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 import { apiHandler, parseJson } from "@/lib/apiError";
@@ -60,19 +60,74 @@ export const PATCH = apiHandler(async (
   const court = booking ? await Court.findById(booking.courtId).lean<{ name: string }>() : null;
 
   if (body.status === "VERIFIED" && payment.status !== "VERIFIED") {
+    if (booking) {
+      // First-come, first-verified: confirm this booking so it OWNS the slot.
+      // Guard against another booking already holding an overlapping slot; the
+      // unique index also blocks an exact-start race at save() below.
+      const clash = await Booking.findOne({
+        _id: { $ne: booking._id },
+        unitId: booking.unitId,
+        date: booking.date,
+        status: { $in: ["CONFIRMED", "COMPLETED"] },
+        startTime: { $lt: booking.endTime },
+        endTime: { $gt: booking.startTime },
+      }).lean();
+      if (clash) {
+        return NextResponse.json(
+          { error: "This slot has already been confirmed for another booking." },
+          { status: 409 }
+        );
+      }
+
+      booking.status = "CONFIRMED";
+      try {
+        await booking.save();
+      } catch (err) {
+        if ((err as { code?: number })?.code === 11000) {
+          return NextResponse.json(
+            { error: "This slot has already been confirmed for another booking." },
+            { status: 409 }
+          );
+        }
+        throw err;
+      }
+    }
+
     payment.status = "VERIFIED";
     payment.verifiedAt = new Date();
     if (body.verifiedBy) payment.verifiedBy = body.verifiedBy;
     await payment.save();
 
     if (booking) {
-      // Confirming just sets the status — availability is derived from it.
-      booking.status = "CONFIRMED";
-      await booking.save();
+      // Release every OTHER pending booking that overlaps this now-confirmed slot
+      // (they lost the race) and let those players know — best-effort emails.
+      const losers = await Booking.find({
+        _id: { $ne: booking._id },
+        unitId: booking.unitId,
+        date: booking.date,
+        status: "PENDING",
+        startTime: { $lt: booking.endTime },
+        endTime: { $gt: booking.startTime },
+      });
+      for (const l of losers) {
+        l.status = "CANCELLED";
+        await l.save();
+        await Payment.updateMany(
+          { bookingId: l._id, status: "PENDING" },
+          { $set: { status: "REJECTED", rejectionReason: "Slot taken by an earlier confirmed booking." } }
+        );
+        sendSlotTaken({
+          to: l.playerEmail,
+          playerName: l.playerName,
+          courtName: court?.name ?? "your court",
+          date: formatDate(l.date),
+          time: `${formatTime(l.startTime)} – ${formatTime(l.endTime)}`,
+          bookingRef: l.bookingRef,
+        }).catch((err) => logError("slot-taken-email", err, { bookingRef: l.bookingRef }));
+      }
 
-      // Best-effort: the status is already saved, so a Mailgun outage must not
-      // roll it back or fail the request.
-      await sendBookingConfirmation({
+      // Winner confirmation — best-effort so a Mailgun outage can't fail this.
+      sendBookingConfirmation({
         to: booking.playerEmail,
         playerName: booking.playerName,
         courtName: court?.name ?? "your court",

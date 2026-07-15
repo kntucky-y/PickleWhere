@@ -19,7 +19,13 @@ export default async function AdminPaymentsPage() {
     session!.user.role === "ADMIN"
       ? await getAllPayments()
       : await getCourtPayments(session!.user.courtId!);
-  const pending = payments.filter((p) => p.status === "PENDING");
+  // First come, first served: verify the earliest-placed booking first.
+  const pending = payments
+    .filter((p) => p.status === "PENDING")
+    .sort(
+      (a, b) =>
+        new Date(a.bookingId?.createdAt ?? 0).getTime() - new Date(b.bookingId?.createdAt ?? 0).getTime()
+    );
   const history = payments.filter((p) => p.status !== "PENDING");
   // Platform admins monitor payments across courts but don't verify them — that
   // is the court owner's responsibility.

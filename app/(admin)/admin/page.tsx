@@ -34,6 +34,11 @@ export default async function AdminDashboard() {
     getPendingPayments(courtId),
     getCourtBookings(courtId, { date: today }),
   ]);
+  // First come, first served: show the earliest-placed booking first.
+  pending.sort(
+    (a, b) =>
+      new Date(a.bookingId?.createdAt ?? 0).getTime() - new Date(b.bookingId?.createdAt ?? 0).getTime()
+  );
 
   return (
     <AdminShell>

@@ -18,8 +18,10 @@ export interface IBooking extends Document {
   playerEmail: string;
   playerPhone: string;
   status: BookingStatus;
-  // Derived from status (true unless CANCELLED). Backs the double-booking guard
-  // index below, since a partial filter can't express `status != CANCELLED`.
+  // True when this booking OWNS the slot (CONFIRMED or COMPLETED). Backs the
+  // single-confirmed-booking guard index below. PENDING bookings are `false`, so
+  // several may compete for the same slot until one is verified (first-come,
+  // first-verified wins). A partial filter can't express this, hence the mirror.
   active: boolean;
   paymentId?: mongoose.Types.ObjectId;
   notes?: string;
@@ -54,19 +56,20 @@ const BookingSchema = new Schema<IBooking>(
   { timestamps: true }
 );
 
-// Keep `active` in sync with status on every save (create + status changes).
+// Keep `active` in sync with status on every save (create + status changes):
+// only a CONFIRMED/COMPLETED booking holds the slot.
 BookingSchema.pre<IBooking>("save", function () {
-  this.active = this.status !== "CANCELLED";
+  this.active = this.status === "CONFIRMED" || this.status === "COMPLETED";
 });
 
 BookingSchema.index({ playerEmail: 1 });
 BookingSchema.index({ courtId: 1, status: 1 });
 // Drives availability lookups (which hours are taken for a unit on a date).
 BookingSchema.index({ unitId: 1, date: 1, status: 1 });
-// DB-level double-booking guard: no two ACTIVE bookings may share the same
-// (unit, date, start hour). Partial on `active` so cancelled bookings free the
-// slot. Backstops the app-level availability re-check against races on the exact
-// start hour (multi-hour partial overlaps are still caught by that live check).
+// Single-confirmed-booking guard: at most one CONFIRMED/COMPLETED booking may
+// hold a given (unit, date, start hour). Partial on `active` so PENDING bookings
+// don't count (many can compete) and CANCELLED ones free the slot. Backstops the
+// verify flow's overlap cleanup against a race on the exact start hour.
 BookingSchema.index(
   { unitId: 1, date: 1, startTime: 1 },
   { unique: true, partialFilterExpression: { active: true } }
