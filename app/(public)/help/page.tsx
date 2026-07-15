@@ -73,7 +73,7 @@ export default function HelpPage() {
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
           <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
-            <Icon name="sports_tennis" className="text-court-green" fill /> For players
+            <Icon name="pickleball" className="text-court-green" fill /> For players
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {PLAYER_FAQS.map((f) => (

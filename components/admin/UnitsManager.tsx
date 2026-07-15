@@ -245,7 +245,7 @@ export function UnitsManager({
           <Labeled label="Night rate (₱)">
             <input type="number" className={input} value={newUnit.night} onChange={(e) => setNewUnit({ ...newUnit, night: e.target.value })} />
           </Labeled>
-          <Labeled label="Night starts (hour)">
+          <Labeled label="Night rate from (hr)">
             <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: e.target.value })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
@@ -284,7 +284,7 @@ export function UnitsManager({
               <Labeled label="Night ₱">
                 <input type="number" className={input} value={d.night} onChange={(e) => setField(u._id, "night", e.target.value)} />
               </Labeled>
-              <Labeled label="Night @">
+              <Labeled label="Night rate from (hr)">
                 <input type="number" min={0} max={23} className={input} value={d.nightStart} onChange={(e) => setField(u._id, "nightStart", e.target.value)} />
               </Labeled>
               {/* No per-court Save — the section-level button above saves every
