@@ -1,13 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/session";
 
-// Run per request (no build-time DB dependency); GET responses are CDN-cached
-// via Cache-Control. PATCH/DELETE are admin-gated, never cached.
+// Run per request (no build-time DB dependency). PATCH/DELETE are admin-gated,
+// never cached.
 export const dynamic = "force-dynamic";
+
+/** Purge every surface that renders a court's bookability/details.
+ *  The detail page is ISR'd (revalidate=600) and would otherwise keep showing
+ *  a stale "Book Now" for up to 10 minutes after an owner flips isBookable. */
+function revalidateCourt(slug?: string) {
+  if (slug) revalidatePath(`/courts/${slug}`);
+  revalidatePath("/courts");
+  revalidatePath("/");
+  revalidatePath("/admin/courts");
+}
 
 /** Resolve a court by Mongo _id or by slug. */
 async function findCourt(idOrSlug: string) {
@@ -24,10 +35,9 @@ export async function GET(
   await connectDB();
   const court = await findCourt(params.id);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
-  return NextResponse.json(
-    { court: serialize(court) },
-    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
-  );
+  // Not CDN-cached: /saved and the compare modal render Book Now off this, and a
+  // shared cache can't be purged when an owner flips isBookable.
+  return NextResponse.json({ court: serialize(court) });
 }
 
 export async function PATCH(
@@ -47,8 +57,9 @@ export async function PATCH(
   const court = await Court.findByIdAndUpdate(params.id, body, {
     new: true,
     runValidators: true,
-  }).lean();
+  }).lean<{ slug?: string }>();
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+  revalidateCourt(court.slug);
   return NextResponse.json({ court: serialize(court) });
 }
 
@@ -64,7 +75,8 @@ export async function DELETE(
     params.id,
     { isActive: false },
     { new: true }
-  ).lean();
+  ).lean<{ slug?: string }>();
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+  revalidateCourt(court.slug);
   return NextResponse.json({ ok: true });
 }
