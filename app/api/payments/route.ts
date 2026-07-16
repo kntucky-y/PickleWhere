@@ -4,11 +4,12 @@ import { connectDB } from "@/lib/db";
 import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
 import Court from "@/models/Court";
+import User from "@/models/User";
 import { uploadImage } from "@/lib/cloudinary";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin } from "@/lib/session";
 import { enforceRateLimit } from "@/lib/rateLimit";
-import { sendBookingReceived } from "@/lib/mailgun";
+import { sendBookingReceived, sendOwnerNewBooking } from "@/lib/mailgun";
 import { formatDate, formatTime, peso } from "@/lib/utils";
 import { apiHandler, parseJson, ApiError } from "@/lib/apiError";
 import { logError } from "@/lib/logger";
@@ -60,19 +61,40 @@ export const POST = apiHandler(async (req: NextRequest) => {
   booking.paymentId = payment._id;
   await booking.save();
 
-  // Now that they've paid, email the booker their details (pending verification).
-  // Best-effort — don't fail the payment submission if the email errors.
-  const court = await Court.findById(booking.courtId).select("name").lean<{ name: string }>();
-  await sendBookingReceived({
+  // Emails are best-effort — don't fail the payment submission if they error.
+  const court = await Court.findById(booking.courtId)
+    .select("name adminId")
+    .lean<{ name: string; adminId?: unknown }>();
+  const dateStr = formatDate(booking.date);
+  const timeStr = `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`;
+
+  // 1) The booker gets their booking details (pending verification).
+  sendBookingReceived({
     to: booking.playerEmail,
     playerName: booking.playerName,
     courtName: court?.name ?? "your court",
     unitLabel: booking.unitLabel,
-    date: formatDate(booking.date),
-    time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+    date: dateStr,
+    time: timeStr,
     amount: peso(booking.amount),
     bookingRef: booking.bookingRef,
   }).catch((err) => logError("payment-received-email", err, { bookingId }));
+
+  // 2) The court OWNER is notified there's a new booking to verify.
+  if (court?.adminId) {
+    const owner = await User.findById(court.adminId).select("email").lean<{ email: string }>();
+    if (owner?.email) {
+      sendOwnerNewBooking({
+        to: owner.email,
+        courtName: court.name ?? "your court",
+        playerName: booking.playerName,
+        date: dateStr,
+        time: timeStr,
+        amount: peso(booking.amount),
+        bookingRef: booking.bookingRef,
+      }).catch((err) => logError("owner-new-booking-email", err, { bookingId }));
+    }
+  }
 
   return NextResponse.json({ payment: serialize(payment) }, { status: 201 });
 });

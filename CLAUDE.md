@@ -189,6 +189,13 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Owner booking emails + cancel fixes.** The court **owner** is now emailed when a
+  player submits a payment (`sendOwnerNewBooking`, in `POST /api/payments` via `court.adminId`) and
+  when a player cancels (`sendOwnerBookingCancelled`). **Cancel bug:** cancelling a booking
+  (`PATCH /api/bookings/[id]`) now also **rejects its pending payment** (matched by `bookingId`, so it
+  works even if `booking.paymentId` wasn't linked) — previously the payment stayed PENDING and lingered
+  in the owner's verification queue. The route revalidates the admin views so the cancelled item
+  disappears. Owner emails are skipped when the owner is the one cancelling.
 - 2026-07-16 — **First-come, first-verified booking model + required application address.** Bookings
   no longer block a slot while PENDING — several players can hold a booking for the same slot, and the
   first whose **payment is verified** wins it. On verify (`PATCH /api/payments/[id]`), the winner's

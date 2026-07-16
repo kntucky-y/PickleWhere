@@ -252,6 +252,71 @@ export async function sendSlotTaken(params: {
   );
 }
 
+/** Sent to the court OWNER when a player submits a GCash payment to verify. */
+export async function sendOwnerNewBooking(params: {
+  to: string;
+  courtName: string;
+  playerName: string;
+  date: string;
+  time: string;
+  amount: string;
+  bookingRef: string;
+}) {
+  const { to, courtName, playerName, date, time, amount, bookingRef } = params;
+  const rows: [string, string][] = [
+    ["Player", playerName],
+    ["Date", date],
+    ["Time", time],
+    ["Amount", amount],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `New booking to verify — ${courtName}`,
+    layout({
+      title: "New booking to verify",
+      preheader: `${playerName} booked ${courtName} and submitted a GCash payment.`,
+      body:
+        h1("New booking to verify") +
+        p(`Heads up — ${strong(playerName)} booked ${strong(courtName)} and submitted their GCash payment. Please review it and verify or reject it.`) +
+        detailTable(rows) +
+        note(`<strong>First come, first served:</strong> the earliest booking you verify wins the slot — your dashboard shows when each was placed.`) +
+        button("Review payment", `${SITE}/admin/payments`),
+    })
+  );
+}
+
+/** Sent to the court OWNER when a player cancels their booking. */
+export async function sendOwnerBookingCancelled(params: {
+  to: string;
+  courtName: string;
+  playerName: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+}) {
+  const { to, courtName, playerName, date, time, bookingRef } = params;
+  const rows: [string, string][] = [
+    ["Player", playerName],
+    ["Date", date],
+    ["Time", time],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `Booking cancelled — ${courtName}`,
+    layout({
+      title: "Booking cancelled",
+      preheader: `${playerName} cancelled their booking at ${courtName}.`,
+      body:
+        h1("Booking cancelled") +
+        p(`${strong(playerName)} has cancelled their booking at ${strong(courtName)}. No action needed — the slot is freed and any pending payment has been released.`) +
+        detailTable(rows) +
+        button("View bookings", `${SITE}/admin/bookings`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;
