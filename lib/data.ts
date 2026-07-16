@@ -33,6 +33,16 @@ export async function getPopularCourts(limit = 3): Promise<CourtDTO[]> {
   return serialize<CourtDTO[]>(courts);
 }
 
+/**
+ * Slugs only — feeds generateStaticParams so /courts/[slug] is prerendered and
+ * ISR-cached. Without it the segment renders on demand on every single request.
+ */
+export async function getCourtSlugs(): Promise<string[]> {
+  await connectDB();
+  const courts = await Court.find({ isActive: true }).select("slug").lean<{ slug: string }[]>();
+  return courts.map((c) => c.slug);
+}
+
 export async function getCourtBySlug(slug: string): Promise<CourtDTO | null> {
   await connectDB();
   const court = await Court.findOne({ slug, isActive: true }).lean();

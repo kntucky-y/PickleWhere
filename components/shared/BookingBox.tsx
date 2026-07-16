@@ -26,13 +26,21 @@ function nextDays(n: number) {
   return out;
 }
 
-export function BookingBox({ court, initialDate }: { court: CourtDTO; initialDate?: string }) {
+export function BookingBox({ court }: { court: CourtDTO }) {
   const router = useRouter();
   const days = nextDays(7);
-  // Carry a date chosen on the search page (guard: must be today or later).
-  const [date, setDate] = useState(
-    initialDate && initialDate >= todayStr() ? initialDate : days[0].date
-  );
+  const [date, setDate] = useState(days[0].date);
+
+  // The ?date= deep-link from the search page is read here on mount rather than
+  // passed down as a prop: a server component that touches searchParams renders
+  // on every request, which kept the court page out of its ISR cache. Reading it
+  // via useSearchParams would instead un-prerender this card, so it's plain URL
+  // parsing in an effect — it lands before the availability fetch (which waits on
+  // units), so no extra request and no hydration mismatch.
+  useEffect(() => {
+    const d = new URLSearchParams(window.location.search).get("date");
+    if (d && d >= todayStr()) setDate(d);
+  }, []);
   const [units, setUnits] = useState<CourtUnitDTO[]>([]);
   const [unitId, setUnitId] = useState<string | undefined>();
   const [slots, setSlots] = useState<SlotDTO[]>([]);

@@ -148,7 +148,21 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   handler is served by the Vercel CDN and **`revalidatePath` cannot purge it** (that only clears
   Next's own caches). `/api/courts`(+`/[id]`) therefore set **no** Cache-Control — they carry
   `isBookable`, which an owner can flip at any time. Pages that render court state (the ISR'd
-  `/courts/[slug]`, `/courts`, `/`) are purged via `revalidateCourt()` on every court write instead.
+  `/courts/[slug]`, `/courts`, `/`) are purged via `revalidateCourt()` on every court write instead —
+  a **page's** ISR entry *is* purged by `revalidatePath` (verified against a prod build), which is
+  exactly why pages may cache what route handlers may not.
+- **`revalidate` alone does not cache a `[param]` route.** A dynamic segment with no
+  `generateStaticParams` is server-rendered on **every** request and `revalidate` is silently
+  ignored — `/courts/[slug]` shipped that way for months (15 DB queries per 5 views). Equally, a
+  server component that reads **`searchParams`** is always dynamic. If a page should be cached:
+  give it `generateStaticParams`, keep `searchParams` out of it, and confirm with the build marker
+  (`●` = prerendered, `ƒ` = per-request) plus `x-nextjs-cache: HIT` — not by assuming.
+- **Reading a query param in a client component:** prefer `window.location.search` in an effect.
+  `useSearchParams()` opts the component out of prerendering (its subtree renders only after JS),
+  which on `/courts/[slug]` left the booking card blank in the HTML.
+- **Index new query shapes.** `Payment` shipped with no indexes, so the owner's queue COLLSCANned on
+  every load + every AutoRefresh poll. Mongoose `autoIndex` is on (default), so declaring
+  `Schema.index(...)` is enough — it's built on first use in prod.
 - **Error handling:** API route handlers wrap their body in `apiHandler()` (`lib/apiError.ts`) and
   read JSON via `parseJson(req)` so a malformed body is a clean 400 and any thrown error is a
   structured, logged JSON response (not a bare 500). Throw `new ApiError(status, message)` for a
@@ -200,6 +214,24 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Perf: the court page was never actually cached + Payment had no indexes.**
+  `/courts/[slug]` carried `export const revalidate` but was **rendered from scratch on every
+  request** — measured: 5 requests → **15 DB queries**, `Cache-Control: private, no-cache, no-store`.
+  Two causes, both required: **(1)** the page read `searchParams` (only to pass `?date=` down to
+  `BookingBox`), and touching `searchParams` in a server component forces dynamic rendering; **(2)**
+  a dynamic segment with **no `generateStaticParams`** is rendered on demand regardless — `revalidate`
+  never engages. Fixed by adding `generateStaticParams` (from the new `getCourtSlugs()`, wrapped in
+  try/catch so a DB hiccup can't fail the build) and moving the `?date=` read into `BookingBox`.
+  **Note it reads `window.location.search` in an effect, NOT `useSearchParams()`** — the hook would
+  un-prerender the card, leaving the page's main CTA blank until JS loads. Now: 5 requests → **0
+  queries**, `x-nextjs-cache: HIT`, ~2ms (was 12–185ms), and the route is `●` (SSG) instead of `ƒ`.
+  Verified the safety property that motivated the previous entry still holds: toggling `isBookable`
+  against a prod build flips the cached page to "Discovery Only" **immediately** — a page's ISR entry
+  *is* purged by `revalidatePath` (unlike a route handler's CDN `s-maxage`). Also: **`Payment` had
+  zero indexes**, so the owner's verification queue was a COLLSCAN on every dashboard load *and*
+  every 15s AutoRefresh poll — added `{courtId,status,createdAt}`, `{bookingId}`, `{status}`
+  (COLLSCAN → IXSCAN, sort served by the index). Court detail's 3 sequential queries now run in one
+  `Promise.all`.
 - 2026-07-16 — **Dark mode: error red, empty stars, lime hover states + court-detail ISR 600→60.**
   Audited every admin/owner + public page in dark mode by compositing each text node's effective
   background and computing its WCAG contrast ratio. Three real defects:
