@@ -142,6 +142,11 @@ a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
   (unsplash, res.cloudinary.com, placehold.co).
+- **Don't CDN-cache operator-controlled state.** `s-maxage`/`stale-while-revalidate` on a route
+  handler is served by the Vercel CDN and **`revalidatePath` cannot purge it** (that only clears
+  Next's own caches). `/api/courts`(+`/[id]`) therefore set **no** Cache-Control — they carry
+  `isBookable`, which an owner can flip at any time. Pages that render court state (the ISR'd
+  `/courts/[slug]`, `/courts`, `/`) are purged via `revalidateCourt()` on every court write instead.
 - **Error handling:** API route handlers wrap their body in `apiHandler()` (`lib/apiError.ts`) and
   read JSON via `parseJson(req)` so a malformed body is a clean 400 and any thrown error is a
   structured, logged JSON response (not a bare 500). Throw `new ApiError(status, message)` for a
@@ -193,6 +198,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Un-bookable courts kept showing "Book Now" on Find Courts.** Flipping a court to
+  not-bookable didn't reach the public list, because **two** caches held the old value and **nothing
+  purged either**: `GET /api/courts` sent `s-maxage=120, stale-while-revalidate=600`, so the Vercel
+  **CDN** served a stale list for up to ~12 min (and `revalidatePath` can't purge a CDN entry — it only
+  clears Next's own caches), while the detail page is ISR'd at `revalidate=600`. `PATCH /api/courts/[id]`
+  (the endpoint behind both `CourtProfileEditor` and the `CourtsAdminList` toggle) did no revalidation
+  at all. Fix: **dropped the Cache-Control headers** from `/api/courts` and `/api/courts/[id]` (they
+  carry `isBookable`; `/saved` + CompareModal read the `[id]` one), and added `revalidateCourt(slug)`
+  → purges `/courts/[slug]`, `/courts`, `/`, `/admin/courts` on every court PATCH/DELETE/POST. Costs
+  one in-region indexed query per list load (functions are in `sin1` beside Atlas). See the new
+  **"Don't CDN-cache operator-controlled state"** gotcha.
 - 2026-07-16 — **Bookings tab: owner actions 403'd, view proof, labelled actions.** **Bug:**
   `findBooking()` in `app/api/bookings/[id]/route.ts` **populates** `courtId`, so `booking.courtId` is
   a Court *document* — but the ownership check did `canAccessCourt(admin, String(booking.courtId))`,

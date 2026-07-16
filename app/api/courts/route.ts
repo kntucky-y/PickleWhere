@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import CourtUnit from "@/models/CourtUnit";
@@ -6,8 +7,7 @@ import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { escapeRegExp } from "@/lib/utils";
 
-// Run per request (no build-time DB dependency); GET responses are still
-// CDN-cached via the Cache-Control header. POST is admin-gated, never cached.
+// Run per request (no build-time DB dependency). POST is admin-gated.
 export const dynamic = "force-dynamic";
 
 /** Haversine distance in km. */
@@ -82,10 +82,13 @@ export async function GET(req: NextRequest) {
     return b.rating - a.rating;
   });
 
-  return NextResponse.json(
-    { courts, count: courts.length },
-    { headers: { "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600" } }
-  );
+  // Deliberately NOT CDN-cached. This feeds the Find Courts cards, whose
+  // Book Now / View Details button is driven by isBookable — and a shared cache
+  // keyed only by the query string can't be purged when an owner flips that, so
+  // s-maxage=120 + stale-while-revalidate=600 left an unbookable court showing
+  // "Book Now" for up to ~12 minutes. Functions run in sin1 beside Atlas, so
+  // this is one in-region indexed query.
+  return NextResponse.json({ courts, count: courts.length });
 }
 
 // POST /api/courts — create a court (platform admin only).
@@ -124,5 +127,9 @@ export async function POST(req: NextRequest) {
     pricing: { day: court.pricePerHour, night: court.pricePerHour, nightStart: 18 },
     isActive: true,
   });
+  // Surface the new court on the public list + admin views right away.
+  revalidatePath("/courts");
+  revalidatePath("/");
+  revalidatePath("/admin/courts");
   return NextResponse.json({ court: serialize(court) }, { status: 201 });
 }
