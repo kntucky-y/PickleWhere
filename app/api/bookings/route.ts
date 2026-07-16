@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
@@ -133,6 +134,11 @@ export const POST = apiHandler(async (req: NextRequest) => {
     notes: data.notes,
     status: "PENDING",
   });
+
+  // A brand-new booking has to show up in the operator views; only status
+  // *changes* revalidated before, so a fresh booking looked "missing".
+  revalidatePath("/admin/bookings");
+  revalidatePath("/admin");
 
   // Note: the booker's details email is sent when they submit payment
   // (POST /api/payments), not here — so they don't get an email before paying.

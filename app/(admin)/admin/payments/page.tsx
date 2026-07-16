@@ -1,6 +1,7 @@
 import { getAdminSession } from "@/lib/session";
 import { getCourtPayments, getAllPayments } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AutoRefresh } from "@/components/shared/AutoRefresh";
 import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
 import { peso, formatDate } from "@/lib/utils";
@@ -33,6 +34,7 @@ export default async function AdminPaymentsPage() {
 
   return (
     <AdminShell>
+      <AutoRefresh />
       <header>
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           GCash Verification

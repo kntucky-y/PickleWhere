@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import Payment from "@/models/Payment";
@@ -95,6 +96,10 @@ export const POST = apiHandler(async (req: NextRequest) => {
       }).catch((err) => logError("owner-new-booking-email", err, { bookingId }));
     }
   }
+
+  // Surface the new proof in the operator's verification queue right away.
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin");
 
   return NextResponse.json({ payment: serialize(payment) }, { status: 201 });
 });
