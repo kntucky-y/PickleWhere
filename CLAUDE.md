@@ -193,6 +193,20 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Bookings tab: owner actions 403'd, view proof, labelled actions.** **Bug:**
+  `findBooking()` in `app/api/bookings/[id]/route.ts` **populates** `courtId`, so `booking.courtId` is
+  a Court *document* — but the ownership check did `canAccessCourt(admin, String(booking.courtId))`,
+  which stringifies the whole document (`"{ coordinates: {…}, … }"`), never the id → **every OWNER
+  action on a booking returned 403** (platform admins slipped through only because `canAccessCourt`
+  short-circuits on role `ADMIN`). It now resolves `booking.courtId._id` before the check.
+  **Gotcha: if a query populates a ref, never `String()` the field — take `._id`.** `BookingsTable`
+  also surfaces the API's actual error (`e.response.data.error`) instead of a blanket "Update failed",
+  and `router.refresh()`es after a status change. **View proof:** `getCourtBookings`/`getAllBookings`
+  already `.populate("paymentId")`, so the GCash ref + screenshot were on the row and simply unused —
+  a "Proof" button now opens a modal with the reference, amount, payment status and screenshot
+  (verify/reject still lives in the Payments tab). The icon-only actions (`check` = confirm,
+  `done_all` = mark completed) were unreadable, so they're now **labelled buttons**: Proof · Confirm ·
+  Complete · Cancel.
 - 2026-07-16 — **Perf: pin Vercel to Singapore + live operator views.** Added `vercel.json`
   (`regions: ["sin1"]`) so functions run beside the Atlas cluster (AWS ap-southeast-1) instead of the
   default `iad1` — every DB round trip was crossing the Pacific (~220ms × several queries/page ≈ the

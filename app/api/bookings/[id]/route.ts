@@ -55,7 +55,11 @@ export const PATCH = apiHandler(async (
   // and may not edit notes or set any other status.
   const admin = await requireAdmin();
   if (admin) {
-    if (!canAccessCourt(admin, String(booking.courtId))) {
+    // findBooking() populates courtId, so this is a Court *document* — take its
+    // _id. String()-ing the document produced a non-id string, which made
+    // canAccessCourt always fail and 403'd every owner action on a booking.
+    const courtId = (booking.courtId as any)?._id ?? booking.courtId;
+    if (!canAccessCourt(admin, String(courtId))) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   } else if (body.status !== "CANCELLED" || body.notes !== undefined) {
