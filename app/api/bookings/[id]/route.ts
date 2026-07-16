@@ -1,10 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Booking from "@/models/Booking";
+import Payment from "@/models/Payment";
+import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 import { apiHandler, parseJson } from "@/lib/apiError";
+import { sendOwnerBookingCancelled } from "@/lib/mailgun";
+import { formatDate, formatTime } from "@/lib/utils";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +66,35 @@ export const PATCH = apiHandler(async (
   if (admin && body.notes !== undefined) booking.notes = body.notes;
   await booking.save();
 
-  // Availability is derived from booking status, so cancelling a booking
-  // automatically frees those hours — no slot bookkeeping required.
+  // When a booking is cancelled: release any pending payment so it leaves the
+  // owner's verification queue, and notify the owner (unless they cancelled it).
+  // Availability is derived from status, so the hours free up automatically.
+  if (body.status === "CANCELLED") {
+    const court = booking.courtId as unknown as { _id: unknown; name?: string; adminId?: unknown };
+    // Reject any pending payment for this booking (by bookingId, so it works even
+    // if booking.paymentId was never linked) → it leaves the owner's queue.
+    await Payment.updateMany(
+      { bookingId: booking._id, status: "PENDING" },
+      { $set: { status: "REJECTED", rejectionReason: "Booking cancelled by the player." } }
+    );
+    const cancelledByOwner = !!admin && admin.role === "OWNER";
+    if (court?.adminId && !cancelledByOwner) {
+      const owner = await User.findById(court.adminId).select("email").lean<{ email: string }>();
+      if (owner?.email) {
+        sendOwnerBookingCancelled({
+          to: owner.email,
+          courtName: court.name ?? "your court",
+          playerName: booking.playerName,
+          date: formatDate(booking.date),
+          time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+          bookingRef: booking.bookingRef,
+        }).catch((err) => logError("owner-cancel-email", err, { bookingRef: booking.bookingRef }));
+      }
+    }
+    revalidatePath("/admin/payments");
+    revalidatePath("/admin/bookings");
+    revalidatePath("/admin");
+  }
+
   return NextResponse.json({ booking: serialize(booking) });
 });
