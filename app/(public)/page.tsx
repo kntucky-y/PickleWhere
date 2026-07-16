@@ -7,8 +7,9 @@ import { SectionHeading } from "@/components/shared/ui/SectionHeading";
 import { Icon } from "@/components/shared/Icon";
 import { buttonClass } from "@/components/shared/ui/Button";
 
-// ISR: courts/cities change rarely — serve cached HTML, refresh every 10 min.
-export const revalidate = 600;
+// ISR: serve cached HTML, refresh in the background every minute so new courts /
+// ratings surface quickly (mutations also revalidate their paths on write).
+export const revalidate = 60;
 
 // Section background photos. Each tries the local file first (drop your images
 // into public/images/), then falls back to a pickleball court photo so the page

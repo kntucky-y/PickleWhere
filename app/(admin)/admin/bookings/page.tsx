@@ -1,6 +1,7 @@
 import { getAdminSession } from "@/lib/session";
 import { getCourtBookings, getAllBookings } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AutoRefresh } from "@/components/shared/AutoRefresh";
 import { BookingsTable } from "@/components/admin/BookingsTable";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function AdminBookingsPage() {
 
   return (
     <AdminShell>
+      <AutoRefresh />
       <header>
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           System Management
