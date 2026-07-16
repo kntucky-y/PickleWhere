@@ -62,6 +62,7 @@
     --tertiary: 42 42 42;
     --deep-ink-fixed: 22 34 61;
     --court-green-fixed: 8 80 43;
+    --error-fixed: 186 26 26;
   }
 
   /* Dark theme — overrides for the tokens that flip (surfaces, ink, outlines,
@@ -85,6 +86,10 @@
     --outline-variant: 51 61 54;
     --deep-ink: 232 237 233;
     --court-green: 122 200 140;
+    /* The light-mode red (#BA1A1A) only reaches 2.7:1 on these dark surfaces, so
+       `text-error`/`border-error` lighten here. Red *backgrounds* carrying white
+       text must use the non-flipping `error-fixed` instead. */
+    --error: 255 180 171;
     --lime-soft: 30 46 33;
     --surface-tint: 122 200 140;
     --inverse-surface: 231 236 231;

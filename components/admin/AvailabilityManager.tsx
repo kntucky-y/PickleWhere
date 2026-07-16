@@ -163,12 +163,16 @@ export function AvailabilityManager({
                 key={s._id}
                 onClick={() => onHour(s)}
                 disabled={busy || booked}
+                // On hover the tile turns fixed lime, so its text must switch to the
+                // non-flipping ink or it stays near-white (unreadable) in dark mode.
+                // The hover must sit on the *tile* (`[&:hover>span]`) — `hover:[&>span]:`
+                // compiles to `> span:hover`, which misses the tile's padding.
                 className={`rounded-xl border border-outline-variant p-3 flex flex-col gap-1 text-left transition-colors ${
                   booked
                     ? "bg-surface-container-high cursor-not-allowed"
                     : blocked
-                    ? "bg-surface-variant hover:bg-pickle-volt"
-                    : "bg-surface hover:bg-pickle-volt"
+                    ? "bg-surface-variant hover:bg-pickle-volt [&:hover>span]:text-deep-ink-fixed"
+                    : "bg-surface hover:bg-pickle-volt [&:hover>span]:text-deep-ink-fixed"
                 }`}
               >
                 <span className="font-headline-md text-[18px] text-deep-ink">{formatTime(s.startTime)}</span>

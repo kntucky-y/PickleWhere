@@ -527,7 +527,7 @@ function SearchInner() {
           </button>
           <button
             onClick={() => useCompareStore.getState().clear()}
-            className="px-4 py-3 border-l border-white/30 font-label-bold text-label-bold uppercase hover:bg-error transition-colors"
+            className="px-4 py-3 border-l border-white/30 font-label-bold text-label-bold uppercase hover:bg-error-fixed transition-colors"
           >
             Clear
           </button>

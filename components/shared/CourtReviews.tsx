@@ -13,7 +13,10 @@ function Stars({ value, className = "" }: { value: number; className?: string })
   return (
     <span className={`inline-flex items-center ${className}`} aria-label={`${value} out of 5`}>
       {[0, 1, 2, 3, 4].map((i) => (
-        <Icon key={i} name="star" fill={i < rounded} className={i < rounded ? "text-court-green" : "text-outline-variant"} />
+        // Empty stars carry the "out of 5" scale, so they must stay visible: the
+        // dark `outline-variant` is a border tint (1.5:1 on dark surfaces) and
+        // disappears — `outline` keeps them ~4.8:1 without touching light mode.
+        <Icon key={i} name="star" fill={i < rounded} className={i < rounded ? "text-court-green" : "text-outline-variant dark:text-outline"} />
       ))}
     </span>
   );
@@ -143,7 +146,7 @@ export function CourtReviews({
                 <Icon
                   name="star"
                   fill={(hover || score) >= n}
-                  className={`text-[28px] ${(hover || score) >= n ? "text-court-green" : "text-outline-variant"} transition-colors`}
+                  className={`text-[28px] ${(hover || score) >= n ? "text-court-green" : "text-outline-variant dark:text-outline"} transition-colors`}
                 />
               </button>
             ))}

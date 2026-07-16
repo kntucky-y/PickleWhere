@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
   CONFIRMED: "bg-court-green-fixed text-white",
-  CANCELLED: "bg-error text-white",
+  CANCELLED: "bg-error-fixed text-white",
   COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 

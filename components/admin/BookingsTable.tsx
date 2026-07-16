@@ -34,7 +34,7 @@ type Row = {
 const BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
   CONFIRMED: "bg-court-green-fixed text-white",
-  CANCELLED: "bg-error text-white",
+  CANCELLED: "bg-error-fixed text-white",
   COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
@@ -162,7 +162,7 @@ export function BookingsTable({ initial }: { initial: Row[] }) {
                     {b.status !== "CANCELLED" && b.status !== "COMPLETED" && (
                       <button
                         onClick={() => setStatus(b._id, "CANCELLED")}
-                        className="inline-flex items-center gap-1 bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error font-label-bold text-label-bold uppercase hover:bg-error hover:text-white"
+                        className="inline-flex items-center gap-1 bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error font-label-bold text-label-bold uppercase hover:bg-error-fixed hover:text-white"
                       >
                         <Icon name="close" className="text-sm" /> Cancel
                       </button>

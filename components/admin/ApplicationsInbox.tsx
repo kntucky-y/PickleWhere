@@ -31,7 +31,7 @@ const BADGE: Record<string, string> = {
   CONTACTED: "bg-surface-variant text-deep-ink",
   APPROVED: "bg-pickle-volt text-deep-ink-fixed",
   ONBOARDED: "bg-court-green-fixed text-white",
-  REJECTED: "bg-error text-white",
+  REJECTED: "bg-error-fixed text-white",
 };
 
 export function ApplicationsInbox({
@@ -297,7 +297,7 @@ function Action({
   const cls = primary
     ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white border-court-green shadow-hard-sm"
     : danger
-    ? "border-error text-error hover:bg-error hover:text-white"
+    ? "border-error text-error hover:bg-error-fixed hover:text-white"
     : "border-deep-ink hover:bg-surface-container";
   return (
     <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 rounded-full border transition-colors ${cls}`}>
