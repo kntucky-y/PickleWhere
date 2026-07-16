@@ -180,6 +180,10 @@ a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
   `remotePatterns` and not using CSP nonces/rewrites/i18n.
 
 ## Deployment (Vercel)
+**Region (perf-critical):** `vercel.json` pins functions to **`sin1` (Singapore)** to sit next to the
+Atlas cluster (**AWS ap-southeast-1**, 3-node replica set). Vercel defaults to `iad1` (US-East), which
+put every query ~220ms across the Pacific — pages make several queries, so loads/logins took ~5s.
+**Keep the Vercel region and the Atlas region the same**; if the cluster ever moves, move this too.
 GitHub repo auto-deploys `main`. Set env vars (Production scope): `MONGODB_URI` (Atlas, NOT
 localhost), `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the live URL — set after first deploy, then
 redeploy), `CLOUDINARY_*`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` (mg.moodiary.dev, US region),
@@ -189,6 +193,13 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Perf: pin Vercel to Singapore + live operator views.** Added `vercel.json`
+  (`regions: ["sin1"]`) so functions run beside the Atlas cluster (AWS ap-southeast-1) instead of the
+  default `iad1` — every DB round trip was crossing the Pacific (~220ms × several queries/page ≈ the
+  ~5s loads/logins seen in the demo). Also: `AutoRefresh` (visibility-aware polling + refresh on tab
+  focus) on the operator dashboard/bookings/payments so new bookings appear without a manual reload,
+  and booking/payment **creation** now `revalidatePath`s the operator views (only status *changes*
+  did before, so fresh records looked missing). Home ISR 600s→60s.
 - 2026-07-16 — **Owner booking emails + cancel fixes.** The court **owner** is now emailed when a
   player submits a payment (`sendOwnerNewBooking`, in `POST /api/payments` via `court.adminId`) and
   when a player cancels (`sendOwnerBookingCancelled`). **Cancel bug:** cancelling a booking
