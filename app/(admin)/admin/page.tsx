@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
   CONFIRMED: "bg-court-green-fixed text-white",
-  CANCELLED: "bg-error text-white",
+  CANCELLED: "bg-error-fixed text-white",
   COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
@@ -191,14 +191,17 @@ function StatCard({
   accentClass?: string;
   highlight?: boolean;
 }) {
-  const accent = highlight ? "text-deep-ink" : accentClass;
+  // Highlight cards sit on the fixed lime, so their text must use the
+  // non-flipping ink — the flipping `text-deep-ink` turns near-white in dark
+  // mode and washes out against the lime.
+  const accent = highlight ? "text-deep-ink-fixed" : accentClass;
   return (
     <div className={`border border-outline-variant rounded-2xl shadow-hard p-6 flex flex-col justify-between min-h-[150px] relative overflow-hidden hover:-translate-y-1 transition-transform ${highlight ? "bg-pickle-volt" : "bg-surface-container-lowest"}`}>
       <div className="absolute top-2 right-2">
         <Icon name={icon} className={accent} fill />
       </div>
       <h2 className={`font-label-bold text-label-bold uppercase tracking-widest ${accent}`}>{label}</h2>
-      <div className="font-display-lg text-display-lg text-deep-ink leading-none">{value}</div>
+      <div className={`font-display-lg text-display-lg leading-none ${highlight ? "text-deep-ink-fixed" : "text-deep-ink"}`}>{value}</div>
     </div>
   );
 }

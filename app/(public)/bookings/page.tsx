@@ -18,7 +18,7 @@ type Filter = (typeof FILTERS)[number];
 const STATUS_BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
   CONFIRMED: "bg-court-green-fixed text-white",
-  CANCELLED: "bg-error text-white",
+  CANCELLED: "bg-error-fixed text-white",
   COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
 
@@ -170,7 +170,7 @@ function BookingsInner() {
               {(b.status === "PENDING" || b.status === "CONFIRMED") && (
                 <button
                   onClick={() => cancelBooking(b)}
-                  className="font-button-text text-button-text uppercase rounded-full border border-error text-error px-4 py-2 hover:bg-error hover:text-white transition-colors"
+                  className="font-button-text text-button-text uppercase rounded-full border border-error text-error px-4 py-2 hover:bg-error-fixed hover:text-white transition-colors"
                 >
                   Cancel
                 </button>

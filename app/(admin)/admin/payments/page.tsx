@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const BADGE: Record<string, string> = {
   PENDING: "bg-surface-variant text-deep-ink",
   VERIFIED: "bg-court-green-fixed text-white",
-  REJECTED: "bg-error text-white",
+  REJECTED: "bg-error-fixed text-white",
 };
 
 export default async function AdminPaymentsPage() {

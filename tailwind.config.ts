@@ -63,6 +63,7 @@ const config: Config = {
         "on-error-container": "rgb(var(--on-error-container) / <alpha-value>)",
         "on-tertiary-fixed": "rgb(var(--on-tertiary-fixed) / <alpha-value>)",
         "error": "rgb(var(--error) / <alpha-value>)",
+        "error-fixed": "rgb(var(--error-fixed) / <alpha-value>)",
         "secondary": "rgb(var(--secondary) / <alpha-value>)",
         "on-tertiary-fixed-variant": "rgb(var(--on-tertiary-fixed-variant) / <alpha-value>)",
         "secondary-fixed-dim": "rgb(var(--secondary-fixed-dim) / <alpha-value>)",

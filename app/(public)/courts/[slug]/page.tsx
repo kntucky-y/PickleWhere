@@ -10,8 +10,10 @@ import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { amenityIcon } from "@/lib/amenities";
 import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
 
-// ISR: court detail is near-static — cache per slug, refresh every 10 min.
-export const revalidate = 600;
+// ISR: court detail is near-static, so it's cached per slug. Owner writes purge it
+// immediately via revalidateCourt(); this is just the backstop for anything that
+// changes without a write (e.g. a new review's rating), so keep it short.
+export const revalidate = 60;
 
 export default async function CourtDetailPage({
   params,

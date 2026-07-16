@@ -290,7 +290,7 @@ export function UnitsManager({
               {/* No per-court Save — the section-level button above saves every
                   edited court at once (and only appears when there are changes). */}
               <div className="col-span-2 md:col-span-6 flex gap-2">
-                <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error hover:text-white transition-colors">
+                <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error-fixed hover:text-white transition-colors">
                   Remove
                 </button>
               </div>

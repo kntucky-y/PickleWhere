@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const STATUS_META: Record<string, { label: string; className: string; icon: string }> = {
   PENDING: { label: "Pending Verification", className: "bg-surface-variant text-deep-ink", icon: "hourglass_top" },
   CONFIRMED: { label: "Confirmed", className: "bg-court-green-fixed text-white", icon: "check_circle" },
-  CANCELLED: { label: "Cancelled", className: "bg-error text-white", icon: "cancel" },
+  CANCELLED: { label: "Cancelled", className: "bg-error-fixed text-white", icon: "cancel" },
   COMPLETED: { label: "Completed", className: "bg-deep-ink-fixed text-pickle-volt", icon: "verified" },
 };
 

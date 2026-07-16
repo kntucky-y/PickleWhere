@@ -119,11 +119,13 @@ Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle
 live in `app/globals.css` (`:root` = light, `.dark` = the tokens that flip — surfaces, `on-*`,
 `outline*`, and `deep-ink`/`court-green`/`lime-soft` as *text*). Theme is managed by **next-themes**
 (`components/shared/ThemeProvider.tsx`, `attribute="class"`, system default) with a
-`ThemeToggle` in the navbar + admin sidebar. **Gotcha:** `deep-ink` and `court-green` flip light for
-text, so brand **backgrounds** with white text must use the fixed `bg-deep-ink-fixed` /
-`bg-court-green-fixed`, and text sitting on the lime accents uses `text-deep-ink-fixed`. Use surface
-tokens (e.g. `bg-surface-container-lowest`) instead of literal `bg-white`. The Google Map switches to
-a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
+`ThemeToggle` in the navbar + admin sidebar. **Gotcha:** `deep-ink`, `court-green` and `error` flip
+for text, so brand/status **backgrounds** with white text must use the fixed `bg-deep-ink-fixed` /
+`bg-court-green-fixed` / `bg-error-fixed`, and text sitting on the lime accents uses
+`text-deep-ink-fixed`. Use surface tokens (e.g. `bg-surface-container-lowest`) instead of literal
+`bg-white`. The Google Map switches to a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
+**Hover variants:** `hover:[&>child]:…` compiles to `> child:hover` (fires only over the child) —
+write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 
 ## Critical conventions & gotchas (hard-won — don't reintroduce)
 - **Dates/timezone:** NEVER `new Date().toISOString().slice(0,10)` (UTC → off-by-one in Cebu+8).
@@ -198,6 +200,25 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-16 — **Dark mode: error red, empty stars, lime hover states + court-detail ISR 600→60.**
+  Audited every admin/owner + public page in dark mode by compositing each text node's effective
+  background and computing its WCAG contrast ratio. Three real defects:
+  **(1) `--error` never flipped** — it stayed the light-mode `#BA1A1A`, so `text-error`/`border-error`
+  (the Reject button, field validation messages) measured **2.69:1** on the dark surfaces. But
+  `bg-error` is paired with **white text** in the CANCELLED/REJECTED badges, so the token couldn't
+  simply be lightened. Applied the existing flipping-vs-fixed pattern: `--error` now flips to
+  `255 180 171` in `.dark` (text → **10.23:1**), and a new **`--error-fixed`** (`186 26 26`, no dark
+  override) backs the badges — all 14 `bg-error` usages swapped to `bg-error-fixed`, so **light mode
+  is unchanged** (6.46:1 both before and after) and white-on-red badges stay readable.
+  **(2) Empty stars invisible** — `Stars`/the review picker painted unfilled stars with
+  `text-outline-variant`, a *border* tint that is `51 61 54` in dark → **1.54:1**, so a 4-star rating
+  showed four stars and no scale. Now `text-outline-variant dark:text-outline` (**4.78:1**, light
+  untouched). **(3) Lime hover ink** — `hover:[&>span]:text-deep-ink-fixed` on the availability tiles
+  compiles to `> span:hover`, i.e. it only fires with the cursor **on the text**; hovering the tile's
+  padding left near-white ink on lime. Corrected to `[&:hover>span]:…` → `:hover > span` (verified:
+  cursor on padding, ink resolves to `rgb(22,34,61)` at **10.06:1**). See the new hover-variant note
+  in the Design system gotcha. Also lowered `/courts/[slug]` `revalidate` 600→60 (owner writes
+  already purge it via `revalidateCourt()`; this is just the no-write backstop, e.g. a new review).
 - 2026-07-16 — **Un-bookable courts kept showing "Book Now" on Find Courts.** Flipping a court to
   not-bookable didn't reach the public list, because **two** caches held the old value and **nothing
   purged either**: `GET /api/courts` sent `s-maxage=120, stale-while-revalidate=600`, so the Vercel

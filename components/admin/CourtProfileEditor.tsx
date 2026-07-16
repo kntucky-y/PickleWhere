@@ -113,7 +113,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
                 <img src={src} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
                 <button
                   onClick={() => setPhotos((p) => p.filter((_, idx) => idx !== i))}
-                  className="absolute top-1 right-1 bg-error text-white w-6 h-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                  className="absolute top-1 right-1 bg-error-fixed text-white w-6 h-6 rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
                 >
                   <Icon name="close" className="text-sm" />
                 </button>
