@@ -11,8 +11,10 @@ import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/sessio
 export const dynamic = "force-dynamic";
 
 /** Purge every surface that renders a court's bookability/details.
- *  The detail page is ISR'd (revalidate=600) and would otherwise keep showing
- *  a stale "Book Now" for up to 10 minutes after an owner flips isBookable. */
+ *  The detail page is prerendered + ISR'd (revalidate=60) and would otherwise
+ *  keep showing a stale "Book Now" after an owner flips isBookable. Unlike a
+ *  route handler's CDN Cache-Control, a page's ISR entry IS purged by
+ *  revalidatePath — verified by toggling isBookable against a prod build. */
 function revalidateCourt(slug?: string) {
   if (slug) revalidatePath(`/courts/${slug}`);
   revalidatePath("/courts");

@@ -34,5 +34,14 @@ const PaymentSchema = new Schema<IPayment>(
   { timestamps: true }
 );
 
+// Payment had no indexes at all, so every read was a collection scan — including
+// the owner's verification queue, which the dashboard re-runs on each poll.
+// The owner queue: find({courtId, status:"PENDING"}), sorted first-come-first-served.
+PaymentSchema.index({ courtId: 1, status: 1, createdAt: 1 });
+// Releasing a cancelled booking's payment: updateMany({bookingId, status:"PENDING"}).
+PaymentSchema.index({ bookingId: 1 });
+// Platform-admin queue across every court: find({status:"PENDING"}).
+PaymentSchema.index({ status: 1 });
+
 export default mongoose.models.Payment ||
   mongoose.model<IPayment>("Payment", PaymentSchema);

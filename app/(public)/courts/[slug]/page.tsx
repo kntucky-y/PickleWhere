@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { getCourtBySlug, getCourtUnits, getCourtReviews } from "@/lib/data";
+import { getCourtBySlug, getCourtUnits, getCourtReviews, getCourtSlugs } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
@@ -15,18 +15,31 @@ import { priceLabel, hasNightPricing, nightStartLabel } from "@/lib/pricing";
 // changes without a write (e.g. a new review's rating), so keep it short.
 export const revalidate = 60;
 
-export default async function CourtDetailPage({
-  params,
-  searchParams,
-}: {
-  params: { slug: string };
-  searchParams: { date?: string };
-}) {
+/**
+ * Required for the cache to engage at all: a dynamic segment with no
+ * generateStaticParams is rendered on demand on EVERY request, which made each
+ * court view run its queries again and ignore `revalidate`. Courts not listed
+ * here (added after a deploy) still render on demand — dynamicParams defaults to
+ * true — and are cached from then on.
+ */
+export async function generateStaticParams() {
+  try {
+    return (await getCourtSlugs()).map((slug) => ({ slug }));
+  } catch {
+    // Never fail the build on a DB hiccup — fall back to on-demand rendering.
+    return [];
+  }
+}
+
+export default async function CourtDetailPage({ params }: { params: { slug: string } }) {
   const court = await getCourtBySlug(params.slug);
   if (!court) notFound();
 
-  const units = await getCourtUnits(court._id);
-  const reviews = await getCourtReviews(court._id);
+  // Both only need court._id, so they go out together rather than back-to-back.
+  const [units, reviews] = await Promise.all([
+    getCourtUnits(court._id),
+    getCourtReviews(court._id),
+  ]);
 
   const FALLBACK_PHOTO = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=75";
   // Up to 4 real photos; always show at least one so the gallery is never empty.
@@ -180,7 +193,7 @@ export default async function CourtDetailPage({
         </div>
 
         <div className="lg:col-span-4">
-          <BookingBox court={court} initialDate={searchParams.date} />
+          <BookingBox court={court} />
         </div>
       </div>
     </main>
