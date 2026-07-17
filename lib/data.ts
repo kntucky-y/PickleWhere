@@ -7,6 +7,7 @@ import CourtUnit from "@/models/CourtUnit";
 import PartnerApplication from "@/models/PartnerApplication";
 import Review from "@/models/Review";
 import { serialize } from "./serialize";
+import { signedUrl } from "./cloudinary";
 import { todayStr } from "./utils";
 import { CourtDTO, CourtUnitDTO, BookingDTO, PaymentDTO, ReviewDTO } from "@/types";
 
@@ -102,13 +103,30 @@ export async function getAdminStats(courtId: string) {
   return { pendingPayments, todayBookings, weekBookings, utilization };
 }
 
+/**
+ * Payment proofs are stored privately, so the URL the operator's UI renders is
+ * minted here — signed, at read time, and never persisted. `screenshotUrl` keeps
+ * its name so the components don't care where the link came from; rows predating
+ * the change still carry a plain URL and pass straight through.
+ */
+function withProof<T extends Record<string, any>>(payment: T): T {
+  if (!payment) return payment;
+  return { ...payment, screenshotUrl: signedUrl(payment.screenshotId ?? payment.screenshotUrl) };
+}
+
+/** Same, for a booking whose paymentId has been populated. */
+function withBookingProof<T extends Record<string, any>>(booking: T): T {
+  if (!booking?.paymentId || typeof booking.paymentId !== "object") return booking;
+  return { ...booking, paymentId: withProof(booking.paymentId) };
+}
+
 export async function getPendingPayments(courtId: string) {
   await connectDB();
   const payments = await Payment.find({ courtId, status: "PENDING" })
     .populate("bookingId")
     .sort({ createdAt: 1 })
     .lean();
-  return serialize<any[]>(payments);
+  return serialize<any[]>(payments).map(withProof);
 }
 
 export async function getCourtPayments(courtId: string) {
@@ -117,7 +135,7 @@ export async function getCourtPayments(courtId: string) {
     .populate("bookingId")
     .sort({ createdAt: -1 })
     .lean();
-  return serialize<any[]>(payments);
+  return serialize<any[]>(payments).map(withProof);
 }
 
 export async function getCourtBookings(
@@ -129,7 +147,7 @@ export async function getCourtBookings(
   if (opts.status) q.status = opts.status;
   if (opts.date) q.date = opts.date;
   const bookings = await Booking.find(q).populate("paymentId").sort({ date: 1, startTime: 1 }).lean();
-  return serialize<any[]>(bookings);
+  return serialize<any[]>(bookings).map(withBookingProof);
 }
 
 /** Distinct cities present in active courts — drives the city filter dropdown. */
@@ -186,7 +204,7 @@ export async function getAllBookings(opts: { status?: string; date?: string } = 
     .populate("paymentId")
     .sort({ date: -1, startTime: 1 })
     .lean();
-  return serialize<any[]>(bookings);
+  return serialize<any[]>(bookings).map(withBookingProof);
 }
 
 export async function getAllPayments() {
@@ -195,7 +213,7 @@ export async function getAllPayments() {
     .populate({ path: "bookingId", populate: { path: "courtId", select: "name slug" } })
     .sort({ createdAt: -1 })
     .lean();
-  return serialize<any[]>(payments);
+  return serialize<any[]>(payments).map(withProof);
 }
 
 export async function getAllCourts(): Promise<CourtDTO[]> {
@@ -224,7 +242,11 @@ export async function getUnclaimedCourts(): Promise<CourtDTO[]> {
 export async function getApplications() {
   await connectDB();
   const applications = await PartnerApplication.find({}).sort({ createdAt: -1 }).lean();
-  return serialize<any[]>(applications);
+  // Proof-of-ownership documents are private; sign them for the admin viewing them.
+  return serialize<any[]>(applications).map((a) => ({
+    ...a,
+    documents: (a.documents ?? []).map(signedUrl),
+  }));
 }
 
 export async function getPendingApplicationCount(): Promise<number> {

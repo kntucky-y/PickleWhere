@@ -7,7 +7,10 @@ export interface IPayment extends Document {
   courtId: mongoose.Types.ObjectId;
   amount: number;
   gcashRef: string;
-  screenshotUrl: string;
+  /** Legacy: a public Cloudinary URL. New proofs use screenshotId instead. */
+  screenshotUrl?: string;
+  /** Private Cloudinary id — resolve with signedUrl() before showing it. */
+  screenshotId?: string;
   status: PaymentStatus;
   verifiedAt?: Date;
   verifiedBy?: mongoose.Types.ObjectId;
@@ -21,7 +24,10 @@ const PaymentSchema = new Schema<IPayment>(
     courtId: { type: Schema.Types.ObjectId, ref: "Court", required: true },
     amount: { type: Number, required: true },
     gcashRef: { type: String, required: true },
-    screenshotUrl: { type: String, required: true },
+    // Not required: rows created before proofs were private have screenshotUrl,
+    // rows created after have screenshotId.
+    screenshotUrl: { type: String },
+    screenshotId: { type: String },
     status: {
       type: String,
       enum: ["PENDING", "VERIFIED", "REJECTED"],

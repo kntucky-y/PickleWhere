@@ -22,7 +22,12 @@ export function PartnerApplyForm() {
     numberOfCourts: "",
     message: "",
   });
-  const [documents, setDocuments] = useState<{ name: string; url: string; isImage: boolean }[]>([]);
+  // `id` is the private Cloudinary id submitted with the application; `preview` is
+  // the local data URI — the uploaded file is no longer readable by URL, and the
+  // applicant already has it in the browser, so there's nothing to fetch back.
+  const [documents, setDocuments] = useState<
+    { name: string; id: string; preview: string; isImage: boolean }[]
+  >([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
@@ -51,7 +56,7 @@ export function PartnerApplyForm() {
         // Images are downscaled/compressed client-side so big phone photos fit.
         const dataUri = await toUploadDataUri(file);
         const { data } = await axios.post("/api/applications/upload", { file: dataUri });
-        setDocuments((d) => [...d, { name: file.name, url: data.url, isImage }]);
+        setDocuments((d) => [...d, { name: file.name, id: data.id, preview: dataUri, isImage }]);
       }
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Upload failed.");
@@ -71,7 +76,7 @@ export function PartnerApplyForm() {
       await axios.post("/api/applications", {
         ...form,
         numberOfCourts: form.numberOfCourts ? Number(form.numberOfCourts) : undefined,
-        documents: documents.map((d) => d.url),
+        documents: documents.map((d) => d.id),
       });
       setDone(true);
     } catch (e: any) {
@@ -135,15 +140,16 @@ export function PartnerApplyForm() {
           <ul className="space-y-2 mb-3">
             {documents.map((d, i) => (
               <li key={i} className="flex items-center justify-between gap-2 border border-outline-variant rounded-lg bg-surface-container-lowest px-3 py-2">
-                <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-court-green underline font-body-md text-sm min-w-0">
+                <span className="flex items-center gap-2 font-body-md text-sm min-w-0">
                   {d.isImage ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={d.url} alt={d.name} className="h-10 w-10 object-cover border-2 border-deep-ink flex-shrink-0" />
+                    <img src={d.preview} alt={d.name} className="h-10 w-10 object-cover border-2 border-deep-ink flex-shrink-0" />
                   ) : (
                     <Icon name="description" className="text-2xl flex-shrink-0" />
                   )}
                   <span className="truncate">{d.name}</span>
-                </a>
+                  <Icon name="check_circle" className="text-court-green text-base flex-shrink-0" fill />
+                </span>
                 <button type="button" onClick={() => setDocuments((x) => x.filter((_, j) => j !== i))} className="text-error flex-shrink-0" aria-label="Remove">
                   <Icon name="close" />
                 </button>

@@ -195,10 +195,17 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   Cloudinary, Unsplash, and the font hosts; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next
   hydration + Maps). **If you add a new external origin (script/img/connect), add it to the CSP** or
   it'll be blocked.
-- **Known follow-ups (not yet done):** payment screenshots + partner ID docs are still on **public**
-  Cloudinary URLs (should move to `type:authenticated` + signed URLs); `npm audit` flags Next.js
-  advisories that only resolve in a **major** upgrade (14→15/16) — partly mitigated by our specific
-  `remotePatterns` and not using CSP nonces/rewrites/i18n.
+- **Private proofs are `type:authenticated` + signed URLs.** Payment screenshots and partner
+  proof-of-ownership docs go up via `uploadPrivate()` (`lib/cloudinary.ts`), which stores an opaque
+  `"<resourceType>:<publicId>"` id — **never a URL**. `signedUrl(id)` mints the viewable link at read
+  time (`withProof`/`withBookingProof` in `lib/data.ts`, and `/api/payments` GET). Unsigned requests
+  get **401**. Rows created before this hold a plain `https` URL and `signedUrl()` passes them through,
+  so no migration was needed. Court photos stay **public** (`uploadImage`) — they're on the public site.
+  **Gotcha: PDFs must upload as `resource_type:"raw"`** — Cloudinary refuses to deliver a PDF stored
+  under `image` (account-level restriction), which is why partner PDFs 401'd even for admins before.
+- **Known follow-ups (not yet done):** `npm audit` flags Next.js advisories that only resolve in a
+  **major** upgrade (14→15/16) — partly mitigated by our specific `remotePatterns` and not using CSP
+  nonces/rewrites/i18n.
 
 ## Deployment (Vercel)
 **Region (perf-critical):** `vercel.json` pins functions to **`sin1` (Singapore)** to sit next to the
@@ -214,6 +221,21 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-17 — **Payment proofs + partner ID docs are now private (and PDFs finally deliver).**
+  Closed the last open security follow-up: GCash receipts and proof-of-ownership documents were on
+  **public** Cloudinary URLs — anyone with (or guessing) the link could read a stranger's receipt or
+  government ID. They now upload with `type:"authenticated"` via **`uploadPrivate()`**, which returns
+  an opaque `"<resourceType>:<publicId>"` id; the DB stores that id (`Payment.screenshotId`, and
+  `PartnerApplication.documents[]`), never a URL. **`signedUrl()`** mints a signed link at read time
+  for the already-authorised operator (`withProof`/`withBookingProof` in `lib/data.ts` + `/api/payments`
+  GET), so the components still just read `screenshotUrl` and needed no changes. Verified against the
+  live account: signed → **200**, same URL with the signature stripped → **401**, and in the owner's
+  queue the new proof renders while a legacy row still passes through.
+  **Second bug found while testing: partner PDFs never displayed at all** — Cloudinary blocks PDF
+  delivery under the `image` resource type, so the old `resource_type:"auto"` upload 401'd for admins
+  too; PDFs now go up as `raw` and deliver. No migration: pre-existing rows hold an `https` URL and
+  `signedUrl()` returns it unchanged. `/api/applications/upload` now returns `{id}` instead of `{url}`,
+  so `PartnerApplyForm` previews the file from the local data URI it already has.
 - 2026-07-16 — **Perf: the court page was never actually cached + Payment had no indexes.**
   `/courts/[slug]` carried `export const revalidate` but was **rendered from scratch on every
   request** — measured: 5 requests → **15 DB queries**, `Cache-Control: private, no-cache, no-store`.
