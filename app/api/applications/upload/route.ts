@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uploadDocument } from "@/lib/cloudinary";
+import { uploadPrivate } from "@/lib/cloudinary";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { apiHandler, parseJson, ApiError } from "@/lib/apiError";
 import { logError } from "@/lib/logger";
@@ -8,8 +8,11 @@ export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8MB
 
-// POST /api/applications/upload { file: dataUri } → { url }
+// POST /api/applications/upload { file: dataUri } → { id }
 // Public (applicants aren't logged in). Accepts images and PDFs only.
+// Returns a private asset id, not a URL: proof-of-ownership documents (IDs,
+// permits) must not be readable by anyone holding the link. The applicant
+// previews the file locally; only an admin gets a signed URL for it.
 export const POST = apiHandler(async (req: NextRequest) => {
   const limited = await enforceRateLimit(req, "app-upload", { limit: 20, windowSec: 600 });
   if (limited) return limited;
@@ -27,12 +30,12 @@ export const POST = apiHandler(async (req: NextRequest) => {
   if ((b64.length * 3) / 4 > MAX_BYTES) {
     return NextResponse.json({ error: "File too large (max 8MB)." }, { status: 413 });
   }
-  let url: string;
+  let id: string;
   try {
-    url = await uploadDocument(file);
+    id = await uploadPrivate(file);
   } catch (err) {
     logError("application-upload", err);
     throw new ApiError(502, "Couldn't upload your document. Please try again.");
   }
-  return NextResponse.json({ url });
+  return NextResponse.json({ id });
 });

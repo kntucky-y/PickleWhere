@@ -6,7 +6,7 @@ import Payment from "@/models/Payment";
 import Booking from "@/models/Booking";
 import Court from "@/models/Court";
 import User from "@/models/User";
-import { uploadImage } from "@/lib/cloudinary";
+import { uploadPrivate, signedUrl } from "@/lib/cloudinary";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin } from "@/lib/session";
 import { enforceRateLimit } from "@/lib/rateLimit";
@@ -42,9 +42,12 @@ export const POST = apiHandler(async (req: NextRequest) => {
   const booking = await Booking.findById(bookingId);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
-  let screenshotUrl: string;
+  // A GCash receipt carries the payer's name and reference — upload it privately
+  // so it can't be read from the URL alone; only the verifying operator sees a
+  // signed link (lib/data.ts signs it at read time).
+  let screenshotId: string;
   try {
-    screenshotUrl = await uploadImage(screenshot, "picklewhere/payments");
+    screenshotId = await uploadPrivate(screenshot, "picklewhere/payments");
   } catch (err) {
     logError("payment-upload", err, { bookingId });
     throw new ApiError(502, "Couldn't upload your payment screenshot. Please try again.");
@@ -55,7 +58,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
     courtId: booking.courtId,
     amount: booking.amount,
     gcashRef,
-    screenshotUrl,
+    screenshotId,
     status: "PENDING",
   });
 
@@ -121,5 +124,10 @@ export const GET = apiHandler(async (req: NextRequest) => {
     .populate({ path: "bookingId", populate: { path: "courtId", select: "name slug" } })
     .sort({ createdAt: -1 })
     .lean();
-  return NextResponse.json({ payments: serialize(payments) });
+  // Proofs are private — mint a signed link for this (already authorised) operator.
+  const signed = serialize<any[]>(payments).map((p) => ({
+    ...p,
+    screenshotUrl: signedUrl(p.screenshotId ?? p.screenshotUrl),
+  }));
+  return NextResponse.json({ payments: signed });
 });
