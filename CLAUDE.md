@@ -221,6 +221,23 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-17 — **Consolidated the owner's Bookings vs Payments tabs.** Verification lived on the
+  **Payments** tab (Approve/Reject via `PaymentVerifyCard`) while booking status lived on **Bookings**,
+  so the owner worked in two places and the two "confirm" paths diverged (Bookings' old "Confirm"
+  hit `/api/bookings/[id]` and bypassed the first-come-first-verified slot release). Now **all actions
+  live on Bookings**: a PENDING booking whose payment is in shows **Proof · Approve · Reject**, where
+  Approve/Reject call `PATCH /api/payments/[id]` (the real flow — confirms the booking, releases every
+  overlapping PENDING loser, emails everyone); CONFIRMED shows **Complete · Cancel**. Rows needing
+  action float to the top. **Payments** is now a **read-only history** (`PaymentsTable`) — a clean
+  rounded table (was the old `border-2 border-deep-ink` neo-brutalist block) with an All/PENDING/
+  VERIFIED/REJECTED filter and a **View** proof button, no verify controls. The dashboard's "Action
+  Required: Payments" is a compact summary linking to Bookings instead of embedding the verifier.
+  Extracted a shared **`ProofModal`** (`components/admin/ProofModal.tsx`, `proofOf` helper) used by both
+  tables; **deleted `PaymentVerifyCard`** (now unused). Only OWNERs get Approve/Reject (`canProcess`);
+  platform admins see "Owner verifies". **Also fixed a latent bug from a prior entry:** the proof
+  modal heading used `font-display text-title-md`, which aren't tokens — swapped to `font-headline-md`.
+  Verified end-to-end in the Preview (owner login → approve → booking flips CONFIRMED → payment shows
+  VERIFIED in history), light + dark.
 - 2026-07-17 — **Payment proofs + partner ID docs are now private (and PDFs finally deliver).**
   Closed the last open security follow-up: GCash receipts and proof-of-ownership documents were on
   **public** Cloudinary URLs — anyone with (or guessing) the link could read a stranger's receipt or
