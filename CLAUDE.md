@@ -221,6 +221,13 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-17 — **Bookings table redesign: action buttons no longer cramped/clipped.** The 8-column
+  table + a 3-button action group overflowed the admin content width, so the buttons wrapped into a
+  tall stack and got clipped at the edge (you had to scroll right to click them). Slimmed to 6 columns
+  (booking ref folded into the player cell; Date+Time merged into one stacked "Schedule" column) and
+  made the actions a **right-aligned, non-wrapping** group of uniform pill buttons (shared `actBtn`/
+  `neutralBtn`/`dangerBtn` classes) that now fits with no horizontal scroll. Verified in the Preview
+  (pending → Proof/Approve/Reject, confirmed → Complete/Cancel, terminal → dash) in light + dark.
 - 2026-07-17 — **Show-password on both logins, reject via in-app modal, "payment" wording.**
   Player + operator login now use the shared `PasswordInput` (eye toggle) instead of a bare
   `type="password"` (owner-setup + reset still use plain inputs — they're set-password flows, not
