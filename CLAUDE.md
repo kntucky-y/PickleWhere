@@ -221,6 +221,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-17 — **Show-password on both logins, reject via in-app modal, "payment" wording.**
+  Player + operator login now use the shared `PasswordInput` (eye toggle) instead of a bare
+  `type="password"` (owner-setup + reset still use plain inputs — they're set-password flows, not
+  logins). **Reject payment** no longer uses a native `window.prompt()` for the reason — that's blocked
+  in sandboxed iframes (it threw, so the PATCH never fired) and is a poor UX; it's now a proper in-app
+  reason modal in `BookingsTable` (`approve()` / `confirmReject()` replace the old `verifyPayment()`).
+  Payments page copy: "every **GCash** payment" → "every payment". Verified end-to-end in the Preview:
+  approve → CONFIRMED, reject-with-reason → booking CANCELLED + payment REJECTED (reason persisted),
+  and both login eye-toggles reveal the password. **Note (process):** the CI failure email was from a
+  botched split commit (`1754054`) that deleted `PaymentVerifyCard` while pages still imported it —
+  `type-check` failed; the follow-up commit fixed it and HEAD is green. Push atomic commits.
 - 2026-07-17 — **Consolidated the owner's Bookings vs Payments tabs.** Verification lived on the
   **Payments** tab (Approve/Reject via `PaymentVerifyCard`) while booking status lived on **Bookings**,
   so the owner worked in two places and the two "confirm" paths diverged (Bookings' old "Confirm"
