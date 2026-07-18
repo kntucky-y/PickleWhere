@@ -137,6 +137,12 @@ export function BookingsTable({
     .filter((r) => (filter === "All" ? true : r.status === filter))
     .sort((a, b) => priority(a) - priority(b));
 
+  // One consistent shape for every row action so the group reads as a set.
+  const actBtn =
+    "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase whitespace-nowrap transition-colors disabled:opacity-50";
+  const neutralBtn = `${actBtn} bg-surface-container-lowest text-deep-ink border border-outline-variant hover:border-deep-ink`;
+  const dangerBtn = `${actBtn} bg-surface-container-lowest text-error border border-error hover:bg-error-fixed hover:text-white`;
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -156,20 +162,21 @@ export function BookingsTable({
       </div>
 
       <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
-        <table className="w-full border-collapse min-w-[820px]">
+        <table className="w-full border-collapse min-w-[720px]">
           <thead className="bg-deep-ink-fixed text-white">
             <tr>
-              {["Booking ID", "Player", "Court", "Date", "Time", "Amount", "Status", "Actions"].map((h) => (
+              {["Booking", "Court", "Schedule", "Amount", "Status"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
                   {h}
                 </th>
               ))}
+              <th className="p-3 text-right font-label-bold text-label-bold uppercase">Actions</th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-8 text-center font-body-md text-on-surface-variant">
+                <td colSpan={6} className="p-8 text-center font-body-md text-on-surface-variant">
                   No bookings.
                 </td>
               </tr>
@@ -179,30 +186,29 @@ export function BookingsTable({
               const busy = busyId === b._id;
               const canVerify = canProcess && b.status === "PENDING" && p?.status === "PENDING";
               return (
-                <tr key={b._id} className="border-t border-outline-variant font-body-md text-body-md align-top">
-                  <td className="p-3 font-bold whitespace-nowrap">{b.bookingRef}</td>
+                <tr key={b._id} className="border-t border-outline-variant font-body-md text-body-md align-middle">
                   <td className="p-3">
-                    {b.playerName}
-                    <span className="block text-xs text-on-surface-variant">{b.playerEmail}</span>
+                    <div className="font-bold text-deep-ink whitespace-nowrap">{b.bookingRef}</div>
+                    <div className="text-body-md">{b.playerName}</div>
+                    <div className="text-xs text-on-surface-variant">{b.playerEmail}</div>
                   </td>
-                  <td className="p-3">{b.unitLabel ?? "—"}</td>
-                  <td className="p-3 whitespace-nowrap">{formatDate(b.date)}</td>
+                  <td className="p-3 whitespace-nowrap">{b.unitLabel ?? "—"}</td>
                   <td className="p-3 whitespace-nowrap">
-                    {formatTime(b.startTime)}–{formatTime(b.endTime)}
+                    <div>{formatDate(b.date)}</div>
+                    <div className="text-xs text-on-surface-variant">
+                      {formatTime(b.startTime)}–{formatTime(b.endTime)}
+                    </div>
                   </td>
-                  <td className="p-3 whitespace-nowrap">{peso(b.amount)}</td>
+                  <td className="p-3 whitespace-nowrap font-bold">{peso(b.amount)}</td>
                   <td className="p-3">
                     <span className={`font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${BADGE[b.status]}`}>
                       {b.status}
                     </span>
                   </td>
                   <td className="p-3">
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                       {p && (
-                        <button
-                          onClick={() => setProof({ row: b, proof: p })}
-                          className="inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase hover:border-deep-ink"
-                        >
+                        <button onClick={() => setProof({ row: b, proof: p })} className={neutralBtn}>
                           <Icon name="visibility" className="text-sm" /> Proof
                         </button>
                       )}
@@ -214,7 +220,7 @@ export function BookingsTable({
                           <button
                             onClick={() => approve(b)}
                             disabled={busy}
-                            className="inline-flex items-center gap-1 bg-court-green-fixed text-white px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase hover:bg-primary disabled:opacity-50"
+                            className={`${actBtn} bg-court-green-fixed text-white hover:bg-primary`}
                           >
                             {busy ? <Spinner /> : <Icon name="check" className="text-sm" />} Approve
                           </button>
@@ -224,7 +230,7 @@ export function BookingsTable({
                               setRejecting(b);
                             }}
                             disabled={busy}
-                            className="inline-flex items-center gap-1 bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error font-label-bold text-label-bold uppercase hover:bg-error-fixed hover:text-white disabled:opacity-50"
+                            className={dangerBtn}
                           >
                             {busy ? <Spinner /> : <Icon name="close" className="text-sm" />} Reject
                           </button>
@@ -233,7 +239,7 @@ export function BookingsTable({
 
                       {/* PENDING with no payment yet — nothing to verify. */}
                       {b.status === "PENDING" && !canVerify && (
-                        <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant px-1 py-1.5">
+                        <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
                           <Icon name="schedule" className="text-sm" />
                           {p?.status === "PENDING" ? "Owner verifies" : "Awaiting payment"}
                         </span>
@@ -243,7 +249,7 @@ export function BookingsTable({
                         <button
                           onClick={() => setStatus(b, "COMPLETED")}
                           disabled={busy}
-                          className="inline-flex items-center gap-1 bg-deep-ink-fixed text-pickle-volt px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase disabled:opacity-50"
+                          className={`${actBtn} bg-deep-ink-fixed text-pickle-volt hover:opacity-90`}
                         >
                           {busy ? <Spinner /> : <Icon name="done_all" className="text-sm" />} Complete
                         </button>
@@ -253,11 +259,7 @@ export function BookingsTable({
                           Reject already cancels a pending-with-payment booking,
                           so don't double up on that row. */}
                       {b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
-                        <button
-                          onClick={() => setStatus(b, "CANCELLED")}
-                          disabled={busy}
-                          className="inline-flex items-center gap-1 bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error font-label-bold text-label-bold uppercase hover:bg-error-fixed hover:text-white disabled:opacity-50"
-                        >
+                        <button onClick={() => setStatus(b, "CANCELLED")} disabled={busy} className={dangerBtn}>
                           {busy ? <Spinner /> : <Icon name="close" className="text-sm" />} Cancel
                         </button>
                       )}
