@@ -7,6 +7,7 @@ import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { PasswordInput } from "@/components/shared/PasswordInput";
 import { Navbar } from "@/components/shared/Navbar";
 import { Footer } from "@/components/shared/Footer";
 
@@ -56,13 +57,12 @@ export default function AdminLoginPage() {
               </div>
               <div>
                 <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-2">Password</label>
-                <input
-                  type="password"
+                <PasswordInput
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={setPassword}
                   required
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors"
+                  autoComplete="current-password"
                 />
               </div>
               <button

@@ -57,6 +57,10 @@ export function BookingsTable({
   const [filter, setFilter] = useState("All");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [proof, setProof] = useState<{ row: Row; proof: Proof } | null>(null);
+  // Reject opens an in-app modal for the reason — a native prompt() is blocked
+  // in sandboxed iframes and is a poor experience anyway.
+  const [rejecting, setRejecting] = useState<Row | null>(null);
+  const [reason, setReason] = useState("");
 
   // Keep `rows` in sync when the server re-renders fresh data (e.g. after a
   // payment is approved and the page is revisited/refocused).
@@ -72,22 +76,39 @@ export function BookingsTable({
     return () => window.removeEventListener("focus", onFocus);
   }, [router]);
 
-  // Verify or reject the booking's GCash payment. This is the real confirm path:
-  // approving CONFIRMS this booking, auto-cancels every overlapping PENDING
-  // booking (they lost the race), and emails everyone — driven server-side.
-  async function verifyPayment(row: Row, status: "VERIFIED" | "REJECTED") {
+  // Approve the booking's payment — the real confirm path: this CONFIRMS the
+  // booking, auto-cancels every overlapping PENDING booking (they lost the
+  // race), and emails everyone — all driven server-side.
+  async function approve(row: Row) {
     const p = proofOf(row.paymentId);
     if (!p?._id) return;
-    let rejectionReason: string | undefined;
-    if (status === "REJECTED") {
-      rejectionReason = prompt("Reason for rejecting this payment? (optional)") ?? undefined;
-    }
     setBusyId(row._id);
     try {
-      await axios.patch(`/api/payments/${p._id}`, { status, rejectionReason });
-      toast.success(
-        status === "VERIFIED" ? "Payment approved — booking confirmed." : "Payment rejected — booking cancelled."
-      );
+      await axios.patch(`/api/payments/${p._id}`, { status: "VERIFIED" });
+      toast.success("Payment approved — booking confirmed.");
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Action failed.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  // Reject the payment (with an optional reason emailed to the player); this
+  // also cancels the pending booking, releasing the hours.
+  async function confirmReject() {
+    if (!rejecting) return;
+    const p = proofOf(rejecting.paymentId);
+    if (!p?._id) return;
+    setBusyId(rejecting._id);
+    try {
+      await axios.patch(`/api/payments/${p._id}`, {
+        status: "REJECTED",
+        rejectionReason: reason.trim() || undefined,
+      });
+      toast.success("Payment rejected — booking cancelled.");
+      setRejecting(null);
+      setReason("");
       router.refresh();
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Action failed.");
@@ -191,14 +212,17 @@ export function BookingsTable({
                       {canVerify && (
                         <>
                           <button
-                            onClick={() => verifyPayment(b, "VERIFIED")}
+                            onClick={() => approve(b)}
                             disabled={busy}
                             className="inline-flex items-center gap-1 bg-court-green-fixed text-white px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase hover:bg-primary disabled:opacity-50"
                           >
                             {busy ? <Spinner /> : <Icon name="check" className="text-sm" />} Approve
                           </button>
                           <button
-                            onClick={() => verifyPayment(b, "REJECTED")}
+                            onClick={() => {
+                              setReason("");
+                              setRejecting(b);
+                            }}
                             disabled={busy}
                             className="inline-flex items-center gap-1 bg-surface-container-lowest text-error px-2.5 py-1.5 rounded-lg border border-error font-label-bold text-label-bold uppercase hover:bg-error-fixed hover:text-white disabled:opacity-50"
                           >
@@ -257,6 +281,55 @@ export function BookingsTable({
           subtitle={proof.row.playerName}
           onClose={() => setProof(null)}
         />
+      )}
+
+      {rejecting && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-deep-ink-fixed/60 p-4"
+          onClick={() => busyId !== rejecting._id && setRejecting(null)}
+        >
+          <div
+            className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 border-b border-outline-variant">
+              <h3 className="font-headline-md text-headline-md uppercase text-deep-ink leading-tight">
+                Reject payment
+              </h3>
+              <p className="font-body-md text-xs text-on-surface-variant">
+                {rejecting.bookingRef} · {rejecting.playerName}
+              </p>
+            </div>
+            <div className="p-4 space-y-3">
+              <p className="font-body-md text-body-md text-on-surface-variant">
+                This cancels the booking and frees the slot. The reason is emailed to the player.
+              </p>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={3}
+                placeholder="Reason (optional) — e.g. the reference doesn't match any payment received."
+                className="w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors resize-none"
+              />
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={() => setRejecting(null)}
+                  disabled={busyId === rejecting._id}
+                  className="inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:border-deep-ink disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmReject}
+                  disabled={busyId === rejecting._id}
+                  className="inline-flex items-center gap-1 bg-error-fixed text-white px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:opacity-90 disabled:opacity-50"
+                >
+                  {busyId === rejecting._id ? <Spinner /> : <Icon name="close" className="text-sm" />} Reject payment
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
