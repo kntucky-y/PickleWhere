@@ -55,7 +55,19 @@ export async function PATCH(
   if (!canAccessCourt(admin, params.id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  const body = await req.json();
+  // Allow-list the writable fields — never take the raw body. Otherwise an owner
+  // could set `rating`/`reviewCount` (a derived cache — fake a 5.0), reassign
+  // `adminId` (ownership is set only by the owner-setup flow), or change `slug`.
+  const raw = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const ALLOWED = [
+    "name", "description", "address", "city", "municipality", "coordinates",
+    "pricePerHour", "surfaceType", "isIndoor", "operatingHours", "amenities", "photos",
+    "contactName", "contactPhone", "contactEmail", "gcashNumber", "gcashName",
+    "paymentMethods", "isBookable", "isActive",
+  ] as const;
+  const body: Record<string, unknown> = {};
+  for (const k of ALLOWED) if (raw[k] !== undefined) body[k] = raw[k];
+
   const court = await Court.findByIdAndUpdate(params.id, body, {
     new: true,
     runValidators: true,

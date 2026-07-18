@@ -17,11 +17,20 @@ export const GET = apiHandler(async (
   _req: NextRequest,
   { params }: { params: { id: string } }
 ) => {
+  // A payment carries the booker's PII (name/email/phone via the populated
+  // booking), so this must be operator-scoped — never an open lookup by id.
+  const admin = await requireAdmin();
+  if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
   await connectDB();
   const payment = await Payment.findById(params.id)
     .populate({ path: "bookingId", populate: { path: "courtId" } })
-    .lean();
+    .lean<{ courtId: unknown }>();
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+  // Owners only for their own court; platform admins for any court.
+  if (!canAccessCourt(admin, String(payment.courtId))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
   return NextResponse.json({ payment: serialize(payment) });
 });
 
