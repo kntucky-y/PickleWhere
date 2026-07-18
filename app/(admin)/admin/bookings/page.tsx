@@ -22,7 +22,7 @@ export default async function AdminBookingsPage() {
         </span>
         <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Bookings</h1>
       </header>
-      <BookingsTable initial={bookings} />
+      <BookingsTable initial={bookings} canProcess={session!.user.role === "OWNER"} />
     </AdminShell>
   );
 }

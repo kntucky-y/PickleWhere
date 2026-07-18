@@ -10,9 +10,8 @@ import {
 } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AutoRefresh } from "@/components/shared/AutoRefresh";
-import { PaymentVerifyCard } from "@/components/admin/PaymentVerifyCard";
 import { Icon } from "@/components/shared/Icon";
-import { formatTime, todayStr } from "@/lib/utils";
+import { formatDate, formatTime, peso, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -59,8 +58,10 @@ export default async function AdminDashboard() {
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
-        {/* Payment verifications */}
-        <section className="lg:col-span-8 flex flex-col gap-6">
+        {/* Payments awaiting verification — a summary only. Approving/rejecting
+            now lives on the Bookings tab (verifying a payment confirms the
+            booking), so this points there instead of duplicating the action. */}
+        <section className="lg:col-span-8 flex flex-col gap-4">
           <div className="flex justify-between items-end border-b-2 border-court-green pb-2">
             <h2 className="font-headline-md text-headline-md text-deep-ink uppercase">Action Required: Payments</h2>
             {pending.length > 0 && (
@@ -75,11 +76,38 @@ export default async function AdminDashboard() {
               <p className="font-body-md text-on-surface-variant">All caught up — no payments to verify.</p>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
-              {pending.map((p) => (
-                <PaymentVerifyCard key={p._id} payment={p} />
-              ))}
-            </div>
+            <>
+              <div className="flex flex-col gap-2">
+                {pending.map((p) => (
+                  <div
+                    key={p._id}
+                    className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-headline-md text-[16px] text-deep-ink truncate">
+                        {p.bookingId?.playerName ?? "—"}
+                      </p>
+                      <p className="font-body-md text-sm text-on-surface-variant truncate">
+                        {p.bookingId?.bookingRef}
+                        {p.bookingId?.date ? ` · ${formatDate(p.bookingId.date)}` : ""}
+                        {p.bookingId?.startTime
+                          ? ` · ${formatTime(p.bookingId.startTime)}–${formatTime(p.bookingId.endTime)}`
+                          : ""}
+                      </p>
+                    </div>
+                    <span className="font-headline-md text-[16px] text-court-green whitespace-nowrap">
+                      {peso(p.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href="/admin/bookings"
+                className="inline-flex items-center justify-center gap-1 self-start font-button-text text-button-text uppercase rounded-full bg-court-green-fixed text-white px-5 py-2.5 shadow-hard-sm hover:bg-primary transition-colors"
+              >
+                Review &amp; verify in Bookings <Icon name="arrow_forward" className="text-base" />
+              </Link>
+            </>
           )}
         </section>
 
