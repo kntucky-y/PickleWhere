@@ -186,6 +186,12 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   `status:"CANCELLED"` (no notes / no other status). Don't reintroduce an `?email=` list path.
 - **Booking refs are crypto-random** (`generateBookingRef` uses `globalThis.crypto`), since they act
   as bearer tokens.
+- **Every write allow-lists its fields — never pass the raw body to `create`/`findByIdAndUpdate`/
+  `Object.assign`.** Owners are semi-trusted, so a raw body lets them set things they shouldn't
+  (`rating`/`reviewCount` are a derived cache; `adminId` is ownership; `slug`). `/api/courts` POST+PATCH
+  allow-list; `/api/units/[id]` + `/api/players` use Zod schemas. **Every `/api/*/[id]` GET/PATCH that
+  returns or mutates PII must `requireAdmin`+`canAccessCourt` (or session-scope)** — Mongo ObjectIds
+  are guessable, so an id is not an authorization.
 - **`NEXTAUTH_SECRET` fails fast in production** (`lib/env.ts` throws if unset when
   `NODE_ENV==='production'`) so JWTs are never signed with the insecure dev fallback.
 - **Regex/user input:** escape user text with `escapeRegExp` before any `$regex` (see
@@ -221,6 +227,18 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-18 — **Security pass: closed an unauth payment read (IDOR/PII) + a court mass-assignment.**
+  **(1)** `GET /api/payments/[id]` had **no auth** — anyone with a payment ObjectId could read the
+  payment and its populated booking (booker name/email/phone). Added `requireAdmin` +
+  `canAccessCourt(String(payment.courtId))` (owner-scoped, admins any court); verified an
+  unauthenticated request now **401**s (was 200 with full PII). It's not called by any client, but a
+  guessable/leaked id shouldn't expose PII — this restores the "No open PII lookups" rule.
+  **(2)** `PATCH /api/courts/[id]` passed the **raw request body** to `findByIdAndUpdate`, so an
+  authenticated owner could mass-assign on their own court — inflate `rating`/`reviewCount` (a derived
+  cache), reassign `adminId`, or change `slug`/`isActive`. Now **allow-listed** to the editor fields
+  (like the POST route already was); `adminId`/`slug`/`rating`/`reviewCount` are dropped. Verified via
+  an authenticated owner PATCH: forbidden fields ignored (rating stayed 4.3, adminId/slug unchanged),
+  legit `description` still applied. Also made the PATCH body parse tolerant (`req.json().catch`).
 - 2026-07-17 — **Bookings table redesign: action buttons no longer cramped/clipped.** The 8-column
   table + a 3-button action group overflowed the admin content width, so the buttons wrapped into a
   tall stack and got clipped at the edge (you had to scroll right to click them). Slimmed to 6 columns
