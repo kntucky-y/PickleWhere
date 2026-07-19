@@ -36,8 +36,15 @@ export async function POST(req: NextRequest) {
   }
   const { name, email, password, phone } = parsed.data;
 
+  // One account per email, whatever the role. An owner/admin who already has an
+  // account doesn't need a second one — the player login accepts theirs.
   const exists = await User.findOne({ email: email.toLowerCase() });
-  if (exists) return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+  if (exists) {
+    return NextResponse.json(
+      { error: "That email already has an account — sign in instead." },
+      { status: 409 }
+    );
+  }
 
   await User.create({
     name,

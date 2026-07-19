@@ -86,7 +86,7 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
 
 ## Auth & roles
 NextAuth credentials, JWT (`lib/auth.ts`). **Two providers by id**: `admin` (operators: ADMIN|OWNER)
-and `player`. Login callback → `/api/auth/callback/admin` (operators) or `/callback/player`.
+and `player` (**any** active account — see the role rule below). Login callback → `/api/auth/callback/admin` (operators) or `/callback/player`.
 `middleware.ts` protects `/admin/*` (login + forgot excluded). Session carries `role`, `courtId`,
 `userType`. Helpers in `lib/session.ts`: `requirePlatformAdmin`, `requireOwner`, `canAccessCourt`.
 
@@ -167,6 +167,11 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   read** (`{ isArchived: { $ne: true } }`) — an unfiltered query is how an archived blackout would
   keep blocking an hour. Use `$ne` rather than `false`/`true` so rows predating the field still pass.
   Restore = `PATCH { isArchived: false }`; archived accounts also can't sign in (`lib/auth.ts`).
+- **Roles are additive downwards, never upwards.** An OWNER/ADMIN may sign in at the **player**
+  portal (they book courts too); a PLAYER may never sign in at the operator portal. Never filter the
+  player provider by `role` — that's what locked upgraded owners out of their own player account.
+  Portal access is decided by **`userType`** (`admin` vs `player`), which the provider stamps, *not*
+  by `role`; `middleware.ts` enforces `userType === "admin"` for `/admin/*`.
 - **Booking status belongs to the court OWNER.** A platform admin gets 403 from
   `PATCH /api/bookings/[id]` if it sends a `status` — same principle as payment verification. Keep
   the UI gate (`canProcess` in `BookingsTable`) in step with the API rule.
@@ -241,6 +246,22 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **One account, both portals: an owner/admin can also be a player (and a player still
+  can't be an operator).** **Bug:** the `player` provider queried `role: "PLAYER"`, so the moment a
+  player account was upgraded to OWNER (which is exactly what approving their application does,
+  `0948c13`) they were locked out of the **player** login — they could no longer book a court or see
+  My Bookings with the account they already had. The player portal now accepts **any** active,
+  non-archived account regardless of role; the operator portal still requires ADMIN|OWNER, so the
+  relationship is deliberately one-way (owner/admin ⊃ player, never the reverse).
+  **`userType` — not `role` — is what grants portal access.** Signing in through the player portal
+  always issues `userType:"player"` while keeping the true `role` for display, so an owner browsing as
+  a player holds no operator rights. **This exposed a real hole:** `middleware.ts` used bare
+  `withAuth()`, which only checks that *a token exists* — any signed-in player could already open
+  `/admin/*`, and after this change an owner-as-player would too. Added
+  `authorized: ({ token }) => token?.userType === "admin"`. Verified all six role×portal combinations,
+  that an owner-as-player session is redirected off every `/admin` route while player APIs still 200,
+  and that `/admin/login` doesn't loop. Registration now says "That email already has an account —
+  sign in instead." rather than implying a second account is needed.
 - 2026-07-19 — **Soft delete (archive) everywhere · admins can't change booking status · losing an
   owner withdraws their court from booking.** **(1) Archive, never erase.** The three remaining hard
   deletes are gone: `DELETE /api/owners/[id]` sets `isArchived` (was `findOneAndDelete`),
