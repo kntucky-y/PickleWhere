@@ -23,6 +23,16 @@ export function Navbar() {
   const isPlayer = session?.user?.userType === "player";
   const isHome = pathname === "/";
 
+  // One account can hold two hats: an OWNER/ADMIN also books courts as a player.
+  // `userType` is the hat they're currently wearing, `role` is what the account
+  // is allowed to be — so when an operator is browsing as a player, the operator
+  // button stops saying "Login" and becomes a switch back to their portal.
+  const role = session?.user?.role;
+  const canOperate = role === "OWNER" || role === "ADMIN";
+  const operatorLabel = role === "ADMIN" ? "Admin" : "Court Owner";
+  const isOperator = session?.user?.userType === "admin";
+  const switchToOperator = isPlayer && canOperate;
+
   // On the home page the navbar sits over the photo hero: transparent at the
   // very top, solid once you scroll (or open the mobile menu).
   useEffect(() => {
@@ -88,14 +98,34 @@ export function Navbar() {
             <Link href="/account" className={cn(buttonClass("accent", "sm"), "hidden md:inline-flex")}>
               <Icon name="person" className="text-base" /> My Account
             </Link>
+          ) : isOperator ? (
+            // Signed in as an operator, browsing the public site.
+            <Link href="/account/login" className={cn(outlinePill, "gap-1.5")}>
+              <Icon name="swap_horiz" className="text-base" /> Switch to Player
+            </Link>
           ) : (
             <Link href="/account/login" className={outlinePill}>
               Player Login
             </Link>
           )}
-          <Link href="/admin/login" className={outlinePill}>
-            Operator Login
-          </Link>
+          {switchToOperator ? (
+            // The ask: an owner/admin browsing as a player sees a switch, not a login.
+            <Link
+              href="/admin/login"
+              title={`You're browsing as a player — switch to your ${operatorLabel.toLowerCase()} portal`}
+              className={cn(outlinePill, "gap-1.5", overlay ? "border-pickle-volt text-pickle-volt" : "border-court-green text-court-green")}
+            >
+              <Icon name="swap_horiz" className="text-base" /> Switch to {operatorLabel}
+            </Link>
+          ) : isOperator ? (
+            <Link href="/admin" className={cn(outlinePill, "gap-1.5")}>
+              <Icon name="shield_person" className="text-base" /> Operator Portal
+            </Link>
+          ) : (
+            <Link href="/admin/login" className={outlinePill}>
+              Operator Login
+            </Link>
+          )}
           <button
             className={cn("md:hidden", overlay ? "text-white" : "text-court-green")}
             onClick={() => setOpen((o) => !o)}
@@ -139,14 +169,32 @@ export function Navbar() {
                   <Icon name="logout" className="text-base" /> Sign Out
                 </button>
               </>
+            ) : isOperator ? (
+              <Link href="/account/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
+                <Icon name="swap_horiz" className="text-base" /> Switch to Player
+              </Link>
             ) : (
               <Link href="/account/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
                 Player Login
               </Link>
             )}
-            <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
-              Operator Login
-            </Link>
+            {switchToOperator ? (
+              <Link
+                href="/admin/login"
+                onClick={() => setOpen(false)}
+                className={cn(buttonClass("outline", "sm"), "border-court-green text-court-green")}
+              >
+                <Icon name="swap_horiz" className="text-base" /> Switch to {operatorLabel}
+              </Link>
+            ) : isOperator ? (
+              <Link href="/admin" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
+                <Icon name="shield_person" className="text-base" /> Operator Portal
+              </Link>
+            ) : (
+              <Link href="/admin/login" onClick={() => setOpen(false)} className={buttonClass("outline", "sm")}>
+                Operator Login
+              </Link>
+            )}
           </div>
         </div>
       )}

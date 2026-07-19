@@ -246,6 +246,20 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **Navbar shows a portal switch instead of a login when the account has both hats.**
+  Follows on from one account being able to sign in at either portal: an OWNER/ADMIN browsing as a
+  player used to see a plain "Operator Login" button, giving no hint that the account they're already
+  signed into can manage a court. The two auth pills are now session-aware (`userType` = the hat
+  they're wearing, `role` = what the account may be): a player session on an operator account shows
+  **"⇄ Switch to Court Owner"** (or "Switch to Admin") in the accent colour; an operator session
+  browsing the public site shows **"Switch to Player"** + **"Operator Portal"**; a plain PLAYER still
+  sees "Operator Login" (no misleading switch); logged out is unchanged. Mobile drawer matches.
+  Because NextAuth holds one session, switching means re-authenticating — so `/admin/login` now
+  detects the switch, **prefills the email from the session** (never a query param — an email doesn't
+  belong in a URL) and explains "You're signed in as a player. Confirm your password to switch…", so
+  it's one password field rather than a cold login. Verified all four states, the round trip
+  (player → switch → `/admin` with an operator session → "Switch to Player" back), and 9.15:1 contrast
+  on the accent pill in dark mode. Added `swap_horiz` to the icon subset.
 - 2026-07-19 — **Assigning an existing court on approval is now a searchable picker.** The approve
   panel used a plain `<select>` of every unclaimed court — fine on seed data (2), painful in
   production, which imports **51 real Cebu discovery courts** that are nearly all unclaimed: the admin
