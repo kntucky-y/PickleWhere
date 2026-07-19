@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { withdrawCourtBookability } from "@/lib/ownerCourt";
@@ -49,21 +50,35 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ owner: serialize(owner) });
 }
 
-// DELETE /api/owners/[id] — ARCHIVE an owner (admin only).
-// Soft delete: the account is kept so existing bookings, payments and the audit
-// trail still resolve; it just leaves the active list and can be restored.
+// DELETE /api/owners/[id] — REMOVE a court owner (admin only).
+// This revokes ONLY their operator access: the account is DEMOTED to a player
+// (role → PLAYER, court detached) rather than archived, so the same person keeps
+// their player account and can still book courts. Archiving the whole account
+// used to lock them out of the player side too. The account itself is kept, so
+// existing bookings, payments and the audit trail still resolve. The court is
+// left unclaimed + discovery-only, ready to be reassigned to a new owner.
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
-  const owner = await User.findOneAndUpdate(
-    { _id: params.id, role: "OWNER" },
-    { isArchived: true, archivedAt: new Date(), isActive: false },
-    { new: true }
-  ).lean<{ courtId?: unknown }>();
+
+  const owner = await User.findOne({ _id: params.id, role: "OWNER" })
+    .select("courtId")
+    .lean<{ courtId?: unknown }>();
   if (!owner) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
 
-  await withdrawCourtBookability(owner.courtId);
+  // Demote to a plain player — keeps the account (and their player login) alive.
+  await User.updateOne(
+    { _id: params.id },
+    { role: "PLAYER", courtId: null, isActive: true, isArchived: false, archivedAt: null }
+  );
+
+  // Detach the court from the (now former) owner and withdraw online booking —
+  // nobody is left to verify its payments. It stays isActive (discovery-only).
+  if (owner.courtId) {
+    await Court.findByIdAndUpdate(String(owner.courtId), { adminId: null });
+    await withdrawCourtBookability(owner.courtId);
+  }
   revalidatePath("/admin/owners");
-  return NextResponse.json({ ok: true, archived: true });
+  return NextResponse.json({ ok: true, demoted: true });
 }

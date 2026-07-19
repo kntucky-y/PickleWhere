@@ -17,11 +17,22 @@ type Owner = {
 /**
  * Manage-only owners list. Owner accounts are created by owners themselves via
  * the one-time invite link sent on application approval — admins don't set
- * passwords here, they only view/disable/remove existing owners.
+ * passwords here, they only view / disable / remove existing owners.
+ *
+ * Disabling or removing an owner only revokes their OPERATOR access; the same
+ * person keeps their player account and can still book courts.
  */
-export function OwnerManager({ initial }: { initial: Owner[] }) {
+export function OwnerManager({
+  initial,
+  archived = [],
+}: {
+  initial: Owner[];
+  archived?: Owner[];
+}) {
   const router = useRouter();
   const [owners, setOwners] = useState(initial);
+  const [archivedOwners, setArchivedOwners] = useState(archived);
+  const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();
@@ -38,7 +49,7 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
       setOwners((os) => os.map((x) => (x._id === o._id ? { ...x, isActive: !o.isActive } : x)));
       toast.success(
         disabling
-          ? "Owner disabled — their court is now discovery-only."
+          ? "Operator access suspended — their court is now discovery-only. Their player account still works."
           : "Owner re-enabled. Re-open online booking from the court's profile."
       );
       router.refresh();
@@ -47,23 +58,38 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
     }
   }
 
-  // Archive, not delete: the account is kept so existing bookings and payments
-  // still resolve. It leaves this list and can be restored by an admin.
-  async function archive(o: Owner) {
+  // Remove = revoke operator access only. The account is DEMOTED to a player
+  // (not deleted/archived), so they keep their player login and can still book;
+  // the court is detached and becomes discovery-only, ready to reassign.
+  async function removeOwner(o: Owner) {
     if (
       !confirm(
-        `Archive owner ${o.name}?\n\nTheir account is kept for the record but they lose access, ` +
-          `and ${o.courtId?.name ?? "their court"} becomes discovery-only (no online booking).`
+        `Remove ${o.name} as a court owner?\n\nThey keep their player account and can still book ` +
+          `courts — they just lose operator access, and ${o.courtId?.name ?? "their court"} becomes ` +
+          `unclaimed (discovery-only).`
       )
     )
       return;
     try {
       await axios.delete(`/api/owners/${o._id}`);
       setOwners((os) => os.filter((x) => x._id !== o._id));
-      toast.success("Owner archived — their court is now discovery-only.");
+      toast.success("Owner removed — their player account is kept; the court is now unclaimed.");
       router.refresh();
     } catch (e: any) {
-      toast.error(e?.response?.data?.error ?? "Archive failed.");
+      toast.error(e?.response?.data?.error ?? "Remove failed.");
+    }
+  }
+
+  // Restore a previously-archived owner (legacy soft-deletes) back to the list.
+  async function restore(o: Owner) {
+    try {
+      await axios.patch(`/api/owners/${o._id}`, { isArchived: false, isActive: true });
+      setArchivedOwners((os) => os.filter((x) => x._id !== o._id));
+      setOwners((os) => [...os, { ...o, isActive: true }]);
+      toast.success("Owner restored. Re-open online booking from the court's profile.");
+      router.refresh();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.error ?? "Restore failed.");
     }
   }
 
@@ -72,7 +98,8 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
       <p className="font-body-md text-sm text-on-surface-variant rounded-xl border-2 border-dashed border-outline-variant p-3">
         <Icon name="info" className="text-court-green align-middle mr-1" /> Owners create their own
         accounts via the invite link sent when you approve their{" "}
-        <a href="/admin/applications" className="text-court-green underline">application</a>.
+        <a href="/admin/applications" className="text-court-green underline">application</a>. Removing
+        an owner only revokes operator access — they keep their player account.
       </p>
 
       {owners.length > 0 && (
@@ -113,16 +140,55 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => toggleActive(o)}
+                title={o.isActive ? "Suspend operator access" : "Re-enable operator access"}
                 className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${o.isActive ? "bg-court-green-fixed text-white" : "bg-surface-variant text-deep-ink"}`}
               >
                 {o.isActive ? "Active" : "Disabled"}
               </button>
-              <button onClick={() => archive(o)} className="text-error" aria-label="Archive owner" title="Archive owner">
-                <Icon name="archive" />
+              <button
+                onClick={() => removeOwner(o)}
+                title="Remove owner (revokes operator access; keeps their player account)"
+                className="font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 border border-error text-error hover:bg-error-fixed hover:text-white transition-colors"
+              >
+                Remove
               </button>
             </div>
           </div>
         ))
+      )}
+
+      {/* Archived (former) owners — legacy soft-deletes, restorable. */}
+      {archivedOwners.length > 0 && (
+        <div className="pt-2">
+          <button
+            onClick={() => setShowArchived((s) => !s)}
+            className="flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant hover:text-deep-ink"
+          >
+            <Icon name={showArchived ? "expand_more" : "chevron_right"} className="text-base" />
+            Archived owners ({archivedOwners.length})
+          </button>
+          {showArchived && (
+            <div className="space-y-3 mt-3">
+              {archivedOwners.map((o) => (
+                <div key={o._id} className="bg-surface-container border border-outline-variant rounded-2xl p-4 flex items-center justify-between gap-4 opacity-90">
+                  <div>
+                    <div className="font-headline-md text-[16px] uppercase text-on-surface-variant">{o.name}</div>
+                    <div className="font-body-md text-sm text-on-surface-variant">{o.email}</div>
+                    <div className="font-label-bold text-label-bold text-on-surface-variant uppercase mt-1">
+                      {o.courtId?.name ?? "No court linked"} · Archived
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => restore(o)}
+                    className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase rounded-full px-3 py-1.5 border border-court-green text-court-green hover:bg-court-green-fixed hover:text-white transition-colors"
+                  >
+                    <Icon name="unarchive" className="text-sm" /> Restore
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

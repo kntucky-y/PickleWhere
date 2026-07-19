@@ -251,6 +251,18 @@ export async function getApplications() {
   }));
 }
 
+/** Archived (soft-deleted) applications — for the admin's "view archived" list. */
+export async function getArchivedApplications() {
+  await connectDB();
+  const applications = await PartnerApplication.find({ isArchived: true })
+    .sort({ archivedAt: -1, createdAt: -1 })
+    .lean();
+  return serialize<any[]>(applications).map((a) => ({
+    ...a,
+    documents: (a.documents ?? []).map(signedUrl),
+  }));
+}
+
 export async function getPendingApplicationCount(): Promise<number> {
   await connectDB();
   return PartnerApplication.countDocuments({ status: "PENDING", isArchived: { $ne: true } });
@@ -263,6 +275,17 @@ export async function getOwners() {
     .select("-passwordHash")
     .populate("courtId", "name slug")
     .sort({ createdAt: 1 })
+    .lean();
+  return serialize<any[]>(owners);
+}
+
+/** Legacy archived owner accounts — restorable from the Owners admin page. */
+export async function getArchivedOwners() {
+  await connectDB();
+  const owners = await User.find({ role: "OWNER", isArchived: true })
+    .select("-passwordHash")
+    .populate("courtId", "name slug")
+    .sort({ archivedAt: -1 })
     .lean();
   return serialize<any[]>(owners);
 }
