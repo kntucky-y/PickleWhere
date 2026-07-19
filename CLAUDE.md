@@ -227,6 +227,11 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **Autofill the "list your court" application for signed-in users.** `PartnerApplyForm`
+  now prefills Your Name / Email / Mobile from the session (`useSession`) when a user is logged in —
+  same pattern as `BookingForm` (depend on the name/email/phone **primitives**, not the session
+  object; only fill blank fields so typed input is never clobbered; phone fills only when on file).
+  Venue-specific fields stay empty; guests are unaffected.
 - 2026-07-18 — **Security pass: closed an unauth payment read (IDOR/PII) + a court mass-assignment.**
   **(1)** `GET /api/payments/[id]` had **no auth** — anyone with a payment ObjectId could read the
   payment and its populated booking (booker name/email/phone). Added `requireAdmin` +
