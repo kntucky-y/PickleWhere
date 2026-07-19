@@ -12,6 +12,9 @@ export interface IBlackout extends Document {
   startTime: string; // 'HH:00'
   endTime: string; // 'HH:00'
   reason?: string;
+  /** Soft delete — reopening an hour archives the blackout instead of erasing
+   *  it, so the closure history survives. Availability counts active ones only. */
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -24,11 +27,12 @@ const BlackoutSchema = new Schema<IBlackout>(
     startTime: { type: String, required: true },
     endTime: { type: String, required: true },
     reason: { type: String },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );
 
-BlackoutSchema.index({ unitId: 1, date: 1 });
+BlackoutSchema.index({ unitId: 1, date: 1, isActive: 1 });
 
 export default mongoose.models.Blackout ||
   mongoose.model<IBlackout>("Blackout", BlackoutSchema);

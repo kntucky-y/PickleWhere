@@ -181,7 +181,7 @@ export async function getPlatformStats() {
   ] = await Promise.all([
     Court.countDocuments({ isActive: true }),
     Court.countDocuments({ isActive: true, isBookable: true }),
-    User.countDocuments({ role: "OWNER" }),
+    User.countDocuments({ role: "OWNER", isArchived: { $ne: true } }),
     Booking.countDocuments({ status: { $ne: "CANCELLED" } }),
     Payment.countDocuments({ status: "PENDING" }),
   ]);
@@ -241,7 +241,9 @@ export async function getUnclaimedCourts(): Promise<CourtDTO[]> {
 /** Partner ("list your court") applications for the admin review queue. */
 export async function getApplications() {
   await connectDB();
-  const applications = await PartnerApplication.find({}).sort({ createdAt: -1 }).lean();
+  const applications = await PartnerApplication.find({ isArchived: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .lean();
   // Proof-of-ownership documents are private; sign them for the admin viewing them.
   return serialize<any[]>(applications).map((a) => ({
     ...a,
@@ -251,13 +253,13 @@ export async function getApplications() {
 
 export async function getPendingApplicationCount(): Promise<number> {
   await connectDB();
-  return PartnerApplication.countDocuments({ status: "PENDING" });
+  return PartnerApplication.countDocuments({ status: "PENDING", isArchived: { $ne: true } });
 }
 
 /** Owner accounts with their linked court name — drives the Owners admin page. */
 export async function getOwners() {
   await connectDB();
-  const owners = await User.find({ role: "OWNER" })
+  const owners = await User.find({ role: "OWNER", isArchived: { $ne: true } })
     .select("-passwordHash")
     .populate("courtId", "name slug")
     .sort({ createdAt: 1 })

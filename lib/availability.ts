@@ -38,7 +38,9 @@ export async function getUnitAvailability(unitId: string, date: string): Promise
     Booking.find({ unitId, date, status: { $in: ["CONFIRMED", "COMPLETED"] } })
       .select("startTime endTime")
       .lean<any[]>(),
-    Blackout.find({ unitId, date }).select("startTime endTime").lean<any[]>(),
+    Blackout.find({ unitId, date, isActive: { $ne: false } })
+      .select("startTime endTime")
+      .lean<any[]>(),
   ]);
 
   const blocked = new Set<number>();

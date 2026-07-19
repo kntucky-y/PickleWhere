@@ -23,6 +23,9 @@ export interface IPartnerApplication extends Document {
   message?: string;
   documents: string[]; // proof-of-ownership uploads (≥1, required)
   status: ApplicationStatus;
+  /** Soft delete — keeps the application and its proof documents on file. */
+  isArchived: boolean;
+  archivedAt?: Date;
   // Set when an admin approves: the court this owner will manage.
   courtId?: mongoose.Types.ObjectId;
   // One-time owner-setup invite. Only the hash is stored; the raw token is emailed.
@@ -56,6 +59,8 @@ const PartnerApplicationSchema = new Schema<IPartnerApplication>(
       enum: ["PENDING", "CONTACTED", "APPROVED", "REJECTED", "ONBOARDED"],
       default: "PENDING",
     },
+    isArchived: { type: Boolean, default: false },
+    archivedAt: { type: Date },
     courtId: { type: Schema.Types.ObjectId, ref: "Court" },
     inviteTokenHash: { type: String },
     invitedAt: { type: Date },

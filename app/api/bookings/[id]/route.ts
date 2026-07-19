@@ -55,6 +55,15 @@ export const PATCH = apiHandler(async (
   // and may not edit notes or set any other status.
   const admin = await requireAdmin();
   if (admin) {
+    // A booking's lifecycle belongs to the court OWNER — the same rule that keeps
+    // payment verification out of a platform admin's hands. An admin may read a
+    // booking, but may not cancel or otherwise change its status.
+    if (admin.role === "ADMIN" && body.status) {
+      return NextResponse.json(
+        { error: "Only the court owner can change a booking's status." },
+        { status: 403 }
+      );
+    }
     // findBooking() populates courtId, so this is a Court *document* — take its
     // _id. String()-ing the document produced a non-id string, which made
     // canAccessCourt always fail and 403'd every owner action on a booking.

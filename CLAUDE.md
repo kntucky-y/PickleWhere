@@ -160,6 +160,20 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 - **Reading a query param in a client component:** prefer `window.location.search` in an effect.
   `useSearchParams()` opts the component out of prerendering (its subtree renders only after JS),
   which on `/courts/[slug]` left the booking card blank in the HTML.
+- **Nothing is ever hard-deleted — archive instead.** `DELETE` handlers set a flag, never remove the
+  row: `isArchived` on **User** and **PartnerApplication**, `isActive:false` on **Court**,
+  **CourtUnit** and **Blackout**. Deleting for real would orphan bookings/payments and destroy the
+  proof documents that show a venue was vetted. **When you add an archivable model, filter every
+  read** (`{ isArchived: { $ne: true } }`) — an unfiltered query is how an archived blackout would
+  keep blocking an hour. Use `$ne` rather than `false`/`true` so rows predating the field still pass.
+  Restore = `PATCH { isArchived: false }`; archived accounts also can't sign in (`lib/auth.ts`).
+- **Booking status belongs to the court OWNER.** A platform admin gets 403 from
+  `PATCH /api/bookings/[id]` if it sends a `status` — same principle as payment verification. Keep
+  the UI gate (`canProcess` in `BookingsTable`) in step with the API rule.
+- **An owner who loses access withdraws their court.** Disabling or archiving an owner calls
+  `withdrawCourtBookability()` (`lib/ownerCourt.ts`) → `isBookable:false`, because nobody is left to
+  verify payments. The court stays `isActive` (discovery-only). Re-enabling does **not** auto-reopen
+  booking — that's a deliberate decision by the owner/admin.
 - **Index new query shapes.** `Payment` shipped with no indexes, so the owner's queue COLLSCANned on
   every load + every AutoRefresh poll. Mongoose `autoIndex` is on (default), so declaring
   `Schema.index(...)` is enough — it's built on first use in prod.
@@ -227,6 +241,31 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **Soft delete (archive) everywhere · admins can't change booking status · losing an
+  owner withdraws their court from booking.** **(1) Archive, never erase.** The three remaining hard
+  deletes are gone: `DELETE /api/owners/[id]` sets `isArchived` (was `findOneAndDelete`),
+  `DELETE /api/applications/[id]` sets `isArchived` (was `findByIdAndDelete`, which destroyed the
+  proof-of-ownership documents that evidence a venue was vetted), and `DELETE /api/blackouts/[id]`
+  sets `isActive:false` so a reopened hour keeps its closure history. Courts and units already
+  soft-deleted. **Every read was filtered to match** — miss one and an archived blackout would still
+  block an hour: `lib/availability.ts`, `/api/blackouts`, `getApplications`, `getOwners`,
+  `getPendingApplicationCount`, `getPlatformStats`, `/api/applications`, `/api/owners`. Filters use
+  `$ne` (`isArchived: { $ne: true }`) so **pre-existing rows without the field still behave**, i.e.
+  no migration. Archived accounts also can't sign in (`lib/auth.ts`, both providers). Restore is a
+  `PATCH { isArchived: false }` — soft delete is only useful if it's reversible.
+  **(2) Booking status is the owner's alone.** `PATCH /api/bookings/[id]` now 403s a platform ADMIN
+  that sends any `status` ("Only the court owner can change a booking's status.") — the same rule
+  that already keeps payment verification out of admin hands. `BookingsTable` gates Complete/Cancel
+  behind `canProcess` so the UI matches the API; admins see "Owner manages". Admins can still read
+  bookings and view proofs.
+  **(3) An owner losing access withdraws their court.** New `lib/ownerCourt.ts`
+  `withdrawCourtBookability()` — disabling *or* archiving an owner sets their court `isBookable:false`
+  and revalidates. The court stays `isActive` (still discoverable), it just can't take online
+  bookings, because nobody is left to verify payments. **Deliberately one-way**: re-enabling an owner
+  does NOT auto-reopen booking. Verified end to end: archive → owner kept in DB with `archivedAt`,
+  court flipped to "Discovery Only" on the public page, owner login 401s; restore → back in the list
+  and able to sign in; close/reopen an hour → `available → blocked → available` with the blackout row
+  retained. Added `lock`/`archive`/`unarchive` to the Material Symbols subset (the icon-subset gotcha).
 - 2026-07-19 — **Autofill the "list your court" application for signed-in users.** `PartnerApplyForm`
   now prefills Your Name / Email / Mobile from the session (`useSession`) when a user is logged in —
   same pattern as `BookingForm` (depend on the name/email/phone **primitives**, not the session

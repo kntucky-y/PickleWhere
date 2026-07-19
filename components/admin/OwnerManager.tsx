@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
@@ -19,6 +20,7 @@ type Owner = {
  * passwords here, they only view/disable/remove existing owners.
  */
 export function OwnerManager({ initial }: { initial: Owner[] }) {
+  const router = useRouter();
   const [owners, setOwners] = useState(initial);
   const [query, setQuery] = useState("");
 
@@ -30,22 +32,38 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
     : owners;
 
   async function toggleActive(o: Owner) {
+    const disabling = o.isActive;
     try {
       await axios.patch(`/api/owners/${o._id}`, { isActive: !o.isActive });
       setOwners((os) => os.map((x) => (x._id === o._id ? { ...x, isActive: !o.isActive } : x)));
+      toast.success(
+        disabling
+          ? "Owner disabled — their court is now discovery-only."
+          : "Owner re-enabled. Re-open online booking from the court's profile."
+      );
+      router.refresh();
     } catch (e: any) {
       toast.error(e?.response?.data?.error ?? "Update failed.");
     }
   }
 
-  async function remove(o: Owner) {
-    if (!confirm(`Remove owner ${o.name}? This frees their court for reassignment.`)) return;
+  // Archive, not delete: the account is kept so existing bookings and payments
+  // still resolve. It leaves this list and can be restored by an admin.
+  async function archive(o: Owner) {
+    if (
+      !confirm(
+        `Archive owner ${o.name}?\n\nTheir account is kept for the record but they lose access, ` +
+          `and ${o.courtId?.name ?? "their court"} becomes discovery-only (no online booking).`
+      )
+    )
+      return;
     try {
       await axios.delete(`/api/owners/${o._id}`);
       setOwners((os) => os.filter((x) => x._id !== o._id));
-      toast.success("Owner removed.");
+      toast.success("Owner archived — their court is now discovery-only.");
+      router.refresh();
     } catch (e: any) {
-      toast.error(e?.response?.data?.error ?? "Delete failed.");
+      toast.error(e?.response?.data?.error ?? "Archive failed.");
     }
   }
 
@@ -99,8 +117,8 @@ export function OwnerManager({ initial }: { initial: Owner[] }) {
               >
                 {o.isActive ? "Active" : "Disabled"}
               </button>
-              <button onClick={() => remove(o)} className="text-error" aria-label="Remove owner">
-                <Icon name="delete" />
+              <button onClick={() => archive(o)} className="text-error" aria-label="Archive owner" title="Archive owner">
+                <Icon name="archive" />
               </button>
             </div>
           </div>

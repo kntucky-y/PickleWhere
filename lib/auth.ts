@@ -30,6 +30,7 @@ export const authOptions: NextAuthOptions = {
           email: credentials.email.toLowerCase(),
           role: { $in: ["ADMIN", "OWNER"] },
           isActive: true,
+          isArchived: { $ne: true },
         });
         if (!user) return null;
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
@@ -61,6 +62,7 @@ export const authOptions: NextAuthOptions = {
           email: credentials.email.toLowerCase(),
           role: "PLAYER",
           isActive: true,
+          isArchived: { $ne: true },
         });
         if (!user) return null;
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);

@@ -54,6 +54,8 @@ export const GET = apiHandler(async (req: NextRequest) => {
   const status = req.nextUrl.searchParams.get("status");
   const query: Record<string, any> = {};
   if (status) query.status = status;
-  const applications = await PartnerApplication.find(query).sort({ createdAt: -1 }).lean();
+  const applications = await PartnerApplication.find({ ...query, isArchived: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .lean();
   return NextResponse.json({ applications: serialize(applications) });
 });

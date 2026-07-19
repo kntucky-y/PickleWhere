@@ -100,13 +100,16 @@ export function ApplicationsInbox({
     }
   }
 
-  async function remove(id: string) {
-    if (!confirm("Delete this application?")) return;
+  // Archive, not delete: the application and its proof-of-ownership documents
+  // are the record that a venue was vetted, so they stay on file.
+  async function archive(id: string) {
+    if (!confirm("Archive this application? It stays on file but leaves the inbox.")) return;
     try {
       await axios.delete(`/api/applications/${id}`);
       setApps((a) => a.filter((x) => x._id !== id));
+      toast.success("Application archived.");
     } catch {
-      toast.error("Delete failed.");
+      toast.error("Archive failed.");
     }
   }
 
@@ -262,8 +265,8 @@ export function ApplicationsInbox({
                       <Icon name="check_circle" className="text-base" fill /> Owner active
                     </span>
                   )}
-                  <button onClick={() => remove(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Delete">
-                    <Icon name="delete" />
+                  <button onClick={() => archive(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Archive">
+                    <Icon name="archive" />
                   </button>
                 </div>
               )}
