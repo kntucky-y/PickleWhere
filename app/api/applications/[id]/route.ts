@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import PartnerApplication from "@/models/PartnerApplication";
@@ -145,12 +146,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ application: serialize(application.toObject()) });
 }
 
-// DELETE /api/applications/[id] — remove an application (admin only).
+// DELETE /api/applications/[id] — ARCHIVE an application (admin only).
+// Soft delete: the application and its proof-of-ownership documents stay on
+// file (they're the evidence a venue was vetted); it just leaves the inbox.
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
-  const deleted = await PartnerApplication.findByIdAndDelete(params.id);
-  if (!deleted) return NextResponse.json({ error: "Application not found" }, { status: 404 });
-  return NextResponse.json({ ok: true });
+  const archived = await PartnerApplication.findByIdAndUpdate(
+    params.id,
+    { isArchived: true, archivedAt: new Date() },
+    { new: true }
+  );
+  if (!archived) return NextResponse.json({ error: "Application not found" }, { status: 404 });
+  revalidatePath("/admin/applications");
+  return NextResponse.json({ ok: true, archived: true });
 }

@@ -18,6 +18,10 @@ export interface IUser extends Document {
   courtId?: mongoose.Types.ObjectId; // OWNER only
   phone?: string;
   isActive: boolean;
+  /** Soft delete. An archived owner is hidden from the admin list but kept for
+   *  the audit trail (their bookings/payments still reference them). */
+  isArchived: boolean;
+  archivedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +45,8 @@ const UserSchema = new Schema<IUser>(
     },
     phone: { type: String },
     isActive: { type: Boolean, default: true },
+    isArchived: { type: Boolean, default: false },
+    archivedAt: { type: Date },
   },
   { timestamps: true }
 );

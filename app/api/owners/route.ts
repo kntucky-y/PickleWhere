@@ -14,7 +14,7 @@ export async function GET() {
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   await connectDB();
-  const owners = await User.find({ role: "OWNER" })
+  const owners = await User.find({ role: "OWNER", isArchived: { $ne: true } })
     .select("-passwordHash")
     .populate("courtId", "name slug")
     .sort({ createdAt: 1 })

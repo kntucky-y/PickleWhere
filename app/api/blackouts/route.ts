@@ -30,7 +30,10 @@ export async function GET(req: NextRequest) {
   }
   const query: Record<string, any> = { unitId };
   if (date) query.date = date;
-  const blackouts = await Blackout.find(query).sort({ date: 1, startTime: 1 }).lean();
+  // Archived (reopened) blackouts are history, not current closures.
+  const blackouts = await Blackout.find({ ...query, isActive: { $ne: false } })
+    .sort({ date: 1, startTime: 1 })
+    .lean();
   return NextResponse.json({ blackouts: serialize(blackouts) });
 }
 

@@ -245,7 +245,7 @@ export function BookingsTable({
                         </span>
                       )}
 
-                      {b.status === "CONFIRMED" && (
+                      {canProcess && b.status === "CONFIRMED" && (
                         <button
                           onClick={() => setStatus(b, "COMPLETED")}
                           disabled={busy}
@@ -257,11 +257,19 @@ export function BookingsTable({
 
                       {/* Cancel stays available while the booking is live, but
                           Reject already cancels a pending-with-payment booking,
-                          so don't double up on that row. */}
-                      {b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
+                          so don't double up on that row. Owners only — a platform
+                          admin cannot change a booking's status (the API 403s). */}
+                      {canProcess && b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
                         <button onClick={() => setStatus(b, "CANCELLED")} disabled={busy} className={dangerBtn}>
                           {busy ? <Spinner /> : <Icon name="close" className="text-sm" />} Cancel
                         </button>
+                      )}
+
+                      {/* Platform admin: read-only on a live booking. */}
+                      {!canProcess && b.status === "CONFIRMED" && (
+                        <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
+                          <Icon name="lock" className="text-sm" /> Owner manages
+                        </span>
                       )}
 
                       {(b.status === "CANCELLED" || b.status === "COMPLETED") && !p && (
