@@ -58,9 +58,14 @@ export const authOptions: NextAuthOptions = {
         const ip = clientIp((req?.headers ?? {}) as Record<string, string | undefined>);
         if (!(await rateLimit(`login:${ip}`, { limit: 20, windowSec: 600 })).ok) return null;
         await connectDB();
+        // Anyone may play. A court owner books courts like everyone else, and a
+        // platform admin can have a player life too — so the player portal takes
+        // ANY active account, not just role:"PLAYER". (An account upgraded from
+        // player to owner used to be locked out of this login entirely.)
+        // The reverse does not hold: the operator provider above still requires
+        // ADMIN|OWNER, so a player can never reach the operator portal.
         const user = await User.findOne({
           email: credentials.email.toLowerCase(),
-          role: "PLAYER",
           isActive: true,
           isArchived: { $ne: true },
         });
@@ -71,7 +76,9 @@ export const authOptions: NextAuthOptions = {
           id: user._id.toString(),
           email: user.email,
           name: user.name,
-          role: "PLAYER" as const,
+          // Their real role is kept for display; `userType` is what grants portal
+          // access, so signing in here never confers operator rights.
+          role: user.role,
           userType: "player" as const,
           // Carried into the session so the booking form can prefill it.
           phone: user.phone ?? "",
