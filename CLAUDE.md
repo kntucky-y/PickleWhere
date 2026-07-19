@@ -246,6 +246,22 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-20 — **Removing/disabling an owner no longer locks them out of the player side + admins can
+  view/restore archived items.** **(1) The account is dual-role** (an OWNER also books as a player),
+  but owner-management set account-wide `isActive:false`/`isArchived:true`, and BOTH auth providers
+  required those — so disabling or "archiving" an owner also killed their player login. Fixes: the
+  **player provider drops the `isActive` check** (keeps `isArchived`), so `isActive:false` now means
+  only "operator access suspended," not "account dead"; and **"Remove owner" now DEMOTES** the account
+  to PLAYER + detaches the court (`adminId:null`, `isBookable:false`, stays `isActive` discovery-only)
+  instead of archiving the User — the person keeps their player account and the audit trail survives.
+  `OwnerManager` copy updated ("Remove … keeps their player account"); the disable toggle clarifies it
+  suspends operator access only. Verified: a disabled owner logs into the player portal; Remove →
+  role PLAYER, court unclaimed, still an active player. **(2) View archived:** `ApplicationsInbox`
+  gets an **Archived** tab (count) that lists soft-deleted applications with a **Restore** button
+  (`PATCH /api/applications/[id] { isArchived:false }`, schema now allows it); `OwnerManager` shows an
+  **Archived owners** section with Restore for any legacy soft-deleted owners (`getArchivedOwners`).
+  Courts were already fully visible to admins (`getAllCourts` returns inactive too; the Discovered
+  toggle restores). Verified archive→view→restore round-trips for applications.
 - 2026-07-19 — **Operator side gets a "Switch to Player" button (the reverse of the navbar switch).**
   The navbar already lets a player-on-an-operator-account switch *to* the operator portal; this adds
   the other direction from inside the operator UI. `AdminSidebar` now shows a **"Switch to Player"**

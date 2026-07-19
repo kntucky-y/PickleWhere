@@ -60,13 +60,16 @@ export const authOptions: NextAuthOptions = {
         await connectDB();
         // Anyone may play. A court owner books courts like everyone else, and a
         // platform admin can have a player life too — so the player portal takes
-        // ANY active account, not just role:"PLAYER". (An account upgraded from
-        // player to owner used to be locked out of this login entirely.)
+        // ANY account, not just role:"PLAYER". (An account upgraded from player
+        // to owner used to be locked out of this login entirely.)
         // The reverse does not hold: the operator provider above still requires
         // ADMIN|OWNER, so a player can never reach the operator portal.
+        // NOTE: we deliberately do NOT require `isActive` here. `isActive:false`
+        // means an owner's OPERATOR access was suspended by an admin — it must not
+        // lock the same person out of booking courts as a player. Only a fully
+        // archived account (a real account removal) is blocked from playing.
         const user = await User.findOne({
           email: credentials.email.toLowerCase(),
-          isActive: true,
           isArchived: { $ne: true },
         });
         if (!user) return null;

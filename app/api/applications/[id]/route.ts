@@ -14,11 +14,13 @@ import { sendOwnerInvite, sendApplicationRejected } from "@/lib/mailgun";
 export const dynamic = "force-dynamic";
 
 const patchSchema = z.object({
-  status: z.enum(["PENDING", "CONTACTED", "APPROVED", "REJECTED"]),
+  status: z.enum(["PENDING", "CONTACTED", "APPROVED", "REJECTED"]).optional(),
   // Approve: assign an existing unclaimed court OR create a fresh one from the application.
   courtId: z.string().optional(),
   createCourt: z.boolean().optional(),
   reason: z.string().optional(),
+  // Restore a previously-archived application (soft delete is reversible).
+  isArchived: z.boolean().optional(),
 });
 
 /** Unique slug from a venue name (append a short suffix on collision). */
@@ -79,11 +81,24 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
-  const { status, courtId, createCourt, reason } = parsed.data;
+  const { status, courtId, createCourt, reason, isArchived } = parsed.data;
 
   await connectDB();
   const application = await PartnerApplication.findById(params.id);
   if (!application) return NextResponse.json({ error: "Application not found" }, { status: 404 });
+
+  // Restore (un-archive) — used by the "view archived" list.
+  if (isArchived === false) {
+    application.isArchived = false;
+    application.archivedAt = undefined;
+    await application.save();
+    revalidatePath("/admin/applications");
+    return NextResponse.json({ application: serialize(application.toObject()) });
+  }
+
+  if (!status) {
+    return NextResponse.json({ error: "No action specified" }, { status: 400 });
+  }
 
   if (status === "APPROVED") {
     if (application.onboardedAt) {

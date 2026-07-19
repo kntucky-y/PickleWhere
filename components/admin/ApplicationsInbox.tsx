@@ -23,9 +23,10 @@ type Application = {
   status: "PENDING" | "CONTACTED" | "APPROVED" | "REJECTED" | "ONBOARDED";
   courtId?: string | { _id: string } | null;
   createdAt: string;
+  isArchived?: boolean;
 };
 
-const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "ONBOARDED", "REJECTED"] as const;
+const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "ONBOARDED", "REJECTED", "Archived"] as const;
 
 const BADGE: Record<string, string> = {
   PENDING: "bg-clay-orange text-white",
@@ -37,12 +38,15 @@ const BADGE: Record<string, string> = {
 
 export function ApplicationsInbox({
   initial,
+  archived = [],
   unclaimedCourts,
 }: {
   initial: Application[];
+  archived?: Application[];
   unclaimedCourts: CourtDTO[];
 }) {
   const [apps, setApps] = useState(initial);
+  const [archivedApps, setArchivedApps] = useState(archived);
   const [filter, setFilter] = useState<(typeof STATUSES)[number]>("All");
   // Which application's approve panel is open, plus the chosen assignment.
   const [approving, setApproving] = useState<string | null>(null);
@@ -107,14 +111,32 @@ export function ApplicationsInbox({
     if (!confirm("Archive this application? It stays on file but leaves the inbox.")) return;
     try {
       await axios.delete(`/api/applications/${id}`);
+      const removed = apps.find((x) => x._id === id);
       setApps((a) => a.filter((x) => x._id !== id));
+      if (removed) setArchivedApps((a) => [{ ...removed, isArchived: true }, ...a]);
       toast.success("Application archived.");
     } catch {
       toast.error("Archive failed.");
     }
   }
 
-  const visible = apps.filter((a) => (filter === "All" ? true : a.status === filter));
+  // Restore a soft-deleted application back into the inbox.
+  async function restore(id: string) {
+    try {
+      await patch(id, { isArchived: false });
+      const restored = archivedApps.find((x) => x._id === id);
+      setArchivedApps((a) => a.filter((x) => x._id !== id));
+      if (restored) setApps((a) => [{ ...restored, isArchived: false }, ...a]);
+      toast.success("Application restored to the inbox.");
+    } catch {
+      toast.error("Restore failed.");
+    }
+  }
+
+  const isArchivedView = filter === "Archived";
+  const visible = isArchivedView
+    ? archivedApps
+    : apps.filter((a) => (filter === "All" ? true : a.status === filter));
 
   return (
     <div className="space-y-6">
@@ -128,6 +150,7 @@ export function ApplicationsInbox({
             }`}
           >
             {s}
+            {s === "Archived" && archivedApps.length > 0 ? ` (${archivedApps.length})` : ""}
           </button>
         ))}
       </div>
@@ -184,8 +207,18 @@ export function ApplicationsInbox({
                 </div>
               )}
 
-              {/* Approve panel */}
-              {approving === a._id ? (
+              {/* Archived view: only offer Restore (documents/details stay visible above). */}
+              {isArchivedView ? (
+                <div className="flex items-center gap-2">
+                  <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">Archived</span>
+                  <button
+                    onClick={() => restore(a._id)}
+                    className="ml-auto inline-flex items-center gap-1 font-label-bold text-label-bold uppercase rounded-full px-3 py-1.5 border border-court-green text-court-green hover:bg-court-green-fixed hover:text-white transition-colors"
+                  >
+                    <Icon name="unarchive" className="text-sm" /> Restore
+                  </button>
+                </div>
+              ) : approving === a._id ? (
                 <div className="border border-outline-variant rounded-xl bg-surface-container-low p-4 space-y-3">
                   <p className="font-label-bold text-label-bold uppercase">Assign a court</p>
                   <label className="flex items-center gap-2 font-body-md text-body-md">
