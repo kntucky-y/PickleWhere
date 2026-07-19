@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/utils";
 import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { CourtPicker } from "@/components/admin/CourtPicker";
 
 type Application = {
   _id: string;
@@ -204,18 +205,12 @@ export function ApplicationsInbox({
                       {unclaimedCourts.length === 0 ? (
                         <span className="block text-xs text-on-surface-variant">(none available)</span>
                       ) : (
-                        <select
+                        <CourtPicker
+                          courts={unclaimedCourts}
                           value={courtId}
-                          onChange={(e) => setCourtId(e.target.value)}
+                          onChange={setCourtId}
                           disabled={mode !== "existing"}
-                          className="mt-1 w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2 font-body-md disabled:opacity-50"
-                        >
-                          {unclaimedCourts.map((c) => (
-                            <option key={c._id} value={c._id}>
-                              {c.name} · {c.isBookable ? "Bookable" : "Discovery"} ({c.city})
-                            </option>
-                          ))}
-                        </select>
+                        />
                       )}
                     </span>
                   </label>

@@ -246,6 +246,18 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **Assigning an existing court on approval is now a searchable picker.** The approve
+  panel used a plain `<select>` of every unclaimed court — fine on seed data (2), painful in
+  production, which imports **51 real Cebu discovery courts** that are nearly all unclaimed: the admin
+  had to scroll a long native dropdown with no way to search. New `components/admin/CourtPicker.tsx`
+  is a type-to-search combobox filtering on **name, city, municipality and address**, showing each
+  court's city + address and a Bookable/Discovery badge, with keyboard nav (↑/↓/Enter/Esc),
+  click-away close, an empty state, and a "{n} unclaimed courts available" hint. Testing caught two
+  things: clicking the field's **padding** did nothing (only the text node focused) — the whole row is
+  now a click target; and it's worth remembering the highlight uses `bg-lime-soft`+`text-deep-ink`,
+  which both flip, so it stays readable in either theme (measured 14.2:1 light, and the dark pairing
+  is the same tokens inverted). Verified the approve flow assigns the court actually chosen (picked
+  the 2nd match, not the default first) and still emails the single-use invite.
 - 2026-07-19 — **One account, both portals: an owner/admin can also be a player (and a player still
   can't be an operator).** **Bug:** the `player` provider queried `role: "PLAYER"`, so the moment a
   player account was upgraded to OWNER (which is exactly what approving their application does,
