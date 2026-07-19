@@ -19,7 +19,9 @@ async function main() {
     console.error("✖ MONGODB_URI is not set.");
     process.exit(1);
   }
-  await mongoose.connect(MONGODB_URI);
+  // Small pool: these scripts run sequentially, and against Atlas they'd
+  // otherwise open the driver's default 100 connections on top of prod.
+  await mongoose.connect(MONGODB_URI, { maxPoolSize: 5 });
   const db = mongoose.connection.db;
   if (!db) throw new Error("No database handle after connect.");
   console.log("✔ connected to MongoDB");

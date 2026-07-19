@@ -16,7 +16,9 @@ import mongoose from "mongoose";
 async function main() {
   const uri = process.argv[2] || process.env.MONGODB_URI;
   if (!uri) throw new Error("No MongoDB URI (set MONGODB_URI or pass as arg).");
-  await mongoose.connect(uri);
+  // Small pool: these scripts run sequentially, and against Atlas they'd
+  // otherwise open the driver's default 100 connections on top of prod.
+  await mongoose.connect(uri, { maxPoolSize: 5 });
   const db = mongoose.connection.db;
   if (!db) throw new Error("No database handle after connect.");
   const names = (await db.listCollections().toArray()).map((c) => c.name);
