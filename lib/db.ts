@@ -27,6 +27,17 @@ export async function connectDB() {
     cached.promise = mongoose.connect(MONGODB_URI, {
       bufferCommands: false,
       serverSelectionTimeoutMS: 10000,
+      // ---- Connection budget (Atlas M0 allows 500 connections in total) ----
+      // Every warm Vercel instance keeps its OWN pool, and the driver's default
+      // maxPoolSize is 100 — so just 4 warm instances reserve 400 connections
+      // (80% of the cap) even while idle, which is what tripped the Atlas alert.
+      // A serverless function handles one request at a time, so a handful of
+      // sockets is plenty; 5 x ~20 instances still fits comfortably.
+      maxPoolSize: 5,
+      minPoolSize: 0,
+      // The driver default is 0 = never close an idle socket, so a quiet
+      // instance would hold its connections until it's recycled. Hand them back.
+      maxIdleTimeMS: 30_000,
     });
   }
 

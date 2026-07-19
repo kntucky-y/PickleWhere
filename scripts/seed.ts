@@ -331,7 +331,9 @@ async function main() {
     process.exit(1);
   }
   assertLocalDb(MONGODB_URI);
-  await mongoose.connect(MONGODB_URI);
+  // Small pool: these scripts run sequentially, and against Atlas they'd
+  // otherwise open the driver's default 100 connections on top of prod.
+  await mongoose.connect(MONGODB_URI, { maxPoolSize: 5 });
   console.log("✔ connected to MongoDB");
 
   await Promise.all([

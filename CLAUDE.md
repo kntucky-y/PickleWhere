@@ -133,6 +133,13 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   Use `todayStr()` (Asia/Manila) and `toDateStr(d)` (local) from `lib/utils.ts`.
 - **Mongo on serverless:** `lib/db.ts` caches the connection but **resets the promise on failure**
   so a transient Atlas hiccup doesn't permanently break a warm Vercel function.
+- **Cap the connection pool — Atlas M0 allows 500 connections in total.** Every warm Vercel instance
+  keeps its **own** pool and the driver's default `maxPoolSize` is **100**, so 4 warm instances
+  reserve 400 (80%) even while idle — which is exactly what tripped the Atlas "connections above 80%"
+  alert. `lib/db.ts` therefore pins `maxPoolSize: 5`, `minPoolSize: 0` and `maxIdleTimeMS: 30_000`
+  (the driver default is `0` = *never* close an idle socket). A serverless function serves one request
+  at a time, so a handful of sockets is ample. The one-off `scripts/*` cap their pools too, since
+  running `import:courts` against Atlas would otherwise open another 100 on top of production.
 - **Vercel 4.5MB body limit:** base64 file uploads in a JSON body must stay under it. Images are
   compressed client-side in `lib/imageUpload.ts` (`toUploadDataUri`); PDFs capped ~3MB. Applies to
   partner docs; payment screenshots & court photos upload the same way (watch the limit).
