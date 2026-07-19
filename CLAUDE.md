@@ -42,10 +42,11 @@ models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, Part
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
                 reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
                 apiError, logger, rateLimit, validation
-components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, BookingBox, BookingForm,
+components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
                     Icon, SessionProvider
 components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityManager, BookingsTable,
+                    CourtPicker, LocationPicker,
                     CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
                     PaymentVerifyCard, UnitsManager
 scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts.json

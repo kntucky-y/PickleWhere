@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { LocationPicker } from "@/components/admin/LocationPicker";
 import axios from "axios";
 import { toast } from "sonner";
 import { CourtDTO } from "@/types";
@@ -19,6 +20,10 @@ function toForm(court: CourtDTO) {
     description: court.description,
     address: court.address,
     city: court.city,
+    // The pin is edited on a map, but lives in the same form state so the
+    // "is dirty" check picks up a moved marker like any other edit.
+    lat: court.coordinates?.lat,
+    lng: court.coordinates?.lng,
     pricePerHour: court.pricePerHour as number | string,
     surfaceType: court.surfaceType,
     isIndoor: court.isIndoor,
@@ -73,6 +78,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         address: form.address,
         city: form.city,
         municipality: form.city,
+        coordinates: { lat: Number(form.lat), lng: Number(form.lng) },
         pricePerHour: Number(form.pricePerHour),
         surfaceType: form.surfaceType,
         isIndoor: form.isIndoor,
@@ -133,6 +139,17 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           </Field>
           <Field label="Address">
             <input className={input} value={form.address} onChange={(e) => set("address", e.target.value)} />
+          </Field>
+          <Field label="Map Location">
+            <LocationPicker
+              value={
+                Number.isFinite(Number(form.lat)) && Number.isFinite(Number(form.lng))
+                  ? { lat: Number(form.lat), lng: Number(form.lng) }
+                  : null
+              }
+              onChange={(c) => setForm((f) => ({ ...f, lat: c.lat, lng: c.lng }))}
+              address={[form.address, form.city].filter(Boolean).join(", ")}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="City">

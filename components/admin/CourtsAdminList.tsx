@@ -9,6 +9,7 @@ import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { LocationPicker } from "@/components/admin/LocationPicker";
 
 const input =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
@@ -121,12 +122,16 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
           <Labeled label="Price / hour (₱)">
             <input type="number" className={input} value={form.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
           </Labeled>
-          <Labeled label="Latitude">
-            <input type="number" step="any" className={input} value={form.lat} onChange={(e) => set("lat", e.target.value)} />
-          </Labeled>
-          <Labeled label="Longitude">
-            <input type="number" step="any" className={input} value={form.lng} onChange={(e) => set("lng", e.target.value)} />
-          </Labeled>
+          {/* The pin spans both columns — a map is far easier to get right than
+              two decimal fields, and it's the same picker as the court profile. */}
+          <div className="md:col-span-2">
+            <span className="block font-label-bold text-label-bold uppercase text-deep-ink mb-1">Map Location</span>
+            <LocationPicker
+              value={{ lat: Number(form.lat), lng: Number(form.lng) }}
+              onChange={(c) => setForm((f) => ({ ...f, lat: c.lat, lng: c.lng }))}
+              address={[form.address, form.city].filter(Boolean).join(", ")}
+            />
+          </div>
           <Labeled label="Indoor / Outdoor">
             <select className={input} value={form.isIndoor ? "indoor" : "outdoor"} onChange={(e) => set("isIndoor", e.target.value === "indoor")}>
               <option value="indoor">Indoor</option>
