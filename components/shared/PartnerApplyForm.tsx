@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "./Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
@@ -31,6 +32,23 @@ export function PartnerApplyForm() {
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+
+  // Prefill the applicant's own details when signed in (still editable). Depend
+  // on the primitives, not the session object — that's a fresh reference each
+  // render — and only fill blanks so we never clobber what they've typed.
+  const { data: session } = useSession();
+  const prefillName = session?.user?.name ?? "";
+  const prefillEmail = session?.user?.email ?? "";
+  const prefillPhone = session?.user?.phone ?? "";
+  useEffect(() => {
+    if (!prefillName && !prefillEmail && !prefillPhone) return;
+    setForm((prev) => ({
+      ...prev,
+      contactName: prev.contactName || prefillName,
+      email: prev.email || prefillEmail,
+      phone: prev.phone || prefillPhone,
+    }));
+  }, [prefillName, prefillEmail, prefillPhone]);
 
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
