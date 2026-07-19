@@ -254,6 +254,36 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-20 — **Star filter + sort in the reviews popup.** The "see all reviews" popup gained **star
+  filter chips** (All / 5★ / 4★ … each with its count, disabled at zero) and a **sort** select (Most
+  recent · Highest rated · Lowest rated). Filter and sort compose — the chips narrow the set, the sort
+  orders what's left; "recent" needs no re-sort because the API already returns newest-first, and the
+  rating sorts fall back to that order so equal scores stay stable. The controls sit outside the
+  scrolling area so they stay put while the list moves. The sort select uses the codebase's existing
+  `appearance-none` + custom-chevron pattern — the native arrow clipped the label on a pill that
+  narrow. (A full-bleed Find Courts was tried in the same commit and **reverted** the next day: the
+  1280px `max-w-container-max` framing was preferred, so that page is unchanged.)
+- 2026-07-20 — **Fixed the Atlas "connections >80% of limit" alert: cap the pool.** `mongoose.connect()`
+  set no `maxPoolSize`, so each connection used the driver default of **100**. On Vercel every warm
+  instance holds its own pool, and `maxIdleTimeMS` defaults to `0` (idle sockets are *never* returned),
+  so pools grow and stay grown: **4 warm instances × 100 = 400 of the M0 tier's 500 connections = the
+  80% alert**, with no unusual traffic required. `lib/db.ts` now sets `maxPoolSize: 5`, `minPoolSize: 0`
+  and `maxIdleTimeMS: 30_000` — a serverless function handles one request at a time, so ~20 warm
+  instances now fit in 100 connections instead of blowing the cap at 5. The one-off `scripts/*` also
+  cap at 5 (running `import:courts` against Atlas previously opened another 100 alongside production).
+  Verified locally that the options apply and 40 concurrent queries hold at 4 extra server connections.
+  No plan change needed — still free tier.
+- 2026-07-20 — **Court location is set on a map, not by typing latitude/longitude.** Two gaps: the
+  admin's New Court form asked for raw lat/lng decimals, and **`CourtProfileEditor` had no coordinate
+  field at all** — so once a court existed nobody could fix its pin. That made a lie of the comment in
+  `/api/applications/[id]` ("Owner refines the exact pin later in the Court Profile editor"), which
+  means every court created by approving an application was stuck on the hardcoded Cebu-centre default
+  `{10.3157, 123.8854}`. New `components/admin/LocationPicker.tsx` — click the map or drag the pin,
+  with a **"Find from address"** button that geocodes the court's own address, and the resulting
+  lat/lng shown read-only (6 dp ≈ 0.1 m). Wired into **both** the Court Profile editor and the New
+  Court form; the pin lives in the same form state so the existing "is dirty" check sees a moved
+  marker. Pin SVG + dark map style moved to `components/shared/mapStyle.ts` so the picker and the
+  public `CourtMap` can't drift. No CSP change needed (geocoding uses the allowed `*.googleapis.com`).
 - 2026-07-20 — **Removing/disabling an owner no longer locks them out of the player side + admins can
   view/restore archived items.** **(1) The account is dual-role** (an OWNER also books as a player),
   but owner-management set account-wide `isActive:false`/`isArchived:true`, and BOTH auth providers
