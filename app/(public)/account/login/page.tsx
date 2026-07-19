@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
@@ -11,9 +11,19 @@ import { PasswordInput } from "@/components/shared/PasswordInput";
 
 export default function PlayerLoginPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Arriving from "Switch to Player" in the operator portal: the same account is
+  // already signed in as an operator, so prefill the email — they just confirm
+  // their password. Read from the session, never a query param (email in a URL).
+  const sessionEmail = session?.user?.email;
+  const switching = session?.user?.userType === "admin";
+  useEffect(() => {
+    if (switching && sessionEmail) setEmail((e) => e || sessionEmail);
+  }, [switching, sessionEmail]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,6 +50,12 @@ export default function PlayerLoginPage() {
             </div>
           </div>
           <form onSubmit={onSubmit} className="p-6 md:p-8 space-y-5">
+            {switching && (
+              <p className="flex items-start gap-2 rounded-lg border border-outline-variant bg-surface-container px-3 py-2.5 font-body-md text-sm text-on-surface-variant">
+                <Icon name="swap_horiz" className="text-base text-court-green mt-0.5 flex-shrink-0" />
+                <span>You&apos;re signed in as an operator. Confirm your password to switch to the player portal.</span>
+              </p>
+            )}
             <div>
               <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-2">Email</label>
               <input
