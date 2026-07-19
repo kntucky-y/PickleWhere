@@ -110,6 +110,26 @@ export function CourtReviews({
   const preview = reviews.slice(0, PREVIEW_COUNT);
   const extra = reviews.length - preview.length;
 
+  // ---- "See all" popup: filter by star rating, sort within the result --------
+  const [starFilter, setStarFilter] = useState<number | null>(null); // null = all
+  const [sort, setSort] = useState<"recent" | "highest" | "lowest">("recent");
+
+  /** How many reviews sit at each star value — drives the filter chip counts. */
+  const starCounts = useMemo(() => {
+    const c: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    for (const r of reviews) if (c[r.rating] !== undefined) c[r.rating]++;
+    return c;
+  }, [reviews]);
+
+  const shownReviews = useMemo(() => {
+    const list = starFilter ? reviews.filter((r) => r.rating === starFilter) : [...reviews];
+    // `reviews` already arrives newest-first, so "recent" needs no re-sort; the
+    // rating sorts fall back to recency so equal scores keep a stable order.
+    if (sort === "highest") list.sort((a, b) => b.rating - a.rating);
+    if (sort === "lowest") list.sort((a, b) => a.rating - b.rating);
+    return list;
+  }, [reviews, starFilter, sort]);
+
   return (
     <section>
       <div className="flex items-end justify-between border-b-2 border-court-green pb-2 mb-6 gap-4 flex-wrap">
@@ -235,10 +255,77 @@ export function CourtReviews({
                 <Icon name="close" className="text-2xl" />
               </button>
             </div>
+            {/* Filter + sort. Kept out of the scrolling area so the controls
+                stay put while the list moves under them. */}
+            <div className="border-b border-outline-variant px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+                <button
+                  onClick={() => setStarFilter(null)}
+                  className={`font-label-bold text-label-bold uppercase rounded-full border px-3 py-1 transition-colors ${
+                    starFilter === null
+                      ? "bg-deep-ink-fixed text-white border-deep-ink"
+                      : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
+                  }`}
+                >
+                  All {reviews.length}
+                </button>
+                {[5, 4, 3, 2, 1].map((s) => {
+                  const n = starCounts[s] ?? 0;
+                  return (
+                    <button
+                      key={s}
+                      onClick={() => setStarFilter(starFilter === s ? null : s)}
+                      disabled={n === 0}
+                      aria-label={`${s} star reviews`}
+                      className={`inline-flex items-center gap-1 font-label-bold text-label-bold rounded-full border px-2.5 py-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                        starFilter === s
+                          ? "bg-deep-ink-fixed text-white border-deep-ink"
+                          : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
+                      }`}
+                    >
+                      {s}
+                      <Icon
+                        name="star"
+                        className={`text-[13px] ${starFilter === s ? "text-pickle-volt" : "text-court-green"}`}
+                        fill
+                      />
+                      <span className="text-on-surface-variant">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="flex items-center gap-2 sm:flex-shrink-0">
+                <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">Sort</span>
+                {/* appearance-none + our own chevron — the native arrow overlaps
+                    the label text on a pill this narrow (matches the filter
+                    selects on Find Courts). */}
+                <div className="relative">
+                  <select
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as typeof sort)}
+                    aria-label="Sort reviews"
+                    className="appearance-none rounded-full border border-outline-variant bg-surface-container-lowest pl-4 pr-9 py-1.5 font-label-bold text-label-bold uppercase text-deep-ink outline-none focus:border-court-green cursor-pointer"
+                  >
+                    <option value="recent">Most recent</option>
+                    <option value="highest">Highest rated</option>
+                    <option value="lowest">Lowest rated</option>
+                  </select>
+                  <Icon
+                    name="expand_more"
+                    className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-base text-on-surface-variant"
+                  />
+                </div>
+              </label>
+            </div>
+
             <div className="overflow-y-auto px-6 py-5 space-y-4">
-              {reviews.map((r) => (
-                <ReviewItem key={r._id} r={r} />
-              ))}
+              {shownReviews.length === 0 ? (
+                <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
+                  No {starFilter}-star reviews yet.
+                </p>
+              ) : (
+                shownReviews.map((r) => <ReviewItem key={r._id} r={r} />)
+              )}
             </div>
           </div>
         </div>
