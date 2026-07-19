@@ -372,10 +372,7 @@ function SearchInner() {
   );
 
   return (
-    // Full-bleed: the map is the page here, so it spans the whole viewport width
-    // rather than being boxed to the 1280px content container — on a wide screen
-    // that left empty margins either side of what should feel like an app.
-    <main className="relative w-full h-[calc(100dvh-65px)] overflow-hidden">
+    <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
       {/* Full-bleed map behind everything — always visible (mobile uses a sheet) */}
       <div className="absolute inset-0">
         <CourtMap
