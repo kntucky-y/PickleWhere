@@ -87,6 +87,17 @@ export function AdminSidebar({
           </Link>
         ))}
         <div className="mt-auto flex flex-col gap-1">
+          {/* Same account can wear both hats: an owner/admin also books courts as
+              a player. This switches to the player portal (re-auth at /account/login,
+              which prefills the email). Mirrors the navbar's "Switch to …" pill. */}
+          <Link
+            href="/account/login"
+            onClick={() => setOpen(false)}
+            title="Switch to the player portal — book courts with this account"
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-court-green hover:bg-surface-container-high transition-colors font-label-bold text-label-bold"
+          >
+            <Icon name="swap_horiz" /> Switch to Player
+          </Link>
           <button
             onClick={() => setTheme(isDark ? "light" : "dark")}
             className="flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-surface-container-high transition-colors font-label-bold text-label-bold"

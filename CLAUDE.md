@@ -246,6 +246,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-19 — **Operator side gets a "Switch to Player" button (the reverse of the navbar switch).**
+  The navbar already lets a player-on-an-operator-account switch *to* the operator portal; this adds
+  the other direction from inside the operator UI. `AdminSidebar` now shows a **"Switch to Player"**
+  link (→ `/account/login`) in the bottom group for every operator — any OWNER/ADMIN can also book as a
+  player (roles are additive downward), and `AdminShell` only renders for `userType:"admin"`, so it's
+  always applicable there. `/account/login` mirrors `/admin/login`: it detects the switch
+  (`session.userType === "admin"`), **prefills the email from the session** (never a query param), and
+  shows "You're signed in as an operator. Confirm your password to switch to the player portal." — one
+  password field instead of a cold login. Switching re-authenticates because NextAuth holds one
+  session. Verified the full round trip: owner → Switch to Player → prefilled player login → player
+  session on `/account` → "Switch to Court Owner" back. Uses the existing `swap_horiz` icon.
 - 2026-07-19 — **Navbar shows a portal switch instead of a login when the account has both hats.**
   Follows on from one account being able to sign in at either portal: an OWNER/ADMIN browsing as a
   player used to see a plain "Operator Login" button, giving no hint that the account they're already
