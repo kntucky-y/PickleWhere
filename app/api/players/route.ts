@@ -72,8 +72,12 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
 
+  // Scope by id only. An OWNER/ADMIN can also sign in at the player portal, so
+  // requiring role:"PLAYER" here made "save profile" fail with "Account not
+  // found" for exactly those people. The id comes from the session, so this is
+  // still strictly self-service — nobody can edit another account.
   const updated = await User.findOneAndUpdate(
-    { _id: player.id, role: "PLAYER" },
+    { _id: player.id, isArchived: { $ne: true } },
     { name: parsed.data.name, phone: parsed.data.phone ?? "" },
     { new: true }
   ).select("name email phone");

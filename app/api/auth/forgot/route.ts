@@ -30,8 +30,15 @@ export const POST = apiHandler(async (req: NextRequest) => {
   const { userType } = parsed.data;
 
   await connectDB();
-  const roleFilter = userType === "player" ? { role: "PLAYER" } : { role: { $in: ["ADMIN", "OWNER"] } };
-  const exists = await User.exists({ email, isActive: true, ...roleFilter });
+  // Mirror the login providers exactly: the PLAYER portal accepts any account
+  // (an owner/admin books courts too), the operator portal only ADMIN|OWNER.
+  // Player login also doesn't require isActive — a suspended operator can still
+  // play — so the player reset must not either, or they'd be unable to recover.
+  const scope =
+    userType === "player"
+      ? { isArchived: { $ne: true } }
+      : { role: { $in: ["ADMIN", "OWNER"] }, isActive: true, isArchived: { $ne: true } };
+  const exists = await User.exists({ email, ...scope });
 
   if (exists) {
     const { code, hash, expiresAt } = createOtp();
