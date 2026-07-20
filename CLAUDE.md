@@ -269,6 +269,19 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-20 — **A booking now emails the booker the moment it's placed — not only after payment.**
+  Reported as "I booked without logging in and got no email". The send was never session-dependent —
+  it already used `booking.playerEmail`, the address typed into the form — but **nothing at all was
+  sent at booking creation**: the first email fired only from `POST /api/payments`, so anyone who
+  submitted the booking form and stopped before uploading GCash proof received nothing, not even the
+  `PW-XXXX` reference they need to look the booking up. New **`sendBookingPlaced`** fires from
+  `POST /api/bookings` (best-effort, so a mail failure can't undo a stored booking) with the details,
+  the reference and a "not confirmed until payment is verified" note. The payment-step email is
+  unchanged, so the flow is now: place → *Booking placed*, pay → *Booking received*, owner verifies →
+  *Confirmed*. Also: **`send()` now logs every accepted message** (`[mailgun] → to | subject | id`) —
+  previously a successful send logged nothing, which is exactly why "I never got the email" was
+  undiagnosable from the Vercel logs. Verified with a guest flow carrying no session cookie at all:
+  both emails went to the form address, and Mailgun returned `200 Queued`.
 - 2026-07-20 — **Fixed "Account not found" when saving your profile (and two silent siblings).**
   Making the player portal accept any account left three queries still filtering `role: "PLAYER"`,
   so they failed for exactly the people that change was meant to help. **(1)** `PATCH /api/players`
