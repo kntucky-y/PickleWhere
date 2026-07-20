@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import Court from "@/models/Court";
 import { env } from "@/lib/env";
 import { rateLimit, clientIp } from "@/lib/rateLimit";
 
@@ -35,11 +36,33 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
+
+        // Ownership lives on Court.adminId (an owner may hold several courts);
+        // User.courtId only remembers which one they were last managing. Resolve
+        // the active court from real ownership so a stale or unset preference
+        // can't strand an owner with no court selected.
+        let activeCourtId: string | undefined;
+        if (user.role === "OWNER") {
+          const remembered =
+            user.courtId && (await Court.exists({ _id: user.courtId, adminId: user._id }))
+              ? user.courtId.toString()
+              : undefined;
+          if (remembered) {
+            activeCourtId = remembered;
+          } else {
+            const first = await Court.findOne({ adminId: user._id })
+              .sort({ createdAt: 1 })
+              .select("_id")
+              .lean<{ _id: unknown }>();
+            activeCourtId = first ? String(first._id) : undefined;
+          }
+        }
+
         return {
           id: user._id.toString(),
           email: user.email,
           name: user.name,
-          courtId: user.courtId ? user.courtId.toString() : undefined,
+          courtId: activeCourtId,
           role: user.role,
           userType: "admin" as const,
         };
@@ -96,6 +119,15 @@ export const authOptions: NextAuthOptions = {
       if (trigger === "update" && session) {
         if (typeof session.name === "string") token.name = session.name;
         if (typeof session.phone === "string") token.phone = session.phone;
+
+        // An owner with several courts switches which one they're managing.
+        // `courtId` scopes every operator query, so NEVER trust the value the
+        // client sends — confirm this account actually owns that court first.
+        if (typeof session.courtId === "string" && token.uid) {
+          await connectDB();
+          const owns = await Court.exists({ _id: session.courtId, adminId: token.uid });
+          if (owns) token.courtId = session.courtId;
+        }
       }
       if (user) {
         token.courtId = (user as any).courtId;

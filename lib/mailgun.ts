@@ -395,6 +395,35 @@ export async function sendOwnerInvite(params: {
   );
 }
 
+/**
+ * The applicant already owns a court on PickleWhere, so there's nothing to set
+ * up — the new venue is simply added to their existing account and they switch
+ * between courts in the operator portal.
+ */
+export async function sendOwnerCourtAdded(params: {
+  to: string;
+  contactName: string;
+  venueName: string;
+  courtName: string;
+  totalCourts: number;
+  portalUrl: string;
+}) {
+  const { to, contactName, venueName, courtName, totalCourts, portalUrl } = params;
+  return send(
+    to,
+    `Approved — ${courtName} has been added to your account`,
+    layout({
+      title: "Your new court is live",
+      preheader: `${courtName} is now on your existing PickleWhere account.`,
+      body:
+        h1("Application verified") +
+        p(`Hi ${strong(contactName)}, your application to list ${strong(venueName)} has been approved and ${strong(courtName)} is now on your account.`) +
+        p(`You don't need to set up anything new — <strong>sign in with the same account you already use</strong>. In the operator portal, use the court switcher at the top of the sidebar to move between your ${strong(String(totalCourts))} courts.`) +
+        button("Open the operator portal", portalUrl),
+    })
+  );
+}
+
 export async function sendApplicationRejected(params: {
   to: string;
   contactName: string;

@@ -3,10 +3,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
-import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
-import { withdrawCourtBookability } from "@/lib/ownerCourt";
+import { withdrawAllOwnerCourts, detachAllOwnerCourts } from "@/lib/ownerCourt";
 
 export const dynamic = "force-dynamic";
 
@@ -41,10 +40,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     .lean<{ courtId?: unknown }>();
   if (!owner) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
 
-  // Losing access (disabled or archived) withdraws the court from online booking:
-  // nobody is left to verify payments for it.
+  // Losing access (disabled or archived) withdraws EVERY court they hold from
+  // online booking — nobody is left to verify payments for any of them.
   if (parsed.data.isActive === false || parsed.data.isArchived === true) {
-    await withdrawCourtBookability(owner.courtId);
+    await withdrawAllOwnerCourts(params.id);
   }
   revalidatePath("/admin/owners");
   return NextResponse.json({ owner: serialize(owner) });
@@ -73,12 +72,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
     { role: "PLAYER", courtId: null, isActive: true, isArchived: false, archivedAt: null }
   );
 
-  // Detach the court from the (now former) owner and withdraw online booking —
-  // nobody is left to verify its payments. It stays isActive (discovery-only).
-  if (owner.courtId) {
-    await Court.findByIdAndUpdate(String(owner.courtId), { adminId: null });
-    await withdrawCourtBookability(owner.courtId);
-  }
+  // Detach EVERY court they held and withdraw online booking — nobody is left to
+  // verify payments. They stay isActive (discovery-only), ready to be reassigned.
+  await detachAllOwnerCourts(params.id);
   revalidatePath("/admin/owners");
   return NextResponse.json({ ok: true, demoted: true });
 }
