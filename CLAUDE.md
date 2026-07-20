@@ -191,6 +191,10 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   player provider by `role` — that's what locked upgraded owners out of their own player account.
   Portal access is decided by **`userType`** (`admin` vs `player`), which the provider stamps, *not*
   by `role`; `middleware.ts` enforces `userType === "admin"` for `/admin/*`.
+  **The same trap bites every `role:"PLAYER"` query, not just login.** Profile save, forgot-password
+  and reset all filtered on it and so broke for an owner/admin using the player side — profile save
+  returned *"Account not found"*. Player-side lookups scope by **session id** or by email with no
+  role filter; only operator-side lookups keep `role: { $in: ["ADMIN","OWNER"] }`.
 - **Booking status belongs to the court OWNER.** A platform admin gets 403 from
   `PATCH /api/bookings/[id]` if it sends a `status` — same principle as payment verification. Keep
   the UI gate (`canProcess` in `BookingsTable`) in step with the API rule.
@@ -265,6 +269,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-20 — **Fixed "Account not found" when saving your profile (and two silent siblings).**
+  Making the player portal accept any account left three queries still filtering `role: "PLAYER"`,
+  so they failed for exactly the people that change was meant to help. **(1)** `PATCH /api/players`
+  (the account page's Save) 404'd *"Account not found"* for an OWNER/ADMIN signed in as a player —
+  reproduced against the old code, then confirmed fixed. It now scopes by **session id** alone, which
+  is still strictly self-service. **(2+3)** `/api/auth/forgot` and `/api/auth/reset` silently ignored
+  an owner using the *player* reset flow, so they could never recover that password; both now mirror
+  the login providers — the player portal accepts any non-archived account (and, like player login,
+  does **not** require `isActive`, so a suspended operator can still recover their player access),
+  while the operator portal stays `ADMIN|OWNER` + `isActive`. Verified a player still cannot obtain an
+  operator reset code.
 - 2026-07-20 — **One owner, many courts — with a switcher, and no setup link for an existing owner.**
   Ownership already lived on `Court.adminId`, so multi-court needed **no schema change**: `User.courtId`
   simply becomes "the court I'm currently managing" and `Court.find({ adminId })` is the list they own.
