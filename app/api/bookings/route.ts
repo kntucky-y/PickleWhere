@@ -6,12 +6,14 @@ import Booking from "@/models/Booking";
 import Court from "@/models/Court";
 import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
-import { generateBookingRef } from "@/lib/utils";
+import { generateBookingRef, formatDate, formatTime, peso } from "@/lib/utils";
 import { requireAdmin, requirePlayer } from "@/lib/session";
 import { getUnitAvailability } from "@/lib/availability";
 import { phoneSchema } from "@/lib/validation";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { apiHandler, parseJson } from "@/lib/apiError";
+import { logError } from "@/lib/logger";
+import { sendBookingPlaced } from "@/lib/mailgun";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +76,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
   const data = parsed.data;
 
   const [court, unit] = await Promise.all([
-    Court.findById(data.courtId).lean<{ isBookable: boolean }>(),
+    Court.findById(data.courtId).lean<{ isBookable: boolean; name: string }>(),
     CourtUnit.findById(data.unitId).select("label courtId").lean<{ label: string; courtId: unknown }>(),
   ]);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
@@ -140,7 +142,21 @@ export const POST = apiHandler(async (req: NextRequest) => {
   revalidatePath("/admin/bookings");
   revalidatePath("/admin");
 
-  // Note: the booker's details email is sent when they submit payment
-  // (POST /api/payments), not here — so they don't get an email before paying.
+  // Confirm the booking by email straight away, to the address typed into the
+  // FORM — most bookers are guests who never sign in, and until now nothing was
+  // sent until the payment step, so anyone who stopped at checkout had no record
+  // of their booking (not even the reference needed to look it up).
+  // Best-effort: a mail failure must not undo a booking that's already stored.
+  sendBookingPlaced({
+    to: booking.playerEmail,
+    playerName: booking.playerName,
+    courtName: court.name,
+    unitLabel: booking.unitLabel,
+    date: formatDate(booking.date),
+    time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+    amount: peso(booking.amount),
+    bookingRef: booking.bookingRef,
+  }).catch((err) => logError("booking-placed-email", err, { bookingRef: booking.bookingRef }));
+
   return NextResponse.json({ booking: serialize(booking) }, { status: 201 });
 });

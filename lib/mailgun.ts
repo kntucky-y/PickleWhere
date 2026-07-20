@@ -17,7 +17,12 @@ async function send(to: string, subject: string, html: string) {
     console.log(`[mailgun:stub] → ${to} | ${subject}`);
     return { stubbed: true as const, html };
   }
-  return mg.messages.create(env.MAILGUN_DOMAIN, { from: FROM, to: [to], subject, html });
+  const res = await mg.messages.create(env.MAILGUN_DOMAIN, { from: FROM, to: [to], subject, html });
+  // Log every accepted send. Without this a "I never got the email" report is
+  // undiagnosable from the server logs — you can't tell whether it was never
+  // attempted, rejected by Mailgun, or delivered and sitting in a spam folder.
+  console.log(`[mailgun] → ${to} | ${subject} | ${(res as { id?: string })?.id ?? "queued"}`);
+  return res;
 }
 
 /* ------------------------------------------------------------------ *
@@ -122,6 +127,51 @@ function note(html: string): string {
 /* ------------------------------ Emails ------------------------------ */
 
 /** Sent once the booker submits their GCash payment (pending verification). */
+/**
+ * Sent the moment the booking form is submitted — BEFORE payment.
+ *
+ * Always goes to the email typed into the booking form, never a session address:
+ * most bookings are made by guests who never sign in, and they still need their
+ * reference. Previously nothing was sent until the GCash proof was uploaded, so
+ * anyone who stopped at checkout got no record of their booking at all.
+ */
+export async function sendBookingPlaced(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  unitLabel?: string;
+  date: string;
+  time: string;
+  amount: string;
+  bookingRef: string;
+}) {
+  const { to, playerName, courtName, unitLabel, date, time, amount, bookingRef } = params;
+  const rows: [string, string][] = [
+    ["Court", unitLabel ? `${courtName} · ${unitLabel}` : courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Amount due", amount],
+  ];
+  return send(
+    to,
+    `Booking placed — ${courtName} (${bookingRef})`,
+    layout({
+      title: "Booking placed",
+      preheader: `Your ${courtName} booking ${bookingRef} is held — send payment to confirm it.`,
+      body:
+        h1("Booking placed") +
+        p(`Hi ${strong(playerName)}, we've got your booking. Keep this reference — it's how you look the booking up later:`) +
+        badge(bookingRef) +
+        detailTable(rows) +
+        note(
+          `<strong>Not confirmed yet.</strong> Send your payment and upload the proof to secure this slot. ` +
+            `Slots go to the first booking whose payment is verified, so don't leave it too long.`
+        ) +
+        button("Complete payment", `${SITE}/booking/${encodeURIComponent(bookingRef)}`),
+    })
+  );
+}
+
 export async function sendBookingReceived(params: {
   to: string;
   playerName: string;
