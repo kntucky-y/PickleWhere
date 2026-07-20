@@ -54,7 +54,7 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
 
 ## Data model (key entities)
 - **User** (`models/User.ts`) — ONE collection for everyone, by `role`: `ADMIN` (platform, no court) /
-  `OWNER` (one court, `courtId` required) / `PLAYER` (optional). Replaced the old separate
+  `OWNER` (**may hold several courts**; `courtId` = the one currently being managed) / `PLAYER`. Replaced the old separate
   `Admin`+`Player` collections (migrate with `npm run migrate-users`).
 - **Court** — a venue (name, slug, city, coordinates, photos, amenities, `isBookable`,
   `adminId`→owner, `paymentMethods[]` with QR images, legacy `gcashNumber/Name`). `rating` +
@@ -96,9 +96,11 @@ and `player` (**any** active account — see the role rule below). Login callbac
   select/deselect) → `/courts/[slug]/book` → `/checkout` (GCash QR + screenshot) → `/booking/[ref]`.
   Operator verifies the payment → booking CONFIRMED + confirmation email.
 - **Owner onboarding:** owner submits `/partner` (with proof docs) → admin approves in
-  `/admin/applications`, assigns a court (create new or claim existing) → emails a **single-use,
-  7-day** setup link → owner sets their own password at `/owner/setup`. Admins never set owner
-  passwords. (`lib/invite.ts`)
+  `/admin/applications`, assigns a court (create new or claim existing). **New owner:** emails a
+  **single-use, 7-day** setup link → they set their own password at `/owner/setup`; admins never set
+  owner passwords (`lib/invite.ts`). **Already an owner:** no setup link — the court is attached to
+  their existing account, the application goes straight to ONBOARDED, and `sendOwnerCourtAdded` tells
+  them to sign in as usual and pick the new venue from the sidebar court switcher.
 - **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
 
 ## Design system
@@ -175,6 +177,15 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   read** (`{ isArchived: { $ne: true } }`) — an unfiltered query is how an archived blackout would
   keep blocking an hour. Use `$ne` rather than `false`/`true` so rows predating the field still pass.
   Restore = `PATCH { isArchived: false }`; archived accounts also can't sign in (`lib/auth.ts`).
+- **An owner can hold MULTIPLE courts — ownership is `Court.adminId`, not `User.courtId`.**
+  `User.courtId` only remembers which court they're *currently* managing (every operator query is
+  scoped to it); the list of courts they own is `Court.find({ adminId })`. So: to ask "do they own
+  this?" query `Court.adminId`; to ask "what are they looking at?" read the session `courtId`.
+  Switching goes through `PATCH /api/owners/active-court` (persists) **and** a NextAuth
+  `update({ courtId })` (refreshes the JWT) — **both re-verify ownership**, so a forged client value
+  is rejected in either path. Anything that acts on "the owner's court" in bulk (disable, archive,
+  remove) must use `withdrawAllOwnerCourts`/`detachAllOwnerCourts` — hitting only `User.courtId`
+  would leave their other venues taking bookings with nobody to verify payments.
 - **Roles are additive downwards, never upwards.** An OWNER/ADMIN may sign in at the **player**
   portal (they book courts too); a PLAYER may never sign in at the operator portal. Never filter the
   player provider by `role` — that's what locked upgraded owners out of their own player account.
@@ -254,6 +265,20 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-20 — **One owner, many courts — with a switcher, and no setup link for an existing owner.**
+  Ownership already lived on `Court.adminId`, so multi-court needed **no schema change**: `User.courtId`
+  simply becomes "the court I'm currently managing" and `Court.find({ adminId })` is the list they own.
+  Login resolves the active court from real ownership (falling back to their first court) so a stale or
+  unset preference can't strand an owner. New `components/admin/CourtSwitcher.tsx` in the sidebar,
+  shown only when they hold more than one; picking a court persists the choice
+  (`PATCH /api/owners/active-court`) and refreshes the JWT via `update({ courtId })`. **Both paths
+  re-verify ownership** — verified a forged session update for another owner's court is rejected and
+  the API 403s. **Approval no longer sends a setup link to someone who is already an owner:** the court
+  is attached to their existing account, the application goes straight to ONBOARDED with **no invite
+  token issued**, and `sendOwnerCourtAdded` emails them to sign in with the same account and use the
+  switcher. **Multi-court also fixed a rule that would have broken:** disabling/archiving/removing an
+  owner previously withdrew only `User.courtId`, leaving their other venues bookable with nobody to
+  verify payments — now `withdrawAllOwnerCourts`/`detachAllOwnerCourts` cover every court they hold.
 - 2026-07-20 — **Star filter + sort in the reviews popup.** The "see all reviews" popup gained **star
   filter chips** (All / 5★ / 4★ … each with its count, disabled at zero) and a **sort** select (Most
   recent · Highest rated · Lowest rated). Filter and sort compose — the chips narrow the set, the sort

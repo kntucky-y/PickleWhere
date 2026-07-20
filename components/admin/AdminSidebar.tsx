@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { CourtSwitcher } from "@/components/admin/CourtSwitcher";
 
 type Role = "ADMIN" | "OWNER";
 
@@ -21,11 +22,15 @@ const NAV: { href: string; label: string; icon: string; roles: Role[]; badgeKey?
   { href: "/admin/applications", label: "Applications", icon: "inbox", roles: ["ADMIN"], badgeKey: "applications" },
 ];
 
+type OwnedCourt = { _id: string; name: string; city?: string };
+
 export function AdminSidebar({
   user,
+  ownedCourts = [],
   badges = {},
 }: {
-  user: { name: string; role: Role; courtName?: string };
+  user: { name: string; role: Role; courtName?: string; activeCourtId?: string };
+  ownedCourts?: OwnedCourt[];
   badges?: Record<string, number>;
 }) {
   const pathname = usePathname();
@@ -57,10 +62,20 @@ export function AdminSidebar({
             </div>
           </div>
         </div>
-        {user.courtName && (
-          <div className="text-on-surface-variant font-label-bold text-label-bold uppercase rounded-full border border-outline-variant px-3 py-1 w-fit">
-            {user.courtName}
-          </div>
+        {/* One court: just name it. Several: let the owner switch between them —
+            every operator page is scoped to whichever is active. */}
+        {ownedCourts.length > 1 ? (
+          <CourtSwitcher
+            courts={ownedCourts}
+            activeId={user.activeCourtId}
+            onSwitched={() => setOpen(false)}
+          />
+        ) : (
+          user.courtName && (
+            <div className="text-on-surface-variant font-label-bold text-label-bold uppercase rounded-full border border-outline-variant px-3 py-1 w-fit">
+              {user.courtName}
+            </div>
+          )
         )}
       </div>
 

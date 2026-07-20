@@ -4,12 +4,14 @@ import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import PartnerApplication from "@/models/PartnerApplication";
 import Court from "@/models/Court";
+import User from "@/models/User";
 import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { createInviteToken } from "@/lib/invite";
 import { env } from "@/lib/env";
-import { sendOwnerInvite, sendApplicationRejected } from "@/lib/mailgun";
+import { logError } from "@/lib/logger";
+import { sendOwnerInvite, sendApplicationRejected, sendOwnerCourtAdded } from "@/lib/mailgun";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +122,47 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
         { error: "Assign a court: pass courtId or createCourt." },
         { status: 400 }
       );
+    }
+
+    // An applicant who is ALREADY a court owner doesn't need a setup link —
+    // they have an account and a password. Hand them the court directly and
+    // tell them to switch to it, instead of making them "set up" a second time.
+    const existingOwner = await User.findOne({
+      email: application.email.toLowerCase(),
+      role: "OWNER",
+      isArchived: { $ne: true },
+    });
+
+    if (existingOwner) {
+      court.adminId = existingOwner._id;
+      await court.save();
+
+      application.status = "APPROVED";
+      application.courtId = court._id;
+      // No invite token: nothing to set up, so nothing to expire or leak.
+      application.inviteTokenHash = undefined;
+      application.invitedAt = new Date();
+      application.inviteExpiresAt = undefined;
+      application.onboardedAt = new Date();
+      application.status = "ONBOARDED";
+      await application.save();
+
+      const ownedCount = await Court.countDocuments({ adminId: existingOwner._id, isActive: true });
+      sendOwnerCourtAdded({
+        to: existingOwner.email,
+        contactName: existingOwner.name,
+        venueName: application.venueName,
+        courtName: court.name,
+        totalCourts: ownedCount,
+        portalUrl: `${env.NEXTAUTH_URL}/admin`,
+      }).catch((err) => logError("owner-court-added-email", err, { courtId: String(court._id) }));
+
+      revalidatePath("/admin/applications");
+      revalidatePath("/admin/owners");
+      return NextResponse.json({
+        application: serialize(application.toObject()),
+        addedToExistingOwner: true,
+      });
     }
 
     // Fresh single-use invite (also covers "resend" on an already-approved app).

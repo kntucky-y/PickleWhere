@@ -19,10 +19,42 @@ export async function withdrawCourtBookability(courtId?: unknown) {
   ).lean<{ slug?: string }>();
   if (!court) return null;
 
-  // Purge every surface that renders the court's bookability.
-  if (court.slug) revalidatePath(`/courts/${court.slug}`);
+  purgeCourtSurfaces(court.slug);
+  return court;
+}
+
+/**
+ * Same rule, applied to EVERY court the owner holds.
+ *
+ * An owner can hold several courts (ownership is `Court.adminId`), so losing
+ * access has to withdraw all of them — otherwise their other venues would keep
+ * taking bookings with nobody left to verify the payments, which is exactly what
+ * this rule exists to prevent.
+ */
+export async function withdrawAllOwnerCourts(ownerId: unknown) {
+  if (!ownerId) return 0;
+  const courts = await Court.find({ adminId: String(ownerId) })
+    .select("slug")
+    .lean<{ slug?: string }[]>();
+  if (courts.length === 0) return 0;
+
+  await Court.updateMany({ adminId: String(ownerId) }, { isBookable: false });
+  for (const c of courts) purgeCourtSurfaces(c.slug);
+  return courts.length;
+}
+
+/** Detach every court from an owner (used when the account is demoted/removed). */
+export async function detachAllOwnerCourts(ownerId: unknown) {
+  if (!ownerId) return 0;
+  const n = await withdrawAllOwnerCourts(ownerId);
+  await Court.updateMany({ adminId: String(ownerId) }, { adminId: null });
+  return n;
+}
+
+/** Purge every surface that renders a court's bookability. */
+function purgeCourtSurfaces(slug?: string) {
+  if (slug) revalidatePath(`/courts/${slug}`);
   revalidatePath("/courts");
   revalidatePath("/");
   revalidatePath("/admin/courts");
-  return court;
 }

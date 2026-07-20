@@ -168,6 +168,18 @@ export async function getPlayerBookings(email: string) {
   return serialize<any[]>(bookings);
 }
 
+/**
+ * Every court this owner holds. Ownership is `Court.adminId` (an owner can hold
+ * several); `User.courtId` only remembers which one is currently selected.
+ */
+export async function getOwnedCourts(userId: string): Promise<CourtDTO[]> {
+  await connectDB();
+  const courts = await Court.find({ adminId: userId, isActive: true })
+    .sort({ name: 1 })
+    .lean();
+  return serialize<CourtDTO[]>(courts);
+}
+
 // ---- Platform admin helpers (cross-court) ----
 
 export async function getPlatformStats() {
