@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
+import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/session";
 
@@ -37,9 +38,21 @@ export async function GET(
   await connectDB();
   const court = await findCourt(params.id);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
+
+  // Price RANGE across the venue's active units (day + night rates), so the
+  // compare view can show e.g. ₱300–₱400 instead of a single "from" price.
+  const units = await CourtUnit.find({ courtId: (court as { _id: unknown })._id, isActive: true })
+    .select("pricing")
+    .lean<{ pricing?: { day?: number; night?: number } }[]>();
+  const rates = units
+    .flatMap((u) => [u.pricing?.day, u.pricing?.night])
+    .filter((v): v is number => typeof v === "number" && v > 0);
+  const priceMin = rates.length ? Math.min(...rates) : (court as { pricePerHour: number }).pricePerHour;
+  const priceMax = rates.length ? Math.max(...rates) : (court as { pricePerHour: number }).pricePerHour;
+
   // Not CDN-cached: /saved and the compare modal render Book Now off this, and a
   // shared cache can't be purged when an owner flips isBookable.
-  return NextResponse.json({ court: serialize(court) });
+  return NextResponse.json({ court: { ...serialize(court), priceMin, priceMax } });
 }
 
 export async function PATCH(

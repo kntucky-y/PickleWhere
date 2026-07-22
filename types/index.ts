@@ -21,6 +21,10 @@ export interface CourtDTO {
   municipality: string;
   coordinates: { lat: number; lng: number };
   pricePerHour: number;
+  // Min/max hourly rate across the venue's units (from GET /api/courts/[id]) —
+  // used to show a price range in Compare. Optional: the list endpoint omits them.
+  priceMin?: number;
+  priceMax?: number;
   surfaceType: SurfaceType;
   isIndoor: boolean;
   numberOfCourts: number;

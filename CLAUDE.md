@@ -269,6 +269,17 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-07-22 — **Booking form input padding · compare price range · "Placed" time on bookings.**
+  **(1)** The Player Details inputs on the booking form used an underline style with `px-0`, so the
+  placeholder sat flush against the edge — swapped to the app's standard boxed input (`detailInput`:
+  rounded, `border`, `px-4 py-2.5`), matching every other form. **(2)** Compare now shows a **price
+  range** instead of the single "from" price so players don't read it as a flat rate: `GET
+  /api/courts/[id]` computes `priceMin`/`priceMax` from the venue's active units (day + night rates),
+  `CourtDTO` carries them (optional; the list endpoint omits them), and `CompareModal` renders
+  `₱min–₱max` (collapsing to one figure when equal). **(3)** The owner/admin **Bookings** table gained
+  a **Placed** column (`createdAt`, in Cebu time) between Schedule and Amount, so owners can see the
+  order bookings came in for first-come-first-served verification. Verified: input padding via computed
+  styles (16px), the range API (The Courts of Cebu → 550–700), and the Placed column in the owner UI.
 - 2026-07-20 — **A booking now emails the booker the moment it's placed — not only after payment.**
   Reported as "I booked without logging in and got no email". The send was never session-dependent —
   it already used `booking.playerEmail`, the address typed into the form — but **nothing at all was
