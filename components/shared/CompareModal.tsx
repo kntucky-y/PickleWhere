@@ -12,8 +12,16 @@ import { useCompareStore } from "@/store/bookmarks";
 const FALLBACK = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&q=70";
 
 /** Spec rows shown inside each court's compare card. */
+/** Show the venue's price RANGE (min–max across its units) so players don't
+ *  mistake the "from" price for a flat rate; collapse to one figure if equal. */
+function priceRange(c: CourtDTO): string {
+  const min = c.priceMin ?? c.pricePerHour;
+  const max = c.priceMax ?? c.pricePerHour;
+  return min === max ? peso(min) : `${peso(min)}–${peso(max)}`;
+}
+
 const specs: { label: string; render: (c: CourtDTO) => React.ReactNode }[] = [
-  { label: "Price / hour", render: (c) => <b className="text-court-green">{peso(c.pricePerHour)}</b> },
+  { label: "Price / hour", render: (c) => <b className="text-court-green">{priceRange(c)}</b> },
   { label: "Location", render: (c) => c.city },
   { label: "Type", render: (c) => `${c.isIndoor ? "Indoor" : "Outdoor"} · ${c.surfaceType}` },
   { label: "Courts", render: (c) => `${c.numberOfCourts} court${c.numberOfCourts === 1 ? "" : "s"}` },

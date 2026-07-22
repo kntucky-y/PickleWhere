@@ -20,6 +20,11 @@ import { Spinner } from "@/components/shared/ui/Spinner";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 
+// Boxed input with real padding — matches the rest of the app's forms (the old
+// underline style sat the placeholder flush against the edge).
+const detailInput =
+  "w-full rounded-lg border border-outline bg-surface-container-lowest px-4 py-2.5 font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60 focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
+
 const formSchema = z.object({
   playerName: z.string().min(2, "Enter your full name"),
   playerPhone: phoneSchema,
@@ -465,7 +470,7 @@ export function BookingForm({
                   <input
                     {...register("playerName")}
                     placeholder="Enter your full name"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
+                    className={detailInput}
                   />
                 </Field>
                 <Field label="Mobile Number" error={errors.playerPhone?.message}>
@@ -473,14 +478,14 @@ export function BookingForm({
                     {...register("playerPhone")}
                     inputMode="tel"
                     placeholder="e.g. 0917 123 4567"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
+                    className={detailInput}
                   />
                 </Field>
                 <Field label="Email Address" error={errors.playerEmail?.message}>
                   <input
                     {...register("playerEmail")}
                     placeholder="receipts@example.com"
-                    className="w-full border-b-2 border-outline bg-transparent px-0 py-2 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-0 placeholder:text-on-surface-variant/60"
+                    className={detailInput}
                   />
                 </Field>
               </div>

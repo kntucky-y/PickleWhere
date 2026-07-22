@@ -20,6 +20,7 @@ type Row = {
   endTime: string;
   amount: number;
   status: string;
+  createdAt?: string; // when the booking was placed (for first-come, first-served)
   // Populated by getCourtBookings/getAllBookings, so the GCash proof rides along.
   paymentId?: Proof | string | null;
 };
@@ -30,6 +31,23 @@ const BADGE: Record<string, string> = {
   CANCELLED: "bg-error-fixed text-white",
   COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
 };
+
+/** When the booking was placed, in Cebu time — the tiebreaker for first-come,
+ *  first-served. Kept compact (e.g. "Jul 20, 2:30 PM"). */
+function fmtPlaced(iso?: string): string {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString("en-PH", {
+      timeZone: "Asia/Manila",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
+  }
+}
 
 const FILTERS = ["All", "PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"];
 
@@ -162,10 +180,10 @@ export function BookingsTable({
       </div>
 
       <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
-        <table className="w-full border-collapse min-w-[720px]">
+        <table className="w-full border-collapse min-w-[860px]">
           <thead className="bg-deep-ink-fixed text-white">
             <tr>
-              {["Booking", "Court", "Schedule", "Amount", "Status"].map((h) => (
+              {["Booking", "Court", "Schedule", "Placed", "Amount", "Status"].map((h) => (
                 <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
                   {h}
                 </th>
@@ -176,7 +194,7 @@ export function BookingsTable({
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-8 text-center font-body-md text-on-surface-variant">
+                <td colSpan={7} className="p-8 text-center font-body-md text-on-surface-variant">
                   No bookings.
                 </td>
               </tr>
@@ -198,6 +216,9 @@ export function BookingsTable({
                     <div className="text-xs text-on-surface-variant">
                       {formatTime(b.startTime)}–{formatTime(b.endTime)}
                     </div>
+                  </td>
+                  <td className="p-3 whitespace-nowrap text-xs text-on-surface-variant" title="When this booking was placed">
+                    {fmtPlaced(b.createdAt)}
                   </td>
                   <td className="p-3 whitespace-nowrap font-bold">{peso(b.amount)}</td>
                   <td className="p-3">
