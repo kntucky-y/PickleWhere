@@ -9,8 +9,6 @@
   <a href="https://github.com/kntucky-y/PickleWhere"><img src="https://img.shields.io/badge/Repository-181717?style=for-the-badge&logo=github&logoColor=white" alt="Repository" /></a>
 </p>
 
-<img src="https://raw.githubusercontent.com/kntucky-y/PickleWhere/main/public/images/hero.jpg" width="900" alt="PickleWhere hero image" />
-
 </div>
 
 ## Overview
@@ -38,16 +36,19 @@ Choose a slot → sign in → book
 Manage bookings and operator availability
 ```
 
-## Screenshots and visual direction
+## Website preview
+
+These captures are from the live PickleWhere website:
+<https://picklewhere.vercel.app>.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/kntucky-y/PickleWhere/main/public/images/court.jpg" width="30%" alt="PickleWhere court discovery" />
-  <img src="https://raw.githubusercontent.com/kntucky-y/PickleWhere/main/public/images/cta.jpg" width="30%" alt="PickleWhere call to action" />
-  <img src="https://raw.githubusercontent.com/kntucky-y/PickleWhere/main/public/images/join.jpg" width="30%" alt="PickleWhere operator onboarding" />
+  <img src="docs/screenshots/live-home.png" width="48%" alt="PickleWhere live homepage" />
+  <img src="docs/screenshots/live-courts.png" width="48%" alt="PickleWhere live court discovery page" />
 </p>
 
 The interface uses a bold neo-brutalist visual system with high-contrast
-surfaces, clear booking actions, and a map-first discovery experience.
+surfaces, clear booking actions, and a map-first discovery experience. Product
+artwork used by the site is also kept in [`public/images`](public/images).
 
 ## Features
 
