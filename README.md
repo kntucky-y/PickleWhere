@@ -42,8 +42,8 @@ These captures are from the live PickleWhere website:
 <https://picklewhere.vercel.app>.
 
 <p align="center">
-  <img src="docs/screenshots/live-home.png" width="48%" alt="PickleWhere live homepage" />
-  <img src="docs/screenshots/live-courts.png" width="48%" alt="PickleWhere live court discovery page" />
+  <img src="docs/screenshots/live-home-landscape.png" width="100%" alt="PickleWhere live homepage" />
+  <img src="docs/screenshots/live-courts-landscape.png" width="100%" alt="PickleWhere live court discovery page" />
 </p>
 
 The interface uses a bold neo-brutalist visual system with high-contrast
