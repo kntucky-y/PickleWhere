@@ -251,9 +251,17 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   so no migration was needed. Court photos stay **public** (`uploadImage`) — they're on the public site.
   **Gotcha: PDFs must upload as `resource_type:"raw"`** — Cloudinary refuses to deliver a PDF stored
   under `image` (account-level restriction), which is why partner PDFs 401'd even for admins before.
-- **Known follow-ups (not yet done):** `npm audit` flags Next.js advisories that only resolve in a
-  **major** upgrade (14→15/16) — partly mitigated by our specific `remotePatterns` and not using CSP
-  nonces/rewrites/i18n.
+- **Known follow-ups (not yet done):** `npm audit` still flags **6** findings (2026-11-25). All of them
+  need a **major** upgrade:
+  - `next` 14.2.35 (critical). Fixed in 15.5.29 or 16.4.6; no 14.x release has the fixes.
+  - next's own nested `postcss@8.4.31` (high). It's build-time only. **next 15 still pins it**; next 16
+    doesn't.
+  - The dev-only lint chain `eslint-config-next` 14 → `@next/eslint-plugin-next` → `glob` 10 →
+    `minimatch` 9. eslint-config-next 15+ drops glob.
+
+  They're partly mitigated by our specific `remotePatterns`, Vercel's own image optimizer, and not using
+  Server Actions, CSP nonces, rewrites or i18n. **Gotcha:** `npm audit fix` can miss an in-range
+  transitive fix (it left `brace-expansion` 1.x vulnerable), so run `npm update <pkg>` to catch those.
 
 ## Deployment (Vercel)
 **Region (perf-critical):** `vercel.json` pins functions to **`sin1` (Singapore)** to sit next to the
@@ -269,6 +277,25 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 "Maps JavaScript API" enabled + billing on.
 
 ## Changelog
+- 2026-11-25 — **npm audit: 22 → 6 findings with semver-compatible bumps only.** On `fix/npm-audit`,
+  one commit per package:
+  - **Critical:** `next-auth` 4.24.15 (homoglyph email bypass, `getToken()` crash on a malformed
+    Bearer header; also lifts `uuid` to 11) and `mongoose` 9.12.1 (`sanitizeFilter` bypasses and
+    prototype pollution; mongodb driver 7.8).
+  - **High, direct:** `axios` 1.21.1 (SSRF, ReDoS and prototype-pollution gadgets; plus
+    `follow-redirects` 1.16.3), `zod` 4.6.7 (memory exhaustion on oversized collections, reachable from
+    every validated API body) and root `postcss` 8.5.32 (plus `nanoid` and `source-map-js`, which next's
+    nested postcss now dedupes onto).
+  - **Lockfile-only transitive dev deps:** `js-yaml`, `postcss-selector-parser`, all three
+    `brace-expansion` copies and `typescript-eslint` 8.74.0. The last adds the isaacs-maintained
+    `@isaacs/nonrecursive-glob-match` through minimatch 11.
+  - **Left for a decision** (see the Known follow-ups bullet): Next 14 → 15/16 and eslint-config-next.
+    Those need the React 19 and async `params` migration.
+
+  Verified after every bump: type-check, build and lint all green; built CSS byte-identical. Smoke test
+  against local Mongo passed: health, courts list, zod 400s, bogus-login 401, and the court page's
+  availability fetch. `getToken()` was checked directly to return `null` rather than throw on malformed
+  Bearer headers.
 - 2026-07-22 — **Booking form input padding · compare price range · "Placed" time on bookings.**
   **(1)** The Player Details inputs on the booking form used an underline style with `px-0`, so the
   placeholder sat flush against the edge — swapped to the app's standard boxed input (`detailInput`:
