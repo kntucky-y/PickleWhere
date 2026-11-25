@@ -7,6 +7,7 @@ import { CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate, todayStr } from "@/lib/utils";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "@/components/shared/Icon";
+import { Skeleton } from "@/components/shared/ui/Skeleton";
 
 type Blackout = { _id: string; startTime: string; endTime: string; reason?: string };
 const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
@@ -143,7 +144,16 @@ export function AvailabilityManager({
       </p>
 
       {loading ? (
-        <p className="font-body-md text-center py-8 text-on-surface-variant">Loading…</p>
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading availability"
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-[68px] rounded-xl" />
+          ))}
+        </div>
       ) : slots.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-outline-variant p-10 text-center">
           <Icon name="event_busy" className="text-5xl text-on-surface-variant mb-2" />

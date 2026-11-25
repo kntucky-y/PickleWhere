@@ -6,6 +6,7 @@ import axios from "axios";
 import { CourtDTO } from "@/types";
 import { CourtCard } from "@/components/shared/CourtCard";
 import { Icon } from "@/components/shared/Icon";
+import { SkeletonCard } from "@/components/shared/ui/Skeleton";
 import { useBookmarkStore } from "@/store/bookmarks";
 
 export default function SavedPage() {
@@ -13,11 +14,18 @@ export default function SavedPage() {
   const toggleBookmark = useBookmarkStore((s) => s.toggle);
   const [courts, setCourts] = useState<CourtDTO[]>([]);
   const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!mounted) return;
+    if (bookmarked.length === 0) {
+      setCourts([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     Promise.all(
       bookmarked.map((id) => axios.get(`/api/courts/${id}`).then((r) => r.data.court).catch(() => null))
     ).then((list) => {
@@ -26,15 +34,25 @@ export default function SavedPage() {
       bookmarked.forEach((id, i) => {
         if (!list[i]) toggleBookmark(id);
       });
+      setLoading(false);
     });
   }, [bookmarked, mounted, toggleBookmark]);
-
-  if (!mounted) return <div className="p-12 text-center font-body-md">Loading…</div>;
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
       <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-8">Saved Courts</h1>
-      {courts.length === 0 ? (
+      {!mounted || loading ? (
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading saved courts"
+        >
+          {Array.from({ length: mounted ? Math.max(bookmarked.length, 1) : 3 }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : courts.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
           <Icon name="favorite" className="text-5xl text-on-surface-variant mb-2" />
           <p className="font-body-md text-body-md text-on-surface-variant mb-4">

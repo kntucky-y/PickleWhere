@@ -9,7 +9,7 @@ import { peso, formatTime, toDateStr, todayStr } from "@/lib/utils";
 import { slotHour, isOpen, buildRange, rangeTotal, rangeEndTime } from "@/lib/booking";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "./Icon";
-import { Loader } from "./Loader";
+import { Skeleton } from "./ui/Skeleton";
 
 function nextDays(n: number) {
   const out: { date: string; dow: string; day: string; isToday: boolean }[] = [];
@@ -240,7 +240,11 @@ export function BookingBox({ court }: { court: CourtDTO }) {
       {/* Reserve height so loading→loaded doesn't grow the box and shift the footer. */}
       <div className="min-h-[230px]">
       {loading ? (
-        <Loader label="Finding slots" className="py-6" />
+        <div className="grid grid-cols-3 gap-2 mb-8" role="status" aria-busy="true" aria-label="Finding slots">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <Skeleton key={i} className="h-10 rounded-lg" />
+          ))}
+        </div>
       ) : error ? (
         <div className="py-6 text-center">
           <Icon name="warning" className="text-2xl text-clay-orange" fill />
