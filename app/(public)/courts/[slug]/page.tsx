@@ -31,8 +31,9 @@ export async function generateStaticParams() {
   }
 }
 
-export default async function CourtDetailPage({ params }: { params: { slug: string } }) {
-  const court = await getCourtBySlug(params.slug);
+export default async function CourtDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const court = await getCourtBySlug(slug);
   if (!court) notFound();
 
   // Both only need court._id, so they go out together rather than back-to-back.

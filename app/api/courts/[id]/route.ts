@@ -33,10 +33,11 @@ async function findCourt(idOrSlug: string) {
 
 export async function GET(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   await connectDB();
-  const court = await findCourt(params.id);
+  const court = await findCourt(id);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
 
   // Price RANGE across the venue's active units (day + night rates), so the
@@ -57,15 +58,16 @@ export async function GET(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   await connectDB();
-  const target = await Court.findById(params.id).select("_id").lean<{ _id: unknown }>();
+  const target = await Court.findById(id).select("_id").lean<{ _id: unknown }>();
   if (!target) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   // Platform admins may edit any court; owners only their own.
-  if (!canAccessCourt(admin, params.id)) {
+  if (!canAccessCourt(admin, id)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   // Allow-list the writable fields — never take the raw body. Otherwise an owner
@@ -81,7 +83,7 @@ export async function PATCH(
   const body: Record<string, unknown> = {};
   for (const k of ALLOWED) if (raw[k] !== undefined) body[k] = raw[k];
 
-  const court = await Court.findByIdAndUpdate(params.id, body, {
+  const court = await Court.findByIdAndUpdate(id, body, {
     new: true,
     runValidators: true,
   }).lean<{ slug?: string }>();
@@ -93,13 +95,14 @@ export async function PATCH(
 // Soft delete — sets isActive: false. Platform admins only.
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
   const court = await Court.findByIdAndUpdate(
-    params.id,
+    id,
     { isActive: false },
     { new: true }
   ).lean<{ slug?: string }>();
