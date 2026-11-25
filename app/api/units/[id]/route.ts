@@ -33,7 +33,8 @@ async function loadOwned(id: string, admin: { role: string; courtId?: string }) 
 }
 
 // PATCH /api/units/[id] — edit type/pricing/label (owner of the venue / admin).
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", details: parsed.error.flatten() }, { status: 400 });
   }
-  const { unit, error } = await loadOwned(params.id, admin);
+  const { unit, error } = await loadOwned(id, admin);
   if (error) return error;
 
   Object.assign(unit!, parsed.data);
@@ -51,11 +52,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
 // DELETE /api/units/[id] — soft-remove a court. Availability is derived, so the
 // court simply stops being offered once it's inactive.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { unit, error } = await loadOwned(params.id, admin);
+  const { unit, error } = await loadOwned(id, admin);
   if (error) return error;
 
   unit!.isActive = false;

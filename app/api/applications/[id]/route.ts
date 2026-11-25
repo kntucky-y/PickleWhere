@@ -75,7 +75,8 @@ async function createCourtFromApplication(app: {
 // PATCH /api/applications/[id] — move an application through the pipeline (admin only).
 //   APPROVED → assign/create a court, generate a one-time owner invite, email it.
 //   REJECTED → email the applicant.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -86,7 +87,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const { status, courtId, createCourt, reason, isArchived } = parsed.data;
 
   await connectDB();
-  const application = await PartnerApplication.findById(params.id);
+  const application = await PartnerApplication.findById(id);
   if (!application) return NextResponse.json({ error: "Application not found" }, { status: 404 });
 
   // Restore (un-archive) — used by the "view archived" list.
@@ -207,12 +208,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // DELETE /api/applications/[id] — ARCHIVE an application (admin only).
 // Soft delete: the application and its proof-of-ownership documents stay on
 // file (they're the evidence a venue was vetted); it just leaves the inbox.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
   const archived = await PartnerApplication.findByIdAndUpdate(
-    params.id,
+    id,
     { isArchived: true, archivedAt: new Date() },
     { new: true }
   );

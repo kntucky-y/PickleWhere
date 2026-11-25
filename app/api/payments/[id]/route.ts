@@ -15,15 +15,16 @@ export const dynamic = "force-dynamic";
 
 export const GET = apiHandler(async (
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) => {
+  const { id } = await params;
   // A payment carries the booker's PII (name/email/phone via the populated
   // booking), so this must be operator-scoped — never an open lookup by id.
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();
-  const payment = await Payment.findById(params.id)
+  const payment = await Payment.findById(id)
     .populate({ path: "bookingId", populate: { path: "courtId" } })
     .lean<{ courtId: unknown }>();
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
@@ -38,8 +39,9 @@ export const GET = apiHandler(async (
 // Drives the booking + slot side effects described in the data-flow doc (§12).
 export const PATCH = apiHandler(async (
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) => {
+  const { id } = await params;
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   // Payments are processed by the court OWNER, not the platform admin — admins
@@ -57,7 +59,7 @@ export const PATCH = apiHandler(async (
     rejectionReason?: string;
     verifiedBy?: string;
   };
-  const payment = await Payment.findById(params.id);
+  const payment = await Payment.findById(id);
   if (!payment) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
   // Owners may only act on payments for their own court; admins on any court.
   if (!canAccessCourt(admin, String(payment.courtId))) {

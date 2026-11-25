@@ -13,8 +13,9 @@ const STATUS_META: Record<string, { label: string; className: string; icon: stri
   COMPLETED: { label: "Completed", className: "bg-deep-ink-fixed text-pickle-volt", icon: "verified" },
 };
 
-export default async function ConfirmationPage({ params }: { params: { ref: string } }) {
-  const booking = await getBookingByRef(params.ref);
+export default async function ConfirmationPage({ params }: { params: Promise<{ ref: string }> }) {
+  const { ref } = await params;
+  const booking = await getBookingByRef(ref);
   if (!booking) notFound();
 
   const court = booking.courtId;

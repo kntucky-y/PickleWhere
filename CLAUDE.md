@@ -11,7 +11,7 @@ still appear as "discovery only" listings (visible, not bookable). Players can b
 (no account) or with an optional account. Live at `https://picklewhere.vercel.app`.
 
 ## Stack
-Next.js 14 (App Router) · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
+Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
 Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
 Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Vercel hosting + MongoDB Atlas (prod).
 
@@ -88,7 +88,7 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
 ## Auth & roles
 NextAuth credentials, JWT (`lib/auth.ts`). **Two providers by id**: `admin` (operators: ADMIN|OWNER)
 and `player` (**any** active account — see the role rule below). Login callback → `/api/auth/callback/admin` (operators) or `/callback/player`.
-`middleware.ts` protects `/admin/*` (login + forgot excluded). Session carries `role`, `courtId`,
+`proxy.ts` (Next 16's name for middleware; it runs on the Node runtime) protects `/admin/*` (login + forgot excluded). Session carries `role`, `courtId`,
 `userType`. Helpers in `lib/session.ts`: `requirePlatformAdmin`, `requireOwner`, `canAccessCourt`.
 
 ## Key flows
@@ -222,7 +222,7 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   portal (they book courts too); a PLAYER may never sign in at the operator portal. Never filter the
   player provider by `role` — that's what locked upgraded owners out of their own player account.
   Portal access is decided by **`userType`** (`admin` vs `player`), which the provider stamps, *not*
-  by `role`; `middleware.ts` enforces `userType === "admin"` for `/admin/*`.
+  by `role`; `proxy.ts` enforces `userType === "admin"` for `/admin/*`.
   **The same trap bites every `role:"PLAYER"` query, not just login.** Profile save, forgot-password
   and reset all filtered on it and so broke for an owner/admin using the player side — profile save
   returned *"Account not found"*. Player-side lookups scope by **session id** or by email with no
@@ -283,9 +283,24 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   so no migration was needed. Court photos stay **public** (`uploadImage`) — they're on the public site.
   **Gotcha: PDFs must upload as `resource_type:"raw"`** — Cloudinary refuses to deliver a PDF stored
   under `image` (account-level restriction), which is why partner PDFs 401'd even for admins before.
-- **Known follow-ups (not yet done):** `npm audit` flags Next.js advisories that only resolve in a
-  **major** upgrade (14→15/16) — partly mitigated by our specific `remotePatterns` and not using CSP
-  nonces/rewrites/i18n.
+- **`npm audit` is clean** (0 findings, 2026-11-25, after the Next 16 upgrade). **Gotcha:**
+  `npm audit fix` can miss an in-range transitive fix (it left `brace-expansion` 1.x vulnerable), so run
+  `npm update <pkg>` to catch those. Run that on its own: combined with other packages it skipped
+  ESLint's copy.
+- **Next 16 conventions.**
+  - Route `params` and page `searchParams` are **Promises**. Write
+    `{ params }: { params: Promise<{ id: string }> }` and `const { id } = await params;`. Sync access was
+    removed.
+  - Lint is **ESLint 9 flat config** (`eslint.config.mjs`): `npm run lint` runs `eslint app components
+    lib`, since `next lint` no longer exists.
+  - `next build` and `next dev` both use **Turbopack**. There's no webpack config.
+- **Known follow-ups (not yet done):**
+  - `eslint-plugin-react-hooks` 7's React Compiler rules (`set-state-in-effect`: 22 hits in 18 files;
+    `refs`: 3 in the map components) are set to **warn**. Rework those effects on purpose, then
+    restore the rules to error.
+  - ESLint 9 reports 8 unused `eslint-disable` directives.
+  - Next 16 needs **Node ≥ 20.9**, so check the Vercel project's Node setting.
+  - Next 16's dev server suggests `loading="eager"` on the `/courts` LCP image.
 
 ## Deployment (Vercel)
 **Region (perf-critical):** `vercel.json` pins functions to **`sin1` (Singapore)** to sit next to the
@@ -300,6 +315,51 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-25 — **Next 14 → 16.4.6, React 18 → 19.3.1, ESLint 8 → 9: `npm audit` is now clean.** Done on
+  `fix/npm-audit` after the semver bumps below, as four commits:
+  1. **`next` 16.4.6** (pinned). This clears the critical Next.js advisories and next's nested postcss.
+     - 7 `[id]` route handlers and 4 dynamic pages now `await params`, and the book page awaits
+       `searchParams`.
+     - `next build` rewrote `tsconfig.json` (`jsx: react-jsx`, ES2017 target, `.next/dev/types`).
+     - `/courts/[slug]` is still prerendered (●) with 60s ISR.
+  2. **React and React DOM 19.3.1**, with types 19.3.0. No source changes were needed.
+  3. **ESLint 9 with flat config** and `eslint-config-next` 16.4.6.
+     - `.eslintrc.json` became `eslint.config.mjs` with the same overrides, and `npm run lint` replaces
+       `next lint`.
+     - This drops the old glob 10 lint chain, the last audit findings.
+     - The new React Compiler hook rules are set to warn (see Known follow-ups).
+  4. **`middleware.ts` → `proxy.ts`**, the Next 16 convention, which runs on Node. Same `withAuth`
+     gate.
+
+  Verified:
+  - type-check, lint and build are green.
+  - On a production build, probed with minted test JWTs: no session, a garbage cookie or a malformed
+    Bearer header → 307 to `/admin/login`; a player token → 307; an operator token → 200.
+  - In the browser:
+    - `/courts`: map, 12 pins, and a pin click that lifts its card and opens the popup.
+    - Court detail: location map and booking slots.
+    - The owner's Court Profile `LocationPicker`: a map click moves the pin and enables Save, and the
+      basemap follows the dark/light theme toggle.
+  - The Turbopack dev server serves the MapLibre worker (200). No console errors anywhere.
+- 2026-11-25 — **npm audit: 22 → 6 findings with semver-compatible bumps only.** On `fix/npm-audit`,
+  one commit per package:
+  - **Critical:** `next-auth` 4.24.15 (homoglyph email bypass, `getToken()` crash on a malformed
+    Bearer header; also lifts `uuid` to 11) and `mongoose` 9.12.1 (`sanitizeFilter` bypasses and
+    prototype pollution; mongodb driver 7.8).
+  - **High, direct:** `axios` 1.21.1 (SSRF, ReDoS and prototype-pollution gadgets; plus
+    `follow-redirects` 1.16.3), `zod` 4.6.7 (memory exhaustion on oversized collections, reachable from
+    every validated API body) and root `postcss` 8.5.32 (plus `nanoid` and `source-map-js`, which next's
+    nested postcss now dedupes onto).
+  - **Lockfile-only transitive dev deps:** `js-yaml`, `postcss-selector-parser`, all three
+    `brace-expansion` copies and `typescript-eslint` 8.74.0. The last adds the isaacs-maintained
+    `@isaacs/nonrecursive-glob-match` through minimatch 11.
+  - **Left for a decision** (see the Known follow-ups bullet): Next 14 → 15/16 and eslint-config-next.
+    Those need the React 19 and async `params` migration.
+
+  Verified after every bump: type-check, build and lint all green; built CSS byte-identical. Smoke test
+  against local Mongo passed: health, courts list, zod 400s, bogus-login 401, and the court page's
+  availability fetch. `getToken()` was checked directly to return `null` rather than throw on malformed
+  Bearer headers.
 - 2026-11-25 — **Maps work behind content blockers, and a failed map says so.** Visitors using
   EasyPrivacy (uBlock Origin's defaults, Brave Shields) saw a blank grey map with only pins and zoom
   buttons: the list blocks `||tiles.openfreemap.org/planet`, i.e. the TileJSON and every vector tile,
