@@ -5,7 +5,17 @@ import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { CourtDTO } from "@/types";
-import { CEBU, PIN_POPUP_OFFSET, createMap, mapStyleUrl, paintPin, pinElement } from "@/components/shared/mapStyle";
+import {
+  CEBU,
+  MAP_FAILURE_TEXT,
+  PIN_POPUP_OFFSET,
+  createMap,
+  mapStyleUrl,
+  onMapFailure,
+  paintPin,
+  pinElement,
+  type MapFailure,
+} from "@/components/shared/mapStyle";
 
 type Court = CourtDTO & { distanceKm?: number };
 
@@ -79,7 +89,7 @@ export function CourtMap(props: MapProps) {
   propsRef.current = props;
   const darkRef = useRef(dark);
   darkRef.current = dark;
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<MapFailure | null>(null);
 
   // Re-place the pins only when the set of courts changes — not on a new array or a re-sort.
   const courtsKey = courts.map((c) => c._id).sort().join(",");
@@ -91,9 +101,11 @@ export function CourtMap(props: MapProps) {
       map = createMap(maplibregl, elRef.current, { ...viewFor(propsRef.current.courts), dark: darkRef.current });
     } catch {
       // No WebGL (very old device, or disabled) — show a note instead of a blank box.
-      setFailed(true);
+      setFailed("webgl");
       return;
     }
+    // Style or tiles blocked/unreachable — the same note instead of a grey box.
+    onMapFailure(map, () => setFailed("load"));
     styleRef.current = mapStyleUrl(darkRef.current);
     map.on("click", (e) => {
       // Pins sit inside the map, so their clicks reach here too; only bare map counts.
@@ -171,13 +183,18 @@ export function CourtMap(props: MapProps) {
     map.easeTo({ center: c.coordinates, zoom: Math.max(map.getZoom(), 14), duration: 600 });
   }, [focusId]);
 
+  // Distinct keys so React swaps the node: reusing the map's div would keep MapLibre's canvas inside the note.
   if (failed) {
     return (
-      <div className="w-full h-full grid place-items-center bg-surface-container p-4 text-center font-body-md text-sm text-on-surface-variant">
-        The map can&apos;t be shown on this device.
+      <div
+        key="fallback"
+        role="status"
+        className="pw-map-fallback w-full h-full grid place-items-center bg-surface-container p-4 text-center font-body-md text-sm text-on-surface-variant"
+      >
+        <p className="max-w-xs">{MAP_FAILURE_TEXT[failed]}</p>
       </div>
     );
   }
   // `isolate` keeps MapLibre's control z-indexes from rising above the page's overlays and sticky navbar.
-  return <div ref={elRef} className="pw-map isolate w-full h-full bg-surface-container" />;
+  return <div key="map" ref={elRef} className="pw-map isolate w-full h-full bg-surface-container" />;
 }

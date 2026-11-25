@@ -169,6 +169,19 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   **(5) Map containers use `isolate`** so MapLibre's controls/markers stack inside the map and never
   rise above the sticky navbar or the /courts overlays. "Get Directions" is still a plain
   google.com/maps link (free, opens the player's Maps app).
+  **(6) OpenFreeMap is served from our own origin (`/ofm/…`).** EasyPrivacy — on by default in
+  uBlock Origin and Brave Shields — blocks `||tiles.openfreemap.org/planet` (the TileJSON + every
+  vector tile), which gave those visitors a blank grey map. `createMap`'s `transformRequest`
+  (`viaOwnOrigin`) rewrites every `https://tiles.openfreemap.org/…` request (style, TileJSON, tiles,
+  glyphs, sprites) to `/ofm/…`, and a `rewrites()` entry in `next.config.mjs` proxies it back to
+  OpenFreeMap. Rewrite per request, not by editing `mapStyleUrl`: the style and TileJSON themselves
+  name absolute OpenFreeMap URLs. Tile URLs are transformed on the main thread, so the worker only
+  ever fetches same-origin. **(7) A map that can't draw shows a note, never a grey box.**
+  `onMapFailure()` fires on a style or TileJSON error, or when every tile fails (one bad tile or
+  sprite doesn't count); `CourtMap` and `LocationPicker` swap in `MAP_FAILURE_TEXT`. The map and
+  fallback nodes need distinct `key`s, or React reuses the map's div and MapLibre's canvas stays
+  inside the note. On /courts the note is moved clear of the overlays from the page wrapper
+  (`[&_.pw-map-fallback]`), same pattern as the controls in (3).
 - **CLS:** client-fetched lists reserve height / Suspense fallbacks use the layout min-height so the
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
@@ -258,9 +271,9 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 - **Regex/user input:** escape user text with `escapeRegExp` before any `$regex` (see
   `/api/courts` `q`); clamp numeric query params with `Number.isFinite`.
 - **Security headers** are set centrally in `next.config.mjs` (`headers()`): CSP, HSTS, `X-Frame-
-  Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP allowlists OpenFreeMap
-  (`tiles.openfreemap.org`: img + connect), Nominatim (connect), Cloudinary, Unsplash, and the font
-  hosts; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next hydration). **If you add a new external origin (script/img/connect), add it to the CSP** or
+  Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP allowlists Nominatim
+  (connect), Cloudinary, Unsplash, and the font hosts — map requests are same-origin (`/ofm/…`, see
+  the Maps gotcha), so OpenFreeMap needs no entry; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next hydration). **If you add a new external origin (script/img/connect), add it to the CSP** or
   it'll be blocked.
 - **Private proofs are `type:authenticated` + signed URLs.** Payment screenshots and partner
   proof-of-ownership docs go up via `uploadPrivate()` (`lib/cloudinary.ts`), which stores an opaque
@@ -347,6 +360,20 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
   against local Mongo passed: health, courts list, zod 400s, bogus-login 401, and the court page's
   availability fetch. `getToken()` was checked directly to return `null` rather than throw on malformed
   Bearer headers.
+- 2026-11-25 — **Maps work behind content blockers, and a failed map says so.** Visitors using
+  EasyPrivacy (uBlock Origin's defaults, Brave Shields) saw a blank grey map with only pins and zoom
+  buttons: the list blocks `||tiles.openfreemap.org/planet`, i.e. the TileJSON and every vector tile,
+  while the style still loaded. Every OpenFreeMap request now goes through **`/ofm/…` on our own
+  origin** (MapLibre `transformRequest` + a `next.config.mjs` rewrite; Vercel's CDN proxies it, and its
+  docs say external rewrites honour the upstream Cache-Control — confirm `x-vercel-cache: HIT` on a
+  repeat `/ofm/planet` request after deploy). The CSP dropped `tiles.openfreemap.org` (img + connect).
+  New **`onMapFailure()`** shows "The map couldn't load — a content blocker may be blocking map tiles."
+  in place of the map (court detail, /courts, owner `LocationPicker`); Get Directions and "Find from
+  address" keep working. **Trade-offs:** all tile traffic now counts against Vercel bandwidth/edge
+  requests; OpenFreeMap sees Vercel's IPs, not visitors'; and this deliberately routes around a
+  blocklist entry that looks like a false positive (worth reporting at github.com/easylist/easylist).
+  Verified dev + prod build: the EasyPrivacy rule simulated → map loads via `/ofm`; `/ofm` blocked
+  (style, TileJSON, or all tiles) → the note; light + dark; pins, popups, picker click + geocode.
 - 2026-11-25 — **Maps moved off Google Maps to MapLibre GL + OpenFreeMap (free, no key).** Google
   needed a billing card and charges past 10k loads/month; OpenFreeMap's public OSM vector tiles need no
   key, registration or billing. Light mode is **Positron** (soft grey), dark mode the matching **Dark**

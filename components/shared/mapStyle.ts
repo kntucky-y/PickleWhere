@@ -15,9 +15,23 @@ type MapLibre = typeof import("maplibre-gl");
 /** Cebu City centre — where a map opens when it has nothing better to show. */
 export const CEBU = { lat: 10.3157, lng: 123.8854 };
 
+const OPENFREEMAP = "https://tiles.openfreemap.org/";
+
 /** Soft grey Positron by day; the matching Dark style at night (a real dark map, not a filter). */
-export const mapStyleUrl = (dark: boolean) =>
-  `https://tiles.openfreemap.org/styles/${dark ? "dark" : "positron"}`;
+export const mapStyleUrl = (dark: boolean) => `${OPENFREEMAP}styles/${dark ? "dark" : "positron"}`;
+
+/**
+ * Send every OpenFreeMap request through our own origin (`/ofm/…`, rewritten to
+ * OpenFreeMap in next.config.mjs). EasyPrivacy — on by default in uBlock Origin
+ * and Brave Shields — blocks `tiles.openfreemap.org/planet`, i.e. the TileJSON
+ * and every vector tile, which left those visitors a blank grey map. The style
+ * and TileJSON keep naming OpenFreeMap's absolute URLs, so the rewrite happens
+ * here, per request: style, TileJSON, tiles, glyphs and sprites alike.
+ */
+function viaOwnOrigin(url: string) {
+  if (!url.startsWith(OPENFREEMAP)) return undefined;
+  return { url: `${window.location.origin}/ofm/${url.slice(OPENFREEMAP.length)}` };
+}
 
 /**
  * Create a MapLibre map with the app's defaults: zoom buttons bottom-right
@@ -38,6 +52,7 @@ export function createMap(
   const map = new ml.Map({
     container,
     style: mapStyleUrl(dark),
+    transformRequest: viaOwnOrigin,
     center,
     zoom,
     attributionControl: { compact: false },
@@ -49,6 +64,45 @@ export function createMap(
   map.keyboard.disableRotation();
   map.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
   return map;
+}
+
+/** Why a map isn't drawn. Each map shows this note in its place, never a blank box. */
+export type MapFailure = "webgl" | "load";
+export const MAP_FAILURE_TEXT: Record<MapFailure, string> = {
+  webgl: "The map can't be shown on this device.",
+  load: "The map couldn't load — a content blocker may be blocking map tiles.",
+};
+
+/**
+ * Call `onFail` once if the basemap can't draw: the style or the TileJSON fails
+ * (a content blocker, an outage), or every tile fails. One failed tile or sprite
+ * is survivable — the rest of the map still draws — so it doesn't count.
+ * Sprite errors arrive only after `style.load`, so before it a source-less
+ * error can only be the style itself (or the worker).
+ */
+export function onMapFailure(map: MapLibreMap, onFail: () => void) {
+  let styleLoaded = false;
+  let tilesLoaded = 0;
+  let tilesFailed = 0;
+  let failed = false;
+  const fail = () => {
+    if (failed) return;
+    failed = true;
+    onFail();
+  };
+  map.once("style.load", () => (styleLoaded = true));
+  map.on("sourcedata", (e) => {
+    if (e.tile) tilesLoaded++;
+  });
+  map.on("error", (e) => {
+    // MapLibre adds these to source errors; the event type doesn't declare them.
+    const { tile, sourceId } = e as typeof e & { tile?: unknown; sourceId?: string };
+    if (tile) tilesFailed++;
+    else if (sourceId || !styleLoaded) fail();
+  });
+  map.on("idle", () => {
+    if (tilesFailed && !tilesLoaded) fail();
+  });
 }
 
 function pinColors(active: boolean, dark: boolean) {
