@@ -7,6 +7,7 @@ import { CourtUnitDTO, SlotDTO } from "@/types";
 import { peso, formatTime, formatDate, todayStr } from "@/lib/utils";
 import { priceLabel } from "@/lib/pricing";
 import { Icon } from "@/components/shared/Icon";
+import { Skeleton } from "@/components/shared/ui/Skeleton";
 
 type Blackout = { _id: string; startTime: string; endTime: string; reason?: string };
 const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
@@ -29,7 +30,9 @@ export function AvailabilityManager({
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   const [blackouts, setBlackouts] = useState<Blackout[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  // Hours with an in-flight open/close request — keyed by hour so a tile is only
+  // locked while its own change is syncing, not the whole grid.
+  const [pending, setPending] = useState<number[]>([]);
 
   const unit = units.find((u) => u._id === unitId);
 
@@ -62,30 +65,51 @@ export function AvailabilityManager({
     for (let h = hourOf(b.startTime); h < hourOf(b.endTime); h++) blockedHourId.set(h, b._id);
   }
 
+  // Open/close an hour optimistically: the tile flips the moment it's tapped and
+  // the request syncs in the background, reverting the flip only if it fails.
   async function onHour(slot: SlotDTO) {
     const h = hourOf(slot.startTime);
-    setBusy(true);
-    try {
-      if (blockedHourId.has(h)) {
-        await axios.delete(`/api/blackouts/${blockedHourId.get(h)}`);
+    if (pending.includes(h)) return;
+    const existingId = blockedHourId.get(h);
+
+    if (existingId) {
+      // Reopen: drop the closure now, confirm with the server.
+      const removed = blackouts.find((b) => b._id === existingId);
+      setPending((p) => [...p, h]);
+      setBlackouts((bs) => bs.filter((b) => b._id !== existingId));
+      try {
+        await axios.delete(`/api/blackouts/${existingId}`);
         toast.success(`Reopened ${formatTime(slot.startTime)}.`);
-      } else if (!slot.isAvailable) {
-        toast.error("That hour is already booked.");
-        return;
-      } else {
-        await axios.post("/api/blackouts", {
-          unitId,
-          date,
-          startTime: slot.startTime,
-          endTime: `${String(h + 1).padStart(2, "0")}:00`,
-        });
-        toast.success(`Closed ${formatTime(slot.startTime)}.`);
+      } catch (e: any) {
+        if (removed) setBlackouts((bs) => [...bs, removed]);
+        toast.error(e?.response?.data?.error ?? "Update failed.");
+      } finally {
+        setPending((p) => p.filter((x) => x !== h));
       }
-      await load();
+      return;
+    }
+
+    if (!slot.isAvailable) {
+      toast.error("That hour is already booked.");
+      return;
+    }
+
+    // Close: show it closed now with a temp id, then swap in the real one. Only
+    // one close per hour can be in flight (the `pending` guard) and real ids are
+    // Mongo ObjectIds, so `temp-<hour>` can't collide.
+    const endTime = `${String(h + 1).padStart(2, "0")}:00`;
+    const tempId = `temp-${h}`;
+    setPending((p) => [...p, h]);
+    setBlackouts((bs) => [...bs, { _id: tempId, startTime: slot.startTime, endTime }]);
+    try {
+      const { data } = await axios.post("/api/blackouts", { unitId, date, startTime: slot.startTime, endTime });
+      setBlackouts((bs) => bs.map((b) => (b._id === tempId ? data.blackout : b)));
+      toast.success(`Closed ${formatTime(slot.startTime)}.`);
     } catch (e: any) {
+      setBlackouts((bs) => bs.filter((b) => b._id !== tempId));
       toast.error(e?.response?.data?.error ?? "Update failed.");
     } finally {
-      setBusy(false);
+      setPending((p) => p.filter((x) => x !== h));
     }
   }
 
@@ -143,7 +167,16 @@ export function AvailabilityManager({
       </p>
 
       {loading ? (
-        <p className="font-body-md text-center py-8 text-on-surface-variant">Loading…</p>
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading availability"
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} className="h-[68px] rounded-xl" />
+          ))}
+        </div>
       ) : slots.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-outline-variant p-10 text-center">
           <Icon name="event_busy" className="text-5xl text-on-surface-variant mb-2" />
@@ -162,7 +195,7 @@ export function AvailabilityManager({
               <button
                 key={s._id}
                 onClick={() => onHour(s)}
-                disabled={busy || booked}
+                disabled={booked || pending.includes(h)}
                 // On hover the tile turns fixed lime, so its text must switch to the
                 // non-flipping ink or it stays near-white (unreadable) in dark mode.
                 // The hover must sit on the *tile* (`[&:hover>span]`) — `hover:[&>span]:`

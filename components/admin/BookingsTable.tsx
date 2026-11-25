@@ -6,7 +6,6 @@ import axios from "axios";
 import { toast } from "sonner";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
-import { Spinner } from "@/components/shared/ui/Spinner";
 import { ProofModal, proofOf, type Proof } from "@/components/admin/ProofModal";
 
 type Row = {
@@ -73,7 +72,6 @@ export function BookingsTable({
   const router = useRouter();
   const [rows, setRows] = useState(initial);
   const [filter, setFilter] = useState("All");
-  const [busyId, setBusyId] = useState<string | null>(null);
   const [proof, setProof] = useState<{ row: Row; proof: Proof } | null>(null);
   // Reject opens an in-app modal for the reason — a native prompt() is blocked
   // in sandboxed iframes and is a poor experience anyway.
@@ -94,60 +92,66 @@ export function BookingsTable({
     return () => window.removeEventListener("focus", onFocus);
   }, [router]);
 
+  // Flip a row's status in the table immediately, returning the previous status
+  // so the caller can put it back if the request fails.
+  function setRowStatus(id: string, status: string) {
+    setRows((r) => r.map((x) => (x._id === id ? { ...x, status } : x)));
+  }
+
   // Approve the booking's payment — the real confirm path: this CONFIRMS the
   // booking, auto-cancels every overlapping PENDING booking (they lost the
-  // race), and emails everyone — all driven server-side.
+  // race), and emails everyone — all driven server-side. The row shows
+  // CONFIRMED at once; router.refresh() then pulls in the server-side cascade.
   async function approve(row: Row) {
     const p = proofOf(row.paymentId);
     if (!p?._id) return;
-    setBusyId(row._id);
+    const prevStatus = row.status;
+    setRowStatus(row._id, "CONFIRMED");
     try {
       await axios.patch(`/api/payments/${p._id}`, { status: "VERIFIED" });
       toast.success("Payment approved — booking confirmed.");
       router.refresh();
     } catch (e: any) {
+      setRowStatus(row._id, prevStatus);
       toast.error(e?.response?.data?.error ?? "Action failed.");
-    } finally {
-      setBusyId(null);
     }
   }
 
   // Reject the payment (with an optional reason emailed to the player); this
-  // also cancels the pending booking, releasing the hours.
+  // also cancels the pending booking, releasing the hours. Close the modal and
+  // show it cancelled right away, then sync.
   async function confirmReject() {
     if (!rejecting) return;
-    const p = proofOf(rejecting.paymentId);
+    const row = rejecting;
+    const p = proofOf(row.paymentId);
     if (!p?._id) return;
-    setBusyId(rejecting._id);
+    const prevStatus = row.status;
+    const rejectionReason = reason.trim() || undefined;
+    setRejecting(null);
+    setReason("");
+    setRowStatus(row._id, "CANCELLED");
     try {
-      await axios.patch(`/api/payments/${p._id}`, {
-        status: "REJECTED",
-        rejectionReason: reason.trim() || undefined,
-      });
+      await axios.patch(`/api/payments/${p._id}`, { status: "REJECTED", rejectionReason });
       toast.success("Payment rejected — booking cancelled.");
-      setRejecting(null);
-      setReason("");
       router.refresh();
     } catch (e: any) {
+      setRowStatus(row._id, prevStatus);
       toast.error(e?.response?.data?.error ?? "Action failed.");
-    } finally {
-      setBusyId(null);
     }
   }
 
   // Complete or cancel a booking directly (no payment side, so it goes through
   // the bookings endpoint). Cancelling also releases any pending payment.
   async function setStatus(row: Row, status: "COMPLETED" | "CANCELLED") {
-    setBusyId(row._id);
+    const prevStatus = row.status;
+    setRowStatus(row._id, status);
     try {
       await axios.patch(`/api/bookings/${row._id}`, { status });
-      setRows((r) => r.map((x) => (x._id === row._id ? { ...x, status } : x)));
       toast.success(`Booking ${status.toLowerCase()}.`);
       router.refresh();
     } catch (e: any) {
+      setRowStatus(row._id, prevStatus);
       toast.error(e?.response?.data?.error ?? "Update failed.");
-    } finally {
-      setBusyId(null);
     }
   }
 
@@ -201,7 +205,6 @@ export function BookingsTable({
             )}
             {visible.map((b) => {
               const p = proofOf(b.paymentId);
-              const busy = busyId === b._id;
               const canVerify = canProcess && b.status === "PENDING" && p?.status === "PENDING";
               return (
                 <tr key={b._id} className="border-t border-outline-variant font-body-md text-body-md align-middle">
@@ -240,20 +243,18 @@ export function BookingsTable({
                         <>
                           <button
                             onClick={() => approve(b)}
-                            disabled={busy}
                             className={`${actBtn} bg-court-green-fixed text-white hover:bg-primary`}
                           >
-                            {busy ? <Spinner /> : <Icon name="check" className="text-sm" />} Approve
+                            <Icon name="check" className="text-sm" /> Approve
                           </button>
                           <button
                             onClick={() => {
                               setReason("");
                               setRejecting(b);
                             }}
-                            disabled={busy}
                             className={dangerBtn}
                           >
-                            {busy ? <Spinner /> : <Icon name="close" className="text-sm" />} Reject
+                            <Icon name="close" className="text-sm" /> Reject
                           </button>
                         </>
                       )}
@@ -269,10 +270,9 @@ export function BookingsTable({
                       {canProcess && b.status === "CONFIRMED" && (
                         <button
                           onClick={() => setStatus(b, "COMPLETED")}
-                          disabled={busy}
                           className={`${actBtn} bg-deep-ink-fixed text-pickle-volt hover:opacity-90`}
                         >
-                          {busy ? <Spinner /> : <Icon name="done_all" className="text-sm" />} Complete
+                          <Icon name="done_all" className="text-sm" /> Complete
                         </button>
                       )}
 
@@ -281,8 +281,8 @@ export function BookingsTable({
                           so don't double up on that row. Owners only — a platform
                           admin cannot change a booking's status (the API 403s). */}
                       {canProcess && b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
-                        <button onClick={() => setStatus(b, "CANCELLED")} disabled={busy} className={dangerBtn}>
-                          {busy ? <Spinner /> : <Icon name="close" className="text-sm" />} Cancel
+                        <button onClick={() => setStatus(b, "CANCELLED")} className={dangerBtn}>
+                          <Icon name="close" className="text-sm" /> Cancel
                         </button>
                       )}
 
@@ -317,7 +317,7 @@ export function BookingsTable({
       {rejecting && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-deep-ink-fixed/60 p-4"
-          onClick={() => busyId !== rejecting._id && setRejecting(null)}
+          onClick={() => setRejecting(null)}
         >
           <div
             className="w-full max-w-md bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard"
@@ -345,17 +345,15 @@ export function BookingsTable({
               <div className="flex gap-2 justify-end">
                 <button
                   onClick={() => setRejecting(null)}
-                  disabled={busyId === rejecting._id}
-                  className="inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:border-deep-ink disabled:opacity-50"
+                  className="inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:border-deep-ink"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={confirmReject}
-                  disabled={busyId === rejecting._id}
-                  className="inline-flex items-center gap-1 bg-error-fixed text-white px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1 bg-error-fixed text-white px-4 py-2 rounded-full font-label-bold text-label-bold uppercase hover:opacity-90"
                 >
-                  {busyId === rejecting._id ? <Spinner /> : <Icon name="close" className="text-sm" />} Reject payment
+                  <Icon name="close" className="text-sm" /> Reject payment
                 </button>
               </div>
             </div>

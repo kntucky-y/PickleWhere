@@ -92,15 +92,32 @@ export function CourtReviews({
       toast.error("Please pick a star rating.");
       return;
     }
+    if (!player) return;
+
+    // Show the review in the list the instant it's posted; the rating/count
+    // badge catches up from the server response a moment later. Snapshot the
+    // list so a failed request can roll the optimistic entry back.
+    const prevReviews = reviews;
+    const optimistic: ReviewDTO = {
+      _id: mine?._id ?? `temp-${Date.now()}`,
+      courtId,
+      playerId: player.id,
+      playerName: player.name,
+      rating: score,
+      comment: comment.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+    setReviews((prev) => [optimistic, ...prev.filter((r) => r._id !== optimistic._id)]);
     setSubmitting(true);
     try {
       const { data } = await axios.post("/api/reviews", { courtId, rating: score, comment: comment.trim() || undefined });
       const saved: ReviewDTO = data.review;
-      setReviews((prev) => [saved, ...prev.filter((r) => r._id !== saved._id)]);
+      setReviews((prev) => [saved, ...prev.filter((r) => r._id !== saved._id && r._id !== optimistic._id)]);
       setRating(data.rating);
       setCount(data.reviewCount);
       toast.success(mine ? "Your review was updated." : "Thanks for your review!");
     } catch (e: any) {
+      setReviews(prevReviews);
       toast.error(e?.response?.data?.error ?? "Couldn't submit your review. Please try again.");
     } finally {
       setSubmitting(false);

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { BookingDTO, CourtDTO } from "@/types";
 import { peso, formatDate, formatTime } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
-import { Loader } from "@/components/shared/Loader";
+import { Skeleton } from "@/components/shared/ui/Skeleton";
 
 type Booking = BookingDTO & { courtId: CourtDTO };
 const FILTERS = ["All", "Confirmed", "Pending", "Cancelled"] as const;
@@ -69,11 +69,15 @@ function BookingsInner() {
 
   async function cancelBooking(b: Booking) {
     if (!confirm("Cancel this booking?")) return;
+    const prevStatus = b.status;
+    // Show the cancellation right away, then confirm it with the server; put the
+    // old status back if the request fails.
+    setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: "CANCELLED" } : x)));
     try {
       await axios.patch(`/api/bookings/${b._id}`, { status: "CANCELLED" });
       toast.success("Booking cancelled.");
-      setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: "CANCELLED" } : x)));
     } catch {
+      setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: prevStatus } : x)));
       toast.error("Could not cancel booking.");
     }
   }
@@ -134,7 +138,35 @@ function BookingsInner() {
         </div>
       )}
 
-      {loading && <Loader label="Searching" className="py-8" />}
+      {loading && (
+        <div
+          className="grid grid-cols-1 md:grid-cols-2 gap-6"
+          role="status"
+          aria-busy="true"
+          aria-label="Loading your bookings"
+        >
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-5"
+            >
+              <div className="flex justify-between items-start mb-3">
+                <Skeleton className="h-6 w-2/5" />
+                <Skeleton className="h-6 w-20 rounded-full" />
+              </div>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2 mb-4">
+                {Array.from({ length: 4 }).map((_, j) => (
+                  <Skeleton key={j} className="h-4 w-full" />
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <Skeleton className="h-9 w-28 rounded-full" />
+                <Skeleton className="h-9 w-24 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {searched && !loading && visible.length === 0 && (
         <div className="rounded-2xl border-2 border-dashed border-outline-variant p-12 text-center">
