@@ -6,7 +6,8 @@ const isProd = process.env.NODE_ENV === "production";
 // Next's hydration inlines scripts and the Google Maps JS API needs eval; the
 // value is still in restricting default/img/connect/frame-ancestors to known
 // origins. OpenFreeMap serves the MapLibre map's style, tiles, fonts and
-// sprites. Dev adds ws: for HMR.
+// sprites; "Find from address" geocodes via Nominatim (admin only). Dev adds
+// ws: for HMR.
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -17,7 +18,7 @@ const csp = [
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://maps.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://tiles.openfreemap.org https://*.googleapis.com https://*.gstatic.com https://res.cloudinary.com${isProd ? "" : " ws: wss:"}`,
+  `connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://res.cloudinary.com${isProd ? "" : " ws: wss:"}`,
   "worker-src 'self' blob:",
   "frame-src 'self'",
 ].join("; ");

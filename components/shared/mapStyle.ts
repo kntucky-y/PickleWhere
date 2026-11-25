@@ -120,22 +120,3 @@ export const PIN_POPUP_OFFSET: Offset = {
   left: [20, -PIN_H / 2],
   right: [-20, -PIN_H / 2],
 };
-
-// Google Maps–only, still used by the admin LocationPicker until it moves to MapLibre.
-export const pinDataUri = (active: boolean, dark = false) =>
-  `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(pinSvg(active, dark))}`;
-
-/** Compact dark Google Maps style, applied when the site is in dark mode. */
-export const DARK_MAP_STYLE: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#1b2620" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#0f1613" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#9fb0a4" }] },
-  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#8aa392" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1f3327" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a352e" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9aa79f" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#3a4a40" }] },
-  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#2a352e" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e1a20" }] },
-  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#4e6b78" }] },
-];
