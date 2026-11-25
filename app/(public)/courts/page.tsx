@@ -373,8 +373,10 @@ function SearchInner() {
 
   return (
     <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
-      {/* Full-bleed map behind everything — always visible (mobile uses a sheet) */}
-      <div className="absolute inset-0">
+      {/* Full-bleed map behind everything — always visible (mobile uses a sheet).
+          On mobile the sheet covers the map's bottom edge, so the zoom buttons and
+          the map credit (OpenFreeMap / OpenStreetMap attribution must stay visible) move up under the chips. */}
+      <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-right]:top-32 max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-auto">
         <CourtMap
           courts={courts}
           activeId={activeId}
