@@ -1,6 +1,6 @@
 /**
  * Centralised, typed access to environment variables with safe fallbacks.
- * Integrations (Cloudinary, Mailgun, Maps) degrade to stubs when their keys are
+ * Integrations (Cloudinary, Mailgun) degrade to stubs when their keys are
  * absent so the app always boots — see lib/cloudinary.ts and lib/mailgun.ts.
  */
 
@@ -27,11 +27,9 @@ export const env = {
   // Inbox that receives "list your court" partner applications.
   ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL || "adminpicklewhere@gmail.com",
 
-  NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
 } as const;
 
 export const isCloudinaryConfigured = Boolean(
   env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
 );
 export const isMailgunConfigured = Boolean(env.MAILGUN_API_KEY && env.MAILGUN_DOMAIN);
-export const isMapsConfigured = Boolean(env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);

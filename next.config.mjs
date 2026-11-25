@@ -3,22 +3,23 @@
 const isProd = process.env.NODE_ENV === "production";
 
 // Content-Security-Policy. Scripts stay 'unsafe-inline'/'unsafe-eval' because
-// Next's hydration inlines scripts and the Google Maps JS API needs eval; the
-// value is still in restricting default/img/connect/frame-ancestors to known
-// origins. OpenFreeMap serves the MapLibre map's style, tiles, fonts and
-// sprites; "Find from address" geocodes via Nominatim (admin only). Dev adds
-// ws: for HMR.
+// Next's hydration inlines scripts; the value is still in restricting
+// default/img/connect/frame-ancestors to known origins. The map (MapLibre)
+// fetches its style, vector tiles, fonts and sprites from OpenFreeMap and runs
+// its worker from /maplibre-gl-worker.js ('self'); "Find from address"
+// geocodes via Nominatim (admin only).
+// Dev adds ws: for HMR.
 const csp = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://placehold.co https://tiles.openfreemap.org https://*.googleapis.com https://*.gstatic.com https://*.ggpht.com",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://maps.gstatic.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://images.unsplash.com https://placehold.co https://tiles.openfreemap.org",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://res.cloudinary.com${isProd ? "" : " ws: wss:"}`,
+  `connect-src 'self' https://tiles.openfreemap.org https://nominatim.openstreetmap.org https://res.cloudinary.com${isProd ? "" : " ws: wss:"}`,
   "worker-src 'self' blob:",
   "frame-src 'self'",
 ].join("; ");
