@@ -66,6 +66,45 @@ export function createMap(
   return map;
 }
 
+/** Why a map isn't drawn. Each map shows this note in its place, never a blank box. */
+export type MapFailure = "webgl" | "load";
+export const MAP_FAILURE_TEXT: Record<MapFailure, string> = {
+  webgl: "The map can't be shown on this device.",
+  load: "The map couldn't load — a content blocker may be blocking map tiles.",
+};
+
+/**
+ * Call `onFail` once if the basemap can't draw: the style or the TileJSON fails
+ * (a content blocker, an outage), or every tile fails. One failed tile or sprite
+ * is survivable — the rest of the map still draws — so it doesn't count.
+ * Sprite errors arrive only after `style.load`, so before it a source-less
+ * error can only be the style itself (or the worker).
+ */
+export function onMapFailure(map: MapLibreMap, onFail: () => void) {
+  let styleLoaded = false;
+  let tilesLoaded = 0;
+  let tilesFailed = 0;
+  let failed = false;
+  const fail = () => {
+    if (failed) return;
+    failed = true;
+    onFail();
+  };
+  map.once("style.load", () => (styleLoaded = true));
+  map.on("sourcedata", (e) => {
+    if (e.tile) tilesLoaded++;
+  });
+  map.on("error", (e) => {
+    // MapLibre adds these to source errors; the event type doesn't declare them.
+    const { tile, sourceId } = e as typeof e & { tile?: unknown; sourceId?: string };
+    if (tile) tilesFailed++;
+    else if (sourceId || !styleLoaded) fail();
+  });
+  map.on("idle", () => {
+    if (tilesFailed && !tilesLoaded) fail();
+  });
+}
+
 function pinColors(active: boolean, dark: boolean) {
   return {
     body: active ? "#B5DD3F" : dark ? "#5FB574" : "#08502B",
