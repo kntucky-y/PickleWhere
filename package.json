@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-maplibre-worker.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -15,7 +17,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
-    "@react-google-maps/api": "^2.20.8",
     "axios": "^1.21.1",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
@@ -24,6 +25,7 @@
     "form-data": "^4.0.6",
     "lucide-react": "^1.21.0",
     "mailgun.js": "^13.2.0",
+    "maplibre-gl": "6.17.0",
     "mongoose": "^9.12.1",
     "next": "14.2.35",
     "next-auth": "^4.24.15",
