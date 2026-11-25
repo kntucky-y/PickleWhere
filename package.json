@@ -16,7 +16,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
     "@react-google-maps/api": "^2.20.8",
-    "axios": "^1.18.1",
+    "axios": "^1.21.1",
     "bcryptjs": "^3.0.3",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.10.0",
