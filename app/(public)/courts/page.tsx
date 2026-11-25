@@ -375,8 +375,10 @@ function SearchInner() {
     <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
       {/* Full-bleed map behind everything — always visible (mobile uses a sheet).
           On mobile the sheet covers the map's bottom edge, so the zoom buttons and
-          the map credit (OpenFreeMap / OpenStreetMap attribution must stay visible) move up under the chips. */}
-      <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-right]:top-32 max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-auto">
+          the map credit (OpenFreeMap / OpenStreetMap attribution must stay visible) move up under the chips.
+          A map that can't load shows its note where the overlays leave it visible: under the chips on
+          mobile, beside the results panel on desktop. */}
+      <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-right]:top-32 max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-auto max-md:[&_.pw-map-fallback]:content-start max-md:[&_.pw-map-fallback]:pt-36 md:[&_.pw-map-fallback]:pl-[432px]">
         <CourtMap
           courts={courts}
           activeId={activeId}

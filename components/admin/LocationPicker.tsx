@@ -6,7 +6,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
-import { CEBU, createMap, mapStyleUrl, paintPin, pinElement } from "@/components/shared/mapStyle";
+import {
+  CEBU,
+  MAP_FAILURE_TEXT,
+  createMap,
+  mapStyleUrl,
+  onMapFailure,
+  paintPin,
+  pinElement,
+  type MapFailure,
+} from "@/components/shared/mapStyle";
 
 export type LatLng = { lat: number; lng: number };
 
@@ -51,7 +60,7 @@ export function LocationPicker({
   const styleRef = useRef("");
   const zoomToRef = useRef<number | null>(null);
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<MapFailure | null>(null);
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -81,13 +90,17 @@ export function LocationPicker({
       try {
         map = createMap(ml, elRef.current, { center: hasPin ? value! : CEBU, zoom: hasPin ? 15 : 11, dark });
       } catch {
-        setFailed(true); // no WebGL
+        setFailed("webgl");
         return;
       }
+      onMapFailure(map, () => setFailed("load"));
       styleRef.current = mapStyleUrl(dark);
       map.on("click", (e) => setRef.current(e.lngLat.lat, e.lngLat.lng));
       mapRef.current = map;
       setReady(true);
+    }).catch(() => {
+      // The map's own code didn't download — say so rather than leave an empty box.
+      if (!cancelled) setFailed("load");
     });
     return () => {
       cancelled = true;
@@ -185,8 +198,12 @@ export function LocationPicker({
 
       {/* `isolate` keeps MapLibre's control z-indexes inside the picker. */}
       {failed ? (
-        <p className="rounded-xl border border-dashed border-outline-variant p-4 font-body-md text-sm text-on-surface-variant">
-          The map can&apos;t be shown on this device.
+        <p
+          role="status"
+          className="rounded-xl border border-dashed border-outline-variant p-4 font-body-md text-sm text-on-surface-variant"
+        >
+          {MAP_FAILURE_TEXT[failed]}
+          {ready && address?.trim() && " Find from address can still set the pin."}
         </p>
       ) : (
         <div ref={elRef} className="pw-map isolate rounded-xl overflow-hidden border border-outline-variant h-72 bg-surface-container" />
