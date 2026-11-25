@@ -8,21 +8,23 @@ export default async function BookPage({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams: { date?: string; unitId?: string; slotId?: string; duration?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ date?: string; unitId?: string; slotId?: string; duration?: string }>;
 }) {
-  const court = await getCourtBySlug(params.slug);
+  const { slug } = await params;
+  const { date, unitId, slotId, duration } = await searchParams;
+  const court = await getCourtBySlug(slug);
   if (!court) notFound();
   if (!court.isBookable) redirect(`/courts/${court.slug}`);
 
-  const initialDuration = Number(searchParams.duration);
+  const initialDuration = Number(duration);
 
   return (
     <BookingForm
       court={court}
-      initialDate={searchParams.date}
-      initialUnitId={searchParams.unitId}
-      initialSlotId={searchParams.slotId}
+      initialDate={date}
+      initialUnitId={unitId}
+      initialSlotId={slotId}
       initialDuration={Number.isFinite(initialDuration) && initialDuration > 0 ? initialDuration : undefined}
     />
   );

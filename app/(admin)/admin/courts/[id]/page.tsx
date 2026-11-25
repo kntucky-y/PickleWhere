@@ -13,12 +13,13 @@ import { Icon } from "@/components/shared/Icon";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminEditCourtPage({ params }: { params: { id: string } }) {
+export default async function AdminEditCourtPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const session = await getAdminSession();
   if (session!.user.role !== "ADMIN") redirect("/admin");
 
   await connectDB();
-  const raw = await Court.findById(params.id).lean();
+  const raw = await Court.findById(id).lean();
   if (!raw) notFound();
   const court = serialize<CourtDTO>(raw);
   const units = await getCourtUnits(court._id);

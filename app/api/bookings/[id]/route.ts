@@ -27,10 +27,11 @@ async function findBooking(idOrRef: string) {
 // GET /api/bookings/[ref] — used by My Bookings history lookup.
 export const GET = apiHandler(async (
   _req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) => {
+  const { id } = await params;
   await connectDB();
-  const booking = await findBooking(params.id);
+  const booking = await findBooking(id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   return NextResponse.json({ booking: serialize(booking) });
 });
@@ -38,11 +39,12 @@ export const GET = apiHandler(async (
 // PATCH /api/bookings/[id] — update status (guest cancel, or admin confirm/cancel).
 export const PATCH = apiHandler(async (
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) => {
+  const { id } = await params;
   await connectDB();
   const body = (await parseJson(req)) as { status?: string; notes?: string };
-  const booking = await findBooking(params.id);
+  const booking = await findBooking(id);
   if (!booking) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
 
   const ALLOWED = ["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"];

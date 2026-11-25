@@ -17,7 +17,8 @@ const patchSchema = z.object({
 });
 
 // PATCH /api/owners/[id] — enable/disable, archive/restore, or rename (admin only).
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -32,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (parsed.data.isArchived === false) update.archivedAt = null;
 
   const owner = await User.findOneAndUpdate(
-    { _id: params.id, role: "OWNER" },
+    { _id: id, role: "OWNER" },
     update,
     { new: true }
   )
@@ -43,7 +44,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // Losing access (disabled or archived) withdraws EVERY court they hold from
   // online booking — nobody is left to verify payments for any of them.
   if (parsed.data.isActive === false || parsed.data.isArchived === true) {
-    await withdrawAllOwnerCourts(params.id);
+    await withdrawAllOwnerCourts(id);
   }
   revalidatePath("/admin/owners");
   return NextResponse.json({ owner: serialize(owner) });
@@ -56,25 +57,26 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // used to lock them out of the player side too. The account itself is kept, so
 // existing bookings, payments and the audit trail still resolve. The court is
 // left unclaimed + discovery-only, ready to be reassigned to a new owner.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
 
-  const owner = await User.findOne({ _id: params.id, role: "OWNER" })
+  const owner = await User.findOne({ _id: id, role: "OWNER" })
     .select("courtId")
     .lean<{ courtId?: unknown }>();
   if (!owner) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
 
   // Demote to a plain player — keeps the account (and their player login) alive.
   await User.updateOne(
-    { _id: params.id },
+    { _id: id },
     { role: "PLAYER", courtId: null, isActive: true, isArchived: false, archivedAt: null }
   );
 
   // Detach EVERY court they held and withdraw online booking — nobody is left to
   // verify payments. They stay isActive (discovery-only), ready to be reassigned.
-  await detachAllOwnerCourts(params.id);
+  await detachAllOwnerCourts(id);
   revalidatePath("/admin/owners");
   return NextResponse.json({ ok: true, demoted: true });
 }
