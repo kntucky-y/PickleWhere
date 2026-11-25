@@ -69,11 +69,15 @@ function BookingsInner() {
 
   async function cancelBooking(b: Booking) {
     if (!confirm("Cancel this booking?")) return;
+    const prevStatus = b.status;
+    // Show the cancellation right away, then confirm it with the server; put the
+    // old status back if the request fails.
+    setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: "CANCELLED" } : x)));
     try {
       await axios.patch(`/api/bookings/${b._id}`, { status: "CANCELLED" });
       toast.success("Booking cancelled.");
-      setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: "CANCELLED" } : x)));
     } catch {
+      setBookings((prev) => prev.map((x) => (x._id === b._id ? { ...x, status: prevStatus } : x)));
       toast.error("Could not cancel booking.");
     }
   }
