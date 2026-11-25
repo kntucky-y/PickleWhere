@@ -13,7 +13,7 @@ still appear as "discovery only" listings (visible, not bookable). Players can b
 ## Stack
 Next.js 14 (App Router) · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
 Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
-Cloudinary (images) · Mailgun (email) · Google Maps · Vercel hosting + MongoDB Atlas (prod).
+Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Vercel hosting + MongoDB Atlas (prod).
 
 ## Commands  (Node 20 is keg-only — prefix every command)
 ```bash
@@ -126,7 +126,8 @@ live in `app/globals.css` (`:root` = light, `.dark` = the tokens that flip — s
 for text, so brand/status **backgrounds** with white text must use the fixed `bg-deep-ink-fixed` /
 `bg-court-green-fixed` / `bg-error-fixed`, and text sitting on the lime accents uses
 `text-deep-ink-fixed`. Use surface tokens (e.g. `bg-surface-container-lowest`) instead of literal
-`bg-white`. The Google Map switches to a dark style in dark mode (`CourtMap.tsx` reads `useTheme`).
+`bg-white`. The map swaps OpenFreeMap **Positron → Dark** with the theme (`mapStyleUrl`, a real dark
+basemap — not a CSS filter); pins recolour in place.
 **Hover variants:** `hover:[&>child]:…` compiles to `> child:hover` (fires only over the child) —
 write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 
@@ -147,9 +148,27 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
   partner docs; payment screenshots & court photos upload the same way (watch the limit).
 - **Icon font subset:** `app/layout.tsx` requests Material Symbols with `icon_names=` (only the
   icons used → 15KB vs 1.1MB). **Add any NEW `<Icon name="…">` to that list** or the glyph is blank.
-- **Map performance:** `LazyCourtMap` only mounts the Google Map when it scrolls into view (saves
-  ~1MB). On /courts the map is the primary surface on **both** mobile and desktop now (mobile shows a
+- **Map performance:** `LazyCourtMap` only mounts the map (MapLibre, ~250KB gz, `ssr:false`) when it
+  scrolls into view. On /courts the map is the primary surface on **both** mobile and desktop now (mobile shows a
   draggable bottom sheet over the live map), so it mounts on mobile too.
+- **Maps = MapLibre GL + OpenFreeMap (since 2026-11-25; was Google Maps).** Shared setup lives in
+  `components/shared/mapStyle.ts` (`createMap`, `mapStyleUrl`, `pinElement`/`paintPin`). Hard-won:
+  **(1) Worker URL** — MapLibre guesses its worker's URL from its own file, which 404s once webpack
+  bundles it. `scripts/copy-maplibre-worker.mjs` (run by **`predev`/`prebuild`**) copies the
+  self-contained worker to `public/maplibre-gl-worker.js` (git-ignored) and `createMap` points
+  `setWorkerUrl` at it. Don't "simplify" to `new URL(…, import.meta.url)`: it works in dev, but the
+  production minifier re-parses the emitted `.mjs` as a classic script and fails the build. **(2) Never replace a marker's
+  DOM mid-click** — a pin click re-renders, and swapping the pin's SVG detached the clicked node, so
+  MapLibre lost track of it (no popup, and it counted as a bare-map click). `paintPin` recolours the
+  SVG **in place**. **(3) Attribution must stay visible** (OpenFreeMap/OpenMapTiles/OSM): on mobile
+  /courts the bottom sheet covers the corner, so the bottom-right controls move under the chips
+  (`max-md:[&_.maplibregl-ctrl-bottom-right]:top-32`). **(4) Geocoding is Nominatim** (OSM, free):
+  its policy allows ≤1 req/s and no autocomplete/bulk, so it only runs on the "Find from address"
+  button, which stays busy ≥1s. It matches literally — bracketed notes are stripped, but
+  abbreviations ("Pres.") can still miss; the picker then says to drop the pin by hand.
+  **(5) Map containers use `isolate`** so MapLibre's controls/markers stack inside the map and never
+  rise above the sticky navbar or the /courts overlays. "Get Directions" is still a plain
+  google.com/maps link (free, opens the player's Maps app).
 - **CLS:** client-fetched lists reserve height / Suspense fallbacks use the layout min-height so the
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
@@ -239,9 +258,9 @@ write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 - **Regex/user input:** escape user text with `escapeRegExp` before any `$regex` (see
   `/api/courts` `q`); clamp numeric query params with `Number.isFinite`.
 - **Security headers** are set centrally in `next.config.mjs` (`headers()`): CSP, HSTS, `X-Frame-
-  Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP allowlists Google Maps,
-  Cloudinary, Unsplash, and the font hosts; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next
-  hydration + Maps). **If you add a new external origin (script/img/connect), add it to the CSP** or
+  Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. The CSP allowlists OpenFreeMap
+  (`tiles.openfreemap.org`: img + connect), Nominatim (connect), Cloudinary, Unsplash, and the font
+  hosts; scripts keep `'unsafe-inline'/'unsafe-eval'` (Next hydration). **If you add a new external origin (script/img/connect), add it to the CSP** or
   it'll be blocked.
 - **Private proofs are `type:authenticated` + signed URLs.** Payment screenshots and partner
   proof-of-ownership docs go up via `uploadPrivate()` (`lib/cloudinary.ts`), which stores an opaque
@@ -263,12 +282,25 @@ put every query ~220ms across the Pacific — pages make several queries, so loa
 GitHub repo auto-deploys `main`. Set env vars (Production scope): `MONGODB_URI` (Atlas, NOT
 localhost), `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the live URL — set after first deploy, then
 redeploy), `CLOUDINARY_*`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` (mg.moodiary.dev, US region),
-`ADMIN_NOTIFY_EMAIL`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`. `ADMIN_EMAIL/ADMIN_PASSWORD` are only for
+`ADMIN_NOTIFY_EMAIL`. (Maps need **no** key — `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is gone.) `ADMIN_EMAIL/ADMIN_PASSWORD` are only for
 the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow `0.0.0.0/0`
-(Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`. Google Maps key needs
-"Maps JavaScript API" enabled + billing on.
+(Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-25 — **Maps moved off Google Maps to MapLibre GL + OpenFreeMap (free, no key).** Google
+  needed a billing card and charges past 10k loads/month; OpenFreeMap's public OSM vector tiles need no
+  key, registration or billing. Light mode is **Positron** (soft grey), dark mode the matching **Dark**
+  style — a real dark basemap, replacing the old Google dark style. `@react-google-maps/api` and
+  `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` are gone (`/api/health` reports maps as always live); added
+  `maplibre-gl@6.17.0` (pinned). The admin `LocationPicker` geocodes via **Nominatim** instead of the
+  Google Geocoder. CSP: dropped the Google Maps origins, added `tiles.openfreemap.org` (img + connect)
+  and `nominatim.openstreetmap.org` (connect). Bugs found while testing: MapLibre's worker 404'd under
+  webpack (now copied to `public/` by a `predev`/`prebuild` script and set via `setWorkerUrl`); recolouring pins by replacing
+  their SVG broke pin clicks (now recoloured in place); a geocode's separate zoom raced its pan and
+  left the pin off-screen (now one camera move); the mobile bottom sheet hid the required map credit
+  (controls moved under the chips). Verified on /courts (pins, popups, Compare, map click, mobile),
+  court detail, and the owner Court Profile picker (click, drag, geocode) in light + dark. **Ops:**
+  remove `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` from Vercel and disable/delete the key in Google Cloud.
 - 2026-07-22 — **Booking form input padding · compare price range · "Placed" time on bookings.**
   **(1)** The Player Details inputs on the booking form used an underline style with `px-0`, so the
   placeholder sat flush against the edge — swapped to the app's standard boxed input (`detailInput`:
