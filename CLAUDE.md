@@ -113,8 +113,9 @@ names, soft result), rounded corners (cards `rounded-2xl`, controls `rounded-lg`
 `rounded-full`), uppercase **Sora** display/headings (was Anton) + **Space Grotesk** (buttons/labels)
 / **Hanken Grotesk** (body), via `next/font` (`--font-sora` etc.).
 **Reusable primitives in `components/shared/ui/`** — `Button`/`buttonClass`, `Card`/`cardClass`,
-`Field`/`inputClass`, `Chip`, `SectionHeading`. Use these instead of re-inlining the card/button/input
-classes so shape + spacing stay consistent. **Spacing convention:** sections `py-16 md:py-24`,
+`Field`/`inputClass`, `Chip`, `SectionHeading`, `Skeleton`/`SkeletonCard` (pulsing `surface-variant`
+placeholders for loading states — use these for a wait instead of a spinner or a blank gap). Use these
+instead of re-inlining the card/button/input classes so shape + spacing stay consistent. **Spacing convention:** sections `py-16 md:py-24`,
 card grids `gap-6`, in-card stacks `gap-4`, form fields `space-y-5`.
 Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
 `components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
@@ -315,6 +316,26 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-25 — **Skeleton loading + optimistic actions, so nothing makes the user wait.** New
+  `components/shared/ui/Skeleton.tsx` (`Skeleton` block + `SkeletonCard`) — pulsing `surface-variant`
+  placeholders shaped like the real content (theme-aware, decorative/`aria-hidden`; the region carries
+  `aria-busy`). Swapped the spinner/text/blank waits for skeletons on **/bookings** (booking cards),
+  **/saved** (card grid — added a real `loading` flag so a non-empty save list no longer flashes the
+  empty state while fetching), **BookingBox** (slot grid, replacing the "Finding slots" `Loader`) and
+  **AvailabilityManager** (slot grid). `/courts` already had inline skeletons — left as is.
+  **Optimistic updates** (show the change at once, sync in the background, revert + toast on failure):
+  **AvailabilityManager** slot open/close flips the tile immediately (temp-id blackout; per-hour
+  `pending` guard replaces the grid-wide `busy`), **BookingsTable** Approve/Reject/Complete/Cancel flip
+  the row status immediately and reconcile the server-side cascade via `router.refresh()` (dropped the
+  per-row `Spinner`/`busyId`), **/bookings** Cancel flips to CANCELLED, and **CourtReviews** shows your
+  review in the list instantly (the rating/count badge catches up from the response). `BookmarkButton`
+  was already instant (local Zustand store). **Gotcha:** the React-Compiler `react-hooks/purity` rule
+  is still **error** (only `set-state-in-effect`/`refs` were downgraded to warn), so an impure call like
+  `Date.now()`/`Math.random()` in a component-scope handler **fails lint** — build a temp id from stable
+  values instead (here `temp-<hour>`, unique because only one close per hour is ever in flight).
+  Verified: type-check clean, lint 0 errors, production build green (`/courts/[slug]` still ● SSG). The
+  optimistic click-through wasn't exercised live (the reachable DB holds the real seeded courts; its
+  mutations are real writes).
 - 2026-11-25 — **Next 14 → 16.4.6, React 18 → 19.3.1, ESLint 8 → 9: `npm audit` is now clean.** Done on
   `fix/npm-audit` after the semver bumps below, as four commits:
   1. **`next` 16.4.6** (pinned). This clears the critical Next.js advisories and next's nested postcss.
