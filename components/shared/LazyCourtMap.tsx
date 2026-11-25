@@ -6,8 +6,9 @@ import { CourtDTO } from "@/types";
 
 type Court = CourtDTO & { distanceKm?: number };
 
-// Defer the Google Maps bundle (@react-google-maps/api) out of the initial
-// chunk — it loads client-side after paint instead of blocking first render.
+// Defer the map bundle (Leaflet) out of the initial chunk — it loads
+// client-side after paint instead of blocking first render. ssr:false also
+// matters: Leaflet touches `window` on import.
 const CourtMap = dynamic(() => import("./CourtMap").then((m) => m.CourtMap), {
   ssr: false,
   loading: () => <div className="w-full h-full bg-surface-container animate-pulse" />,
@@ -15,9 +16,8 @@ const CourtMap = dynamic(() => import("./CourtMap").then((m) => m.CourtMap), {
 
 /**
  * Only mount the actual map once its container scrolls near the viewport.
- * This keeps the heavy Google Maps JS + tiles from competing with the page's
- * LCP image (court detail), and skips loading it entirely where the map is
- * CSS-hidden (e.g. /courts on mobile, where it never intersects).
+ * This keeps the map JS + tiles from competing with the page's LCP image
+ * (court detail), and skips loading it entirely where the map is CSS-hidden.
  */
 export function LazyCourtMap(props: {
   courts: Court[];
