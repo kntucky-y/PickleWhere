@@ -46,6 +46,13 @@ const nextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // OpenFreeMap served from our own origin, because EasyPrivacy blocks its
+  // tiles host (see `viaOwnOrigin` in components/shared/mapStyle.ts). An
+  // external rewrite is proxied by Vercel's CDN, which caches it per
+  // OpenFreeMap's own Cache-Control (tiles are versioned and immutable).
+  async rewrites() {
+    return [{ source: "/ofm/:path*", destination: "https://tiles.openfreemap.org/:path*" }];
+  },
 };
 
 export default nextConfig;
