@@ -9,6 +9,7 @@ import { CourtDTO } from "@/types";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
@@ -207,7 +208,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <button
             onClick={save}
             disabled={saving}
-            className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className={buttonClass("accent", "lg", "w-full")}
           >
             {saving ? (
               <>

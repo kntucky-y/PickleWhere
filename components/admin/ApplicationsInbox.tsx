@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/utils";
 import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 import { CourtPicker } from "@/components/admin/CourtPicker";
 
 type Application = {
@@ -251,7 +252,7 @@ export function ApplicationsInbox({
                     <button
                       onClick={() => confirmApprove(a._id)}
                       disabled={busy || (mode === "existing" && !courtId)}
-                      className="bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+                      className={buttonClass("accent", "sm")}
                     >
                       {busy ? (
                         <>
@@ -263,7 +264,7 @@ export function ApplicationsInbox({
                     </button>
                     <button
                       onClick={() => setApproving(null)}
-                      className="font-button-text text-button-text uppercase px-4 py-2 rounded-full border border-deep-ink hover:bg-surface-container"
+                      className={buttonClass("outline", "sm")}
                     >
                       Cancel
                     </button>
@@ -325,13 +326,9 @@ function Action({
   primary?: boolean;
   danger?: boolean;
 }) {
-  const cls = primary
-    ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white border-court-green shadow-hard-sm"
-    : danger
-    ? "border-error text-error hover:bg-error-fixed hover:text-white"
-    : "border-deep-ink hover:bg-surface-container";
+  const variant = primary ? "accent" : danger ? "dangerOutline" : "outline";
   return (
-    <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 rounded-full border transition-colors ${cls}`}>
+    <button onClick={onClick} className={buttonClass(variant, "sm")}>
       {label}
     </button>
   );

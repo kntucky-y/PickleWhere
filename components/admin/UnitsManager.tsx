@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { CourtUnitDTO, SurfaceType } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 
 type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: number };
 
@@ -175,11 +176,7 @@ export function UnitsManager({
         <div className="flex items-center gap-4">
           {/* Only offered once something actually changed. */}
           {dirtyIds.length > 0 && (
-            <button
-              onClick={saveAll}
-              disabled={savingAll}
-              className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2 px-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
-            >
+            <button onClick={saveAll} disabled={savingAll} className={buttonClass("accent", "sm")}>
               {savingAll ? <Spinner /> : <Icon name="save" className="text-sm" />}
               {savingAll ? "Saving…" : `Save ${dirtyIds.length} change${dirtyIds.length > 1 ? "s" : ""}`}
             </button>
@@ -208,11 +205,7 @@ export function UnitsManager({
             onChange={(e) => setCount(e.target.value)}
           />
         </Labeled>
-        <button
-          onClick={generate}
-          disabled={generating}
-          className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
-        >
+        <button onClick={generate} disabled={generating} className={buttonClass("accent", "sm")}>
           {generating ? <Spinner /> : <Icon name="auto_awesome" className="text-sm" />} {generating ? "Creating…" : "Generate courts"}
         </button>
         <p className="font-body-md text-xs text-on-surface-variant flex-1 min-w-[180px]">
@@ -249,7 +242,7 @@ export function UnitsManager({
             <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: e.target.value })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
-            <button type="submit" className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors">
+            <button type="submit" className={buttonClass("primary", "sm")}>
               Add Court
             </button>
           </div>
