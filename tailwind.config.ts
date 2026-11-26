@@ -116,6 +116,10 @@ const config: Config = {
         "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
         "display-lg": ["80px", { lineHeight: "82px", letterSpacing: "-0.02em", fontWeight: "700" }],
       },
+      // The one easing curve for UI feedback and reveals (`ease-soft`).
+      transitionTimingFunction: {
+        soft: "cubic-bezier(0.22, 1, 0.36, 1)",
+      },
     },
   },
   plugins: [require("@tailwindcss/forms"), require("tailwindcss-animate")],
