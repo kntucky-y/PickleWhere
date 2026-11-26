@@ -100,6 +100,31 @@
   body {
     @apply bg-background text-on-background;
   }
+
+  /* Touch behaviour for everything tappable: no double-tap-to-zoom delay and
+     no grey flash on tap (each control shows its own pressed state instead). */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Keyboard focus deliberately keeps the browser's own ring: it is two-tone,
+     so it shows on the light surfaces and on the always-dark hero photos,
+     footer and brand bands alike. A single brand colour can't do both. */
+
+  /* A pressed state for every button and link, even the ones styled inline.
+     A filter rather than a transform, so it never fights a positioning
+     transform such as -translate-y-1/2. */
+  :where(a, button, [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+    filter: brightness(0.93);
+  }
 }
 
 /* Material Symbols (loaded via <link> in layout.tsx) */
