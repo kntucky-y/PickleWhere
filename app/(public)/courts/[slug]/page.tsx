@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCourtBySlug, getCourtUnits, getCourtReviews, getCourtSlugs } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
+import { MobileBookBar } from "@/components/shared/MobileBookBar";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CourtReviews } from "@/components/shared/CourtReviews";
 import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
@@ -69,9 +70,9 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
     <main className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 w-full">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-on-surface-variant font-label-bold text-label-bold uppercase mb-4 flex-wrap">
-        <Link className="hover:text-court-green" href="/">Home</Link>
+        <Link className="py-1 hover:text-court-green transition-colors" href="/">Home</Link>
         <Icon name="chevron_right" className="text-[16px]" />
-        <Link className="hover:text-court-green" href={`/courts?city=${encodeURIComponent(court.city)}`}>{court.city}</Link>
+        <Link className="py-1 hover:text-court-green transition-colors" href={`/courts?city=${encodeURIComponent(court.city)}`}>{court.city}</Link>
         <Icon name="chevron_right" className="text-[16px]" />
         <span className="text-deep-ink">{court.name}</span>
       </div>
@@ -79,7 +80,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
         <div>
-          <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">{court.name}</h1>
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-2">{court.name}</h1>
           <div className="flex items-center gap-4 flex-wrap">
             <span className="flex items-center gap-1 text-court-green font-label-bold text-label-bold bg-lime-soft rounded-full px-3 py-1 uppercase">
               <Icon name="star" className="text-[16px]" fill /> {court.rating.toFixed(1)} ({court.reviewCount} reviews)
@@ -193,10 +194,13 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
           </section>
         </div>
 
-        <div className="lg:col-span-4">
+        {/* scroll-mt clears the sticky navbar when the mobile bar jumps here. */}
+        <div id="book" className="lg:col-span-4 scroll-mt-24">
           <BookingBox court={court} />
         </div>
       </div>
+
+      {court.isBookable && <MobileBookBar targetId="book" price={court.pricePerHour} />}
     </main>
   );
 }

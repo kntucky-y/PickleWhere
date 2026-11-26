@@ -47,7 +47,7 @@ export default async function AdminDashboard() {
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           Operations Overview
         </span>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Dashboard</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Dashboard</h1>
       </header>
 
       {/* Stat cards */}
@@ -166,7 +166,7 @@ async function PlatformDashboard() {
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           Platform Overview
         </span>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Admin Dashboard</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Admin Dashboard</h1>
       </header>
 
       <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">

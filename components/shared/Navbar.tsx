@@ -22,6 +22,9 @@ export function Navbar() {
   const { data: session } = useSession();
   const isPlayer = session?.user?.userType === "player";
   const isHome = pathname === "/";
+  // The /courts map runs edge to edge, so the navbar does too, with the same
+  // 16px inset as the map's floating search and results panel.
+  const isFullBleed = pathname === "/courts";
 
   // One account can hold two hats: an OWNER/ADMIN also books courts as a player.
   // `userType` is the hat they're currently wearing, `role` is what the account
@@ -61,7 +64,12 @@ export function Navbar() {
         overlay ? "bg-transparent" : "bg-background/95 backdrop-blur border-b border-outline-variant"
       )}
     >
-      <div className="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
+      <div
+        className={cn(
+          "flex justify-between items-center w-full py-4 mx-auto",
+          isFullBleed ? "px-4" : "px-margin-mobile md:px-margin-desktop max-w-container-max"
+        )}
+      >
         <div className="flex items-center gap-8">
           <Link
             href="/"
@@ -126,10 +134,16 @@ export function Navbar() {
               Operator Login
             </Link>
           )}
+          {/* A 44px tap target around the bare icon; the negative margins keep
+              the glyph on the page edge and the navbar height unchanged. */}
           <button
-            className={cn("md:hidden", overlay ? "text-white" : "text-court-green")}
+            className={cn(
+              "md:hidden inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-full transition-colors",
+              overlay ? "text-white hover:bg-white/10" : "text-court-green hover:bg-surface-container"
+            )}
             onClick={() => setOpen((o) => !o)}
             aria-label="Toggle menu"
+            aria-expanded={open}
           >
             <Icon name={open ? "close" : "menu"} className="text-3xl" />
           </button>

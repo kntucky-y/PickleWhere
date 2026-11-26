@@ -18,7 +18,7 @@ export default async function AdminOwnersPage() {
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           Onboarding
         </span>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Court Owners</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Court Owners</h1>
       </header>
       <OwnerManager initial={owners} archived={archivedOwners} />
     </AdminShell>

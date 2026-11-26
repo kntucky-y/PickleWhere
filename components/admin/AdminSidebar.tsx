@@ -136,7 +136,13 @@ export function AdminSidebar({
       {/* Mobile top bar */}
       <div className="md:hidden flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3 sticky top-0 z-30">
         <span className="font-display-lg text-headline-md text-deep-ink uppercase">PickleWhere</span>
-        <button onClick={() => setOpen((o) => !o)} className="text-deep-ink">
+        {/* Same 44px tap target as the public navbar's menu button. */}
+        <button
+          onClick={() => setOpen((o) => !o)}
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          className="inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-full text-deep-ink transition-colors hover:bg-surface-container"
+        >
           <Icon name={open ? "close" : "menu"} className="text-3xl" />
         </button>
       </div>

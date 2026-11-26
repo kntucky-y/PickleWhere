@@ -38,7 +38,7 @@ export default async function AccountPage() {
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
             My Account
           </span>
-          <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">
             Hi, {session.user.name}
           </h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-1">{session.user.email}</p>

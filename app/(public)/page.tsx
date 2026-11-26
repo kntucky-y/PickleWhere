@@ -67,7 +67,7 @@ export default async function HomePage() {
                   <Link
                     key={c}
                     href={`/courts?city=${encodeURIComponent(c)}`}
-                    className="bg-surface-container-lowest/10 hover:bg-pickle-volt hover:text-deep-ink-fixed border border-white/30 text-white px-4 py-1.5 rounded-full font-label-bold text-label-bold uppercase transition-colors"
+                    className="bg-surface-container-lowest/10 hover:bg-pickle-volt hover:text-deep-ink-fixed border border-white/30 text-white px-4 py-2.5 md:py-1.5 rounded-full font-label-bold text-label-bold uppercase transition-colors"
                   >
                     {c}
                   </Link>

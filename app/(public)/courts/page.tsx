@@ -371,8 +371,12 @@ function SearchInner() {
     </>
   );
 
+  // `pw-fullscreen` makes the public shell exactly one viewport tall and drops
+  // the footer, so the map fills the whole screen under the navbar, edge to
+  // edge. Its height comes from the flex column rather than a guessed
+  // navbar height (the old 65px was 10px short, so the page scrolled).
   return (
-    <main className="relative w-full max-w-container-max mx-auto h-[calc(100dvh-65px)] overflow-hidden">
+    <main className="pw-fullscreen relative w-full flex-1 min-h-0 overflow-hidden">
       {/* Full-bleed map behind everything — always visible (mobile uses a sheet).
           On mobile the sheet covers the map's bottom edge, so the zoom buttons and
           the map credit (OpenFreeMap / OpenStreetMap attribution must stay visible) move up under the chips.
@@ -577,7 +581,9 @@ function ChipSelect({
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="flex-grow min-h-[80vh]" />}>
+    // The fallback carries the marker too, so the prerendered HTML already
+    // hides the footer: no flash of it before the page hydrates.
+    <Suspense fallback={<div className="pw-fullscreen flex-1 min-h-0" />}>
       <SearchInner />
     </Suspense>
   );

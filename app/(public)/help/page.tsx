@@ -59,7 +59,7 @@ export default function HelpPage() {
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
             Help &amp; FAQ
           </span>
-          <h1 className="font-display-lg text-display-lg text-pickle-volt uppercase mb-6 leading-none tracking-tighter">
+          <h1 className="font-display-lg text-headline-lg-mobile md:text-display-lg text-pickle-volt uppercase mb-6 leading-none tracking-tighter">
             How can we<br />help you?
           </h1>
           <p className="font-body-lg text-body-lg text-white/90 max-w-2xl">
@@ -72,7 +72,7 @@ export default function HelpPage() {
       {/* Players */}
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
-          <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
             <Icon name="pickleball" className="text-court-green" fill /> For players
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -86,7 +86,7 @@ export default function HelpPage() {
       {/* Owners */}
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
-          <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-12 flex items-center gap-3">
             <Icon name="storefront" className="text-court-green" fill /> For court owners
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

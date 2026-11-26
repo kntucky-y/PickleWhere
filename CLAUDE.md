@@ -131,6 +131,21 @@ for text, so brand/status **backgrounds** with white text must use the fixed `bg
 basemap — not a CSS filter); pins recolour in place.
 **Hover variants:** `hover:[&>child]:…` compiles to `> child:hover` (fires only over the child) —
 write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
+**Hover only where it exists (2026-11-26):** `tailwind.config.ts` sets `future.hoverOnlyWhenSupported`,
+so `hover:`/`group-hover:` compile inside `@media (hover:hover) and (pointer:fine)` — a tap on a phone
+no longer leaves a hover colour stuck on. **Gotcha:** arbitrary `[&:hover…]:` variants are *not*
+covered; prefix them with `[@media(hover:hover)_and_(pointer:fine)]:` (see `AvailabilityManager`) or a
+tap restyles half the element. Never hide a control until hover without a touch fallback.
+**Interaction defaults (`globals.css` base):** `touch-action: manipulation` + no tap highlight on every
+tappable element, and a `:active` `brightness(.93)` pressed state (a filter, so it never fights a
+positioning transform). Keyboard focus keeps the **browser's own two-tone ring** on purpose — a single
+brand colour vanished on the dark hero/footer/brand bands. `Button`/`buttonClass` adds a 2px hover lift
+and a 0.97 press scale (`motion-safe:`), the `ease-soft` curve, and 44px small buttons on phones.
+**Responsive type:** page titles are `text-headline-lg-mobile md:text-headline-lg` (32→48px) and display
+heroes `text-headline-lg-mobile md:text-display-lg` (32→80px) — 48/80px on a phone overflowed `/about`.
+**Full-screen pages:** put `pw-fullscreen` on the page root (and its Suspense fallback). The public
+layout's `:has(.pw-fullscreen)` rules make the shell exactly `h-dvh` and hide the footer — pure CSS, so
+the prerendered HTML is already right. `/courts` uses it; its navbar goes full-width (`isFullBleed`).
 
 ## Critical conventions & gotchas (hard-won — don't reintroduce)
 - **Dates/timezone:** NEVER `new Date().toISOString().slice(0,10)` (UTC → off-by-one in Cebu+8).
@@ -316,6 +331,25 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-26 — **Full-screen /courts map + a mobile/touch responsiveness pass.** **(1) /courts is
+  edge to edge:** it was a 1280px centered block with empty bands either side, and its height was
+  `100dvh-65px` against a navbar that is really 73–75px, so the page scrolled ~48px. Now the page root
+  carries `pw-fullscreen`; the public layout turns that into an exact `h-dvh` shell with no footer
+  (CSS `:has()`), the map fills everything under the navbar, and the navbar goes full-width there to
+  line up with the floating search and results panel. **(2) Buttons on touch:** `hoverOnlyWhenSupported`
+  ends sticky hover colours after a tap; base styles add `touch-action: manipulation`, no tap flash and
+  a global `:active` press; `Button` gains lift + press + `ease-soft` + 44px small buttons on phones;
+  both hamburgers are 44px targets with `aria-expanded`. The one hover-revealed control (remove-photo in
+  `CourtProfileEditor`) stays visible on touch. **(3) Court detail on phones:** the booking box sat
+  ~4,000px down (it's the last column below `lg`), so new `components/shared/MobileBookBar.tsx` keeps
+  "From ₱X/hr · Check availability" pinned to the bottom below `lg`; it scrolls to `#book` and slides
+  away (`inert`) while the booking box is on screen. **(4) Audit at 375px** (overflow + tap targets on
+  every public page): `/about`'s 80px hero ran 119px off-screen — all display heroes and 24 page titles
+  (public + admin) now scale 32px→48/80px; footer links, breadcrumbs, "Forgot password?", home city
+  chips and the booking form's Clear button got real tap targets; the booking form's square date box
+  became a rounded chip and its slot loader a skeleton. Verified: no horizontal overflow on any public
+  page at 375px, light + dark, desktop 1440/1600; type-check clean, lint 0 errors, build green; prod
+  CSS has no ungated hover rule. Admin pages were not audited visually (they need a login).
 - 2026-11-25 — **Skeleton loading + optimistic actions, so nothing makes the user wait.** New
   `components/shared/ui/Skeleton.tsx` (`Skeleton` block + `SkeletonCard`) — pulsing `surface-variant`
   placeholders shaped like the real content (theme-aware, decorative/`aria-hidden`; the region carries

@@ -40,7 +40,7 @@ export default function SavedPage() {
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
-      <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-8">Saved Courts</h1>
+      <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-8">Saved Courts</h1>
       {!mounted || loading ? (
         <div
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"

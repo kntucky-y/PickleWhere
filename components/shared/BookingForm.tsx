@@ -15,7 +15,7 @@ import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime 
 import { priceLabel } from "@/lib/pricing";
 import { phoneSchema } from "@/lib/validation";
 import { Icon } from "./Icon";
-import { Loader } from "./Loader";
+import { Skeleton } from "./ui/Skeleton";
 import { Spinner } from "@/components/shared/ui/Spinner";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -242,7 +242,7 @@ export function BookingForm({
         >
           <Icon name="arrow_back" className="text-lg" /> Back to {court.name}
         </Link>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink mt-4 uppercase">Complete Your Booking</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink mt-4 uppercase">Complete Your Booking</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
@@ -312,7 +312,8 @@ export function BookingForm({
               <h2 className="font-headline-md text-headline-md text-deep-ink uppercase flex items-center gap-3">
                 <Icon name="schedule" className="text-court-green" /> Select Time
               </h2>
-              <span className="font-label-bold text-label-bold text-on-surface-variant uppercase bg-surface-container px-3 py-1 border border-deep-ink">
+              {/* self-start keeps it a chip when the header stacks on phones. */}
+              <span className="self-start md:self-auto font-label-bold text-label-bold text-on-surface-variant uppercase bg-surface-container px-3 py-1 rounded-full border border-outline-variant">
                 {formatDate(date)}
               </span>
             </div>
@@ -346,21 +347,27 @@ export function BookingForm({
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between gap-4 mb-6">
               <p className="font-body-md text-sm text-on-surface-variant">
                 Tap a start time, then tap a later time to book multiple hours.
               </p>
               {selected.length > 0 && (
+                // Padding for a 32px tap target; negative margins keep the row's
+                // spacing as it was.
                 <button
                   onClick={clearSelection}
-                  className="font-label-bold text-label-bold uppercase text-court-green hover:underline"
+                  className="shrink-0 -my-2 -mr-2 px-2 py-2 rounded-lg font-label-bold text-label-bold uppercase text-court-green hover:underline"
                 >
                   Clear
                 </button>
               )}
             </div>
             {loadingSlots ? (
-              <Loader label="Finding slots" className="py-6" />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2" role="status" aria-busy="true" aria-label="Finding slots">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-11 rounded-lg" />
+                ))}
+              </div>
             ) : slotsError ? (
               <div className="py-6 text-center">
                 <Icon name="warning" className="text-2xl text-clay-orange" fill />
