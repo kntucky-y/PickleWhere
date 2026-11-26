@@ -23,7 +23,7 @@ export default function PartnerPage() {
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block">
             For Court Owners
           </span>
-          <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">List Your Court on PickleWhere</h1>
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">List Your Court on PickleWhere</h1>
           <p className="font-body-lg text-body-lg text-on-surface-variant">
             Interested in joining? Tell us about your venue and our team will reach out to get you set up —
             no account needed to apply.

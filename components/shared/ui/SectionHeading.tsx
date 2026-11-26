@@ -22,7 +22,7 @@ export function SectionHeading({
           {eyebrow}
         </span>
       )}
-      <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase">{title}</h2>
+      <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">{title}</h2>
     </div>
   );
 }

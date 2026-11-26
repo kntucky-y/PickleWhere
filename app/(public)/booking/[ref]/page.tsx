@@ -27,7 +27,7 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ r
       <div className="w-20 h-20 bg-pickle-volt rounded-2xl flex items-center justify-center shadow-hard mb-6">
         <Icon name={meta.icon} className="text-4xl text-deep-ink-fixed" fill />
       </div>
-      <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-3">
+      <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-3">
         {booking.status === "CONFIRMED" ? "Booking Confirmed!" : "Booking Submitted!"}
       </h1>
       <p className="font-body-lg text-body-lg text-on-surface-variant mb-8 max-w-md">

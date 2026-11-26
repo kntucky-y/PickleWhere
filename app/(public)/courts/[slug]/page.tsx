@@ -79,7 +79,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8">
         <div>
-          <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">{court.name}</h1>
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-2">{court.name}</h1>
           <div className="flex items-center gap-4 flex-wrap">
             <span className="flex items-center gap-1 text-court-green font-label-bold text-label-bold bg-lime-soft rounded-full px-3 py-1 uppercase">
               <Icon name="star" className="text-[16px]" fill /> {court.rating.toFixed(1)} ({court.reviewCount} reviews)

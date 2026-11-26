@@ -103,7 +103,7 @@ function CheckoutInner() {
         <div className="bg-pickle-volt p-6 md:p-8 flex items-center gap-4">
           <Icon name="qr_code_scanner" className="text-4xl text-deep-ink-fixed" fill />
           <div>
-            <h1 className="font-headline-lg text-headline-lg text-deep-ink-fixed uppercase leading-none">Manual Payment</h1>
+            <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink-fixed uppercase leading-none">Manual Payment</h1>
             <p className="font-body-md text-body-md text-deep-ink-fixed mt-2 font-bold">Scan QR &amp; verify</p>
           </div>
         </div>

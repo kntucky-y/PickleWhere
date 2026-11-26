@@ -33,7 +33,7 @@ export default async function AdminEditCourtPage({ params }: { params: Promise<{
         >
           <Icon name="arrow_back" className="text-lg" /> All Courts
         </Link>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">{court.name}</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">{court.name}</h1>
         <p className="font-body-md text-body-md text-on-surface-variant mt-1">
           Edit profile, courts &amp; payment methods.
         </p>

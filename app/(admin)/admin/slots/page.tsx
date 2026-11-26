@@ -24,7 +24,7 @@ export default async function AdminSlotsPage() {
         <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
           Schedule
         </span>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Availability</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Availability</h1>
       </header>
       <AvailabilityManager
         units={units}

@@ -29,7 +29,7 @@ export default function AboutPage() {
           <span className="font-label-bold text-label-bold uppercase tracking-widest text-pickle-volt block mb-4">
             About PickleWhere
           </span>
-          <h1 className="font-display-lg text-display-lg text-pickle-volt uppercase mb-6 leading-none tracking-tighter">
+          <h1 className="font-display-lg text-headline-lg-mobile md:text-display-lg text-pickle-volt uppercase mb-6 leading-none tracking-tighter">
             The home for<br />pickleball in<br />Metro Cebu
           </h1>
           <p className="font-body-lg text-body-lg text-white/90 max-w-2xl">
@@ -43,7 +43,7 @@ export default function AboutPage() {
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-background border-b border-outline-variant">
         <div className="max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-2 gap-gutter items-center">
           <div className="space-y-5">
-            <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase">Our mission</h2>
+            <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Our mission</h2>
             <p className="font-body-lg text-body-lg text-on-surface-variant">
               Pickleball is booming in Cebu, but finding an open court — and knowing the rates and
               hours — has meant scrolling through scattered Facebook pages and group chats.
@@ -78,7 +78,7 @@ export default function AboutPage() {
       {/* How it works */}
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-surface-container-low border-b border-outline-variant">
         <div className="max-w-container-max mx-auto">
-          <h2 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-16 text-center">
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-16 text-center">
             How PickleWhere works
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -103,7 +103,7 @@ export default function AboutPage() {
       <section className="py-24 px-margin-mobile md:px-margin-desktop bg-court-green-fixed text-white border-b border-outline-variant">
         <div className="max-w-container-max mx-auto flex flex-col md:flex-row md:items-center justify-between gap-8">
           <div className="max-w-xl">
-            <h2 className="font-headline-lg text-headline-lg text-pickle-volt uppercase mb-4">Own or manage a court?</h2>
+            <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-pickle-volt uppercase mb-4">Own or manage a court?</h2>
             <p className="font-body-lg text-body-lg text-white/90">
               Get listed on PickleWhere and start taking online bookings. Tell us about your venue and
               our team will reach out to set you up — you control your courts, hours, and pricing.

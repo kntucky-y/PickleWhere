@@ -88,7 +88,7 @@ function BookingsInner() {
 
   return (
     <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-12">
-      <h1 className="font-headline-lg text-headline-lg text-deep-ink uppercase mb-2">My Bookings</h1>
+      <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase mb-2">My Bookings</h1>
       <p className="font-body-md text-body-md text-on-surface-variant mb-6">
         {isPlayer
           ? "All your bookings in one place."

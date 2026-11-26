@@ -242,7 +242,7 @@ export function BookingForm({
         >
           <Icon name="arrow_back" className="text-lg" /> Back to {court.name}
         </Link>
-        <h1 className="font-headline-lg text-headline-lg text-deep-ink mt-4 uppercase">Complete Your Booking</h1>
+        <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink mt-4 uppercase">Complete Your Booking</h1>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
