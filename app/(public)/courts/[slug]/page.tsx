@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCourtBySlug, getCourtUnits, getCourtReviews, getCourtSlugs } from "@/lib/data";
 import { Icon } from "@/components/shared/Icon";
 import { BookingBox } from "@/components/shared/BookingBox";
+import { MobileBookBar } from "@/components/shared/MobileBookBar";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CourtReviews } from "@/components/shared/CourtReviews";
 import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
@@ -193,10 +194,13 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
           </section>
         </div>
 
-        <div className="lg:col-span-4">
+        {/* scroll-mt clears the sticky navbar when the mobile bar jumps here. */}
+        <div id="book" className="lg:col-span-4 scroll-mt-24">
           <BookingBox court={court} />
         </div>
       </div>
+
+      {court.isBookable && <MobileBookBar targetId="book" price={court.pricePerHour} />}
     </main>
   );
 }
