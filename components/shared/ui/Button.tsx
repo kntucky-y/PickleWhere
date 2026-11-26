@@ -8,8 +8,11 @@ import { cn } from "@/lib/utils";
 export type ButtonVariant = "primary" | "accent" | "blue" | "outline" | "ghost";
 export type ButtonSize = "sm" | "md" | "lg";
 
+// `transition` (not `transition-colors`) so the lift and press animate too.
+// Lift on hover, sink and shrink a touch on press; both drop out under
+// prefers-reduced-motion, leaving the colour change.
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-button-text text-button-text uppercase transition-colors disabled:opacity-50 disabled:pointer-events-none";
+  "inline-flex items-center justify-center gap-2 rounded-full font-button-text text-button-text uppercase select-none transition duration-200 ease-soft motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-court-green-fixed text-white shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed",
