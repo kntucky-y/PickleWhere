@@ -102,7 +102,7 @@ export default function AdminLoginPage() {
               </button>
               <Link
                 href="/forgot?type=admin"
-                className="block text-center font-label-bold text-label-bold uppercase text-court-green hover:underline"
+                className="block w-fit mx-auto py-2 text-center font-label-bold text-label-bold uppercase text-court-green hover:underline"
               >
                 Forgot password?
               </Link>

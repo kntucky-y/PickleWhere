@@ -20,7 +20,7 @@ export function Footer() {
             <Link
               key={l.label}
               href={l.href}
-              className="font-label-bold text-label-bold text-white/70 hover:text-pickle-volt transition-colors uppercase"
+              className="inline-block py-2 md:py-1 font-label-bold text-label-bold text-white/70 hover:text-pickle-volt transition-colors uppercase"
             >
               {l.label}
             </Link>

@@ -134,10 +134,16 @@ export function Navbar() {
               Operator Login
             </Link>
           )}
+          {/* A 44px tap target around the bare icon; the negative margins keep
+              the glyph on the page edge and the navbar height unchanged. */}
           <button
-            className={cn("md:hidden", overlay ? "text-white" : "text-court-green")}
+            className={cn(
+              "md:hidden inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-full transition-colors",
+              overlay ? "text-white hover:bg-white/10" : "text-court-green hover:bg-surface-container"
+            )}
             onClick={() => setOpen((o) => !o)}
             aria-label="Toggle menu"
+            aria-expanded={open}
           >
             <Icon name={open ? "close" : "menu"} className="text-3xl" />
           </button>

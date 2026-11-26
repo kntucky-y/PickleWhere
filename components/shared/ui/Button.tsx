@@ -23,7 +23,8 @@ const variants: Record<ButtonVariant, string> = {
 };
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "px-4 py-2",
+  // 36px is fine for a mouse; on phones small buttons grow to a 44px tap target.
+  sm: "px-4 py-2 max-md:min-h-11",
   md: "px-6 py-3",
   lg: "px-8 py-4",
 };

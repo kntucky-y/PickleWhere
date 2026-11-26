@@ -346,14 +346,16 @@ export function BookingForm({
                 </div>
               </div>
             )}
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between gap-4 mb-6">
               <p className="font-body-md text-sm text-on-surface-variant">
                 Tap a start time, then tap a later time to book multiple hours.
               </p>
               {selected.length > 0 && (
+                // Padding for a 32px tap target; negative margins keep the row's
+                // spacing as it was.
                 <button
                   onClick={clearSelection}
-                  className="font-label-bold text-label-bold uppercase text-court-green hover:underline"
+                  className="shrink-0 -my-2 -mr-2 px-2 py-2 rounded-lg font-label-bold text-label-bold uppercase text-court-green hover:underline"
                 >
                   Clear
                 </button>
