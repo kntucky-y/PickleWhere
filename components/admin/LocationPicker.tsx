@@ -14,6 +14,7 @@ import {
   onMapFailure,
   paintPin,
   pinElement,
+  setMapTheme,
   type MapFailure,
 } from "@/components/shared/mapStyle";
 
@@ -143,7 +144,7 @@ export function LocationPicker({
   useEffect(() => {
     const url = mapStyleUrl(dark);
     if (mapRef.current && styleRef.current !== url) {
-      mapRef.current.setStyle(url);
+      setMapTheme(mapRef.current, dark);
       styleRef.current = url;
     }
     if (pinElRef.current) paintPin(pinElRef.current, true, dark);

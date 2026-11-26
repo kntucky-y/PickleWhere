@@ -1,4 +1,10 @@
-import type { LngLatLike, Map as MapLibreMap, Offset } from "maplibre-gl";
+import type {
+  LayerSpecification,
+  LngLatLike,
+  Map as MapLibreMap,
+  Offset,
+  StyleSpecification,
+} from "maplibre-gl";
 
 /**
  * Shared map presentation — the OpenFreeMap base styles and the teardrop pin.
@@ -17,8 +23,117 @@ export const CEBU = { lat: 10.3157, lng: 123.8854 };
 
 const OPENFREEMAP = "https://tiles.openfreemap.org/";
 
-/** Soft grey Positron by day; the matching Dark style at night (a real dark map, not a filter). */
+/**
+ * Positron by day, the matching Dark style at night (a real dark map, not a
+ * filter). Both ship greyscale; `brandStyle` recolours them to the site palette.
+ */
 export const mapStyleUrl = (dark: boolean) => `${OPENFREEMAP}styles/${dark ? "dark" : "positron"}`;
+
+/**
+ * The basemap in the site's colours. OpenFreeMap's styles are pure greyscale,
+ * which read as a grey box next to the court-green and tennis-lime UI. By day:
+ * soft pastels (sage land, sky-blue water, lime greenery, navy-ink labels). At
+ * night: the same roles in deep, muted tones on the site's charcoal-green.
+ * Courts pins stay the strongest colour on the map in both.
+ */
+const PALETTE = {
+  light: {
+    land: "#EEF2E7",
+    residential: "#E7ECDF",
+    building: "#DEE4D5",
+    // Kept light: Cebu's wooded interior fills much of the island view.
+    park: "#D9EBC0",
+    wood: "#D1E5B6",
+    water: "#B4DAEC",
+    waterway: "#9DCBE2",
+    road: "#FFFFFF",
+    roadCasing: "#D5DACB",
+    path: "#F7F9F3",
+    motorway: "#EAF4C8",
+    motorwayCasing: "#C6D59C",
+    label: "#46524A",
+    labelStrong: "#16223D",
+    labelWater: "#4A7BA6",
+    halo: "rgba(244, 247, 239, 0.9)",
+  },
+  dark: {
+    land: "#131C17",
+    residential: "#162019",
+    building: "#1C271F",
+    park: "#17301F",
+    wood: "#152C1D",
+    water: "#0F2335",
+    waterway: "#163049",
+    road: "#26312A",
+    roadCasing: "#313E35",
+    path: "#1E2822",
+    motorway: "#36452B",
+    motorwayCasing: "#44553A",
+    label: "#B7C2BA",
+    labelStrong: "#ECEFEA",
+    labelWater: "#7FA9CF",
+    halo: "rgba(15, 22, 19, 0.85)",
+  },
+} as const;
+
+type Palette = (typeof PALETTE)["light" | "dark"];
+
+/** The colour a layer should take, by its role — `undefined` keeps the base style's own. */
+function brandPaint(layer: LayerSpecification, c: Palette): Record<string, string> | undefined {
+  const id = layer.id;
+  switch (layer.type) {
+    case "background":
+      return { "background-color": c.land };
+    case "fill":
+      if (id === "water") return { "fill-color": c.water };
+      if (id.includes("park")) return { "fill-color": c.park };
+      if (id.includes("wood")) return { "fill-color": c.wood };
+      if (id.includes("residential")) return { "fill-color": c.residential };
+      if (id.startsWith("building")) return { "fill-color": c.building };
+      if (id === "road_area_pier") return { "fill-color": c.land };
+      if (id.startsWith("aeroway")) return { "fill-color": c.residential };
+      return undefined;
+    case "line":
+      if (id.startsWith("waterway")) return { "line-color": c.waterway };
+      if (id === "road_pier") return { "line-color": c.land };
+      // Runways read as roads; the stock dark style draws them as a stark outline.
+      if (id.startsWith("aeroway")) return { "line-color": id === "aeroway-runway" ? c.road : c.roadCasing };
+      if (!id.includes("highway")) return undefined; // railways: keep
+      if (id.includes("motorway")) return { "line-color": id.endsWith("casing") ? c.motorwayCasing : c.motorway };
+      if (id.endsWith("casing") || id.endsWith("subtle")) return { "line-color": c.roadCasing };
+      if (id === "highway_path") return { "line-color": c.path };
+      return { "line-color": c.road };
+    case "symbol": {
+      if (!layer.layout || !("text-field" in layer.layout)) return undefined;
+      const strong = /(city|town|capital|country|state)/.test(id) && !id.includes("other");
+      const text = id.includes("water") ? c.labelWater : strong ? c.labelStrong : c.label;
+      return { "text-color": text, "text-halo-color": c.halo };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** Recolour a fetched OpenFreeMap style before MapLibre commits it. */
+function brandStyle(style: StyleSpecification, dark: boolean): StyleSpecification {
+  const c = dark ? PALETTE.dark : PALETTE.light;
+  return {
+    ...style,
+    layers: style.layers.map((layer) => {
+      const paint = brandPaint(layer, c);
+      return paint ? ({ ...layer, paint: { ...layer.paint, ...paint } } as LayerSpecification) : layer;
+    }),
+  };
+}
+
+/**
+ * Swap the basemap to follow the site theme, recoloured on the way in. Use
+ * this instead of `map.setStyle`, which would otherwise reuse the transform
+ * (and so the palette) of the theme the map was created with.
+ */
+export function setMapTheme(map: MapLibreMap, dark: boolean) {
+  map.setStyle(mapStyleUrl(dark), { transformStyle: (_prev, next) => brandStyle(next, dark) });
+}
 
 /**
  * Send every OpenFreeMap request through our own origin (`/ofm/…`, rewritten to
@@ -52,6 +167,7 @@ export function createMap(
   const map = new ml.Map({
     container,
     style: mapStyleUrl(dark),
+    transformStyle: (_prev, next) => brandStyle(next, dark),
     transformRequest: viaOwnOrigin,
     center,
     zoom,
