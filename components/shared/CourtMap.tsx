@@ -14,6 +14,7 @@ import {
   onMapFailure,
   paintPin,
   pinElement,
+  setMapTheme,
   type MapFailure,
 } from "@/components/shared/mapStyle";
 
@@ -123,7 +124,7 @@ export function CourtMap(props: MapProps) {
   useEffect(() => {
     const url = mapStyleUrl(dark);
     if (mapRef.current && styleRef.current !== url) {
-      mapRef.current.setStyle(url);
+      setMapTheme(mapRef.current, dark);
       styleRef.current = url;
     }
   }, [dark]);
