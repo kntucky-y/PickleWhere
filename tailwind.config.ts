@@ -122,6 +122,12 @@ const config: Config = {
       },
     },
   },
+  // `hover:` only applies where a real hover exists (mouse/trackpad). On touch
+  // screens a tap used to leave the hover colour stuck on until the next tap
+  // elsewhere, which made buttons look pressed or broken on phones.
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   plugins: [require("@tailwindcss/forms"), require("tailwindcss-animate")],
 };
 export default config;

@@ -200,12 +200,15 @@ export function AvailabilityManager({
                 // non-flipping ink or it stays near-white (unreadable) in dark mode.
                 // The hover must sit on the *tile* (`[&:hover>span]`) — `hover:[&>span]:`
                 // compiles to `> span:hover`, which misses the tile's padding.
+                // That arbitrary variant isn't covered by `hoverOnlyWhenSupported`,
+                // so it carries the same media query as `hover:` by hand — otherwise
+                // a tap on a phone darkens the text without the lime behind it.
                 className={`rounded-xl border border-outline-variant p-3 flex flex-col gap-1 text-left transition-colors ${
                   booked
                     ? "bg-surface-container-high cursor-not-allowed"
                     : blocked
-                    ? "bg-surface-variant hover:bg-pickle-volt [&:hover>span]:text-deep-ink-fixed"
-                    : "bg-surface hover:bg-pickle-volt [&:hover>span]:text-deep-ink-fixed"
+                    ? "bg-surface-variant hover:bg-pickle-volt [@media(hover:hover)_and_(pointer:fine)]:[&:hover>span]:text-deep-ink-fixed"
+                    : "bg-surface hover:bg-pickle-volt [@media(hover:hover)_and_(pointer:fine)]:[&:hover>span]:text-deep-ink-fixed"
                 }`}
               >
                 <span className="font-headline-md text-[18px] text-deep-ink">{formatTime(s.startTime)}</span>
