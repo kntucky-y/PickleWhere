@@ -145,7 +145,8 @@ and a 0.97 press scale (`motion-safe:`), the `ease-soft` curve, and 44px small b
 heroes `text-headline-lg-mobile md:text-display-lg` (32→80px) — 48/80px on a phone overflowed `/about`.
 **Full-screen pages:** put `pw-fullscreen` on the page root (and its Suspense fallback). The public
 layout's `:has(.pw-fullscreen)` rules make the shell exactly `h-dvh` and hide the footer — pure CSS, so
-the prerendered HTML is already right. `/courts` uses it; its navbar goes full-width (`isFullBleed`).
+the prerendered HTML is already right. `/courts` uses it. Only the map goes edge to edge: the navbar
+keeps the same centered container as every other page (a full-width /courts navbar was tried and reverted).
 
 ## Critical conventions & gotchas (hard-won — don't reintroduce)
 - **Dates/timezone:** NEVER `new Date().toISOString().slice(0,10)` (UTC → off-by-one in Cebu+8).
@@ -331,6 +332,10 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-26 — **The /courts navbar matches every other page again.** The full-screen pass below also
+  made the navbar full-width with a 16px inset on /courts only, so it visibly jumped when you opened
+  Find Courts. Reverted (`isFullBleed` removed): the navbar keeps its centered container everywhere;
+  the map underneath stays edge to edge.
 - 2026-11-26 — **Full-screen /courts map + a mobile/touch responsiveness pass.** **(1) /courts is
   edge to edge:** it was a 1280px centered block with empty bands either side, and its height was
   `100dvh-65px` against a navbar that is really 73–75px, so the page scrolled ~48px. Now the page root
