@@ -312,7 +312,8 @@ export function BookingForm({
               <h2 className="font-headline-md text-headline-md text-deep-ink uppercase flex items-center gap-3">
                 <Icon name="schedule" className="text-court-green" /> Select Time
               </h2>
-              <span className="font-label-bold text-label-bold text-on-surface-variant uppercase bg-surface-container px-3 py-1 border border-deep-ink">
+              {/* self-start keeps it a chip when the header stacks on phones. */}
+              <span className="self-start md:self-auto font-label-bold text-label-bold text-on-surface-variant uppercase bg-surface-container px-3 py-1 rounded-full border border-outline-variant">
                 {formatDate(date)}
               </span>
             </div>
