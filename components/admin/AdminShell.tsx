@@ -40,7 +40,10 @@ export async function AdminShell({ children }: { children: React.ReactNode }) {
         ownedCourts={ownedCourts.map((c) => ({ _id: c._id, name: c.name, city: c.city }))}
         badges={{ applications: pendingApplications }}
       />
-      <main className="flex-1 overflow-x-hidden">
+      {/* `clip`, not `hidden`: overflow-x:hidden turns <main> into a scroll
+          container, which silently breaks position:sticky for anything inside
+          (the Court Profile's section menu). clip clips the same way without it. */}
+      <main className="flex-1 overflow-x-clip">
         <div className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-8">
           {children}
         </div>
