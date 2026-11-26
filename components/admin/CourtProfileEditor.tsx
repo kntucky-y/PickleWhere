@@ -10,9 +10,32 @@ import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
+import { Chip } from "@/components/shared/ui/Chip";
+import { amenityIcon } from "@/lib/amenities";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
+
+/**
+ * Amenities offered as one-tap chips. Labels match how existing listings spell
+ * them (the seed and the Cebu import), so current selections light up; anything
+ * else lives in the free-text "Other" field. Stored as before: one list.
+ */
+const COMMON_AMENITIES = [
+  "Parking",
+  "Air-conditioned",
+  "Restrooms",
+  "Showers",
+  "Paddle Rental",
+  "Water Station",
+  "Night Lights",
+  "Café",
+  "Pro Shop",
+  "WiFi",
+];
+const splitList = (s: string) => s.split(",").map((a) => a.trim()).filter(Boolean);
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const isCommon = (a: string) => COMMON_AMENITIES.some((c) => sameName(c, a));
 
 /** The saved court as editable form values — also the baseline for "is dirty". */
 function toForm(court: CourtDTO) {
@@ -55,6 +78,19 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
   const dirty = norm(form) !== norm(toForm(court)) || JSON.stringify(photos) !== JSON.stringify(court.photos);
 
   const set = (k: keyof typeof form, v: any) => setForm((f) => ({ ...f, [k]: v }));
+
+  const amenityList = splitList(form.amenities);
+  const hasAmenity = (name: string) => amenityList.some((a) => sameName(a, name));
+  // Raw text, so commas and spaces can be typed; only the parsed items are stored.
+  const [otherAmenities, setOtherAmenities] = useState(() => court.amenities.filter((a) => !isCommon(a)).join(", "));
+  function toggleAmenity(name: string) {
+    const next = hasAmenity(name) ? amenityList.filter((a) => !sameName(a, name)) : [...amenityList, name];
+    set("amenities", next.join(", "));
+  }
+  function changeOtherAmenities(text: string) {
+    setOtherAmenities(text);
+    set("amenities", [...amenityList.filter(isCommon), ...splitList(text)].join(", "));
+  }
 
   async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -190,8 +226,28 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
               </Field>
             </div>
           </div>
-          <Field label="Amenities (comma-separated)">
-            <input className={input} value={form.amenities} onChange={(e) => set("amenities", e.target.value)} />
+          <Field label="Amenities">
+            <div className="flex flex-wrap gap-2">
+              {COMMON_AMENITIES.map((a) => (
+                <Chip
+                  key={a}
+                  type="button"
+                  icon={amenityIcon(a)}
+                  active={hasAmenity(a)}
+                  aria-pressed={hasAmenity(a)}
+                  onClick={() => toggleAmenity(a)}
+                >
+                  {a}
+                </Chip>
+              ))}
+            </div>
+            <input
+              className={`${input} mt-3`}
+              value={otherAmenities}
+              onChange={(e) => changeOtherAmenities(e.target.value)}
+              placeholder="Other amenities, comma-separated (e.g. Bleachers, Ball machine)"
+              aria-label="Other amenities"
+            />
           </Field>
         </section>
       </div>
