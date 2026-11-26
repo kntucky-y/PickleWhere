@@ -178,7 +178,7 @@ export function UnitsManager({
   }
 
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
+    <section id="courts" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-headline-md text-headline-md uppercase">Individual Courts</h2>
         <div className="flex items-center gap-4">

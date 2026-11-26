@@ -13,8 +13,19 @@ import { buttonClass } from "@/components/shared/ui/Button";
 import { Chip } from "@/components/shared/ui/Chip";
 import { amenityIcon } from "@/lib/amenities";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
+import { SectionNav, scrollToSection, type NavSection } from "./SectionNav";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
+
+/** The page is one long scroll — photos, details, map, payments, courts — so it gets a jump menu. */
+const SECTIONS: NavSection[] = [
+  { id: "photos", label: "Photos", icon: "add_a_photo" },
+  { id: "details", label: "Details", icon: "description" },
+  { id: "location", label: "Location", icon: "location_on" },
+  { id: "status", label: "Status", icon: "visibility", mobileOnly: true },
+  { id: "payments", label: "Payments", icon: "payments" },
+  { id: "courts", label: "Courts", icon: "stadium" },
+];
 
 /**
  * Amenities offered as one-tap chips. Labels match how existing listings spell
@@ -138,10 +149,11 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 
   return (
     <div className="space-y-8">
+      <SectionNav sections={SECTIONS} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-8 space-y-6">
         {/* Photos */}
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
+        <section id="photos" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="font-headline-md text-headline-md uppercase">Court Photos</h2>
             <button onClick={() => fileRef.current?.click()} className="text-court-green font-label-bold text-label-bold underline uppercase flex items-center gap-1">
@@ -169,7 +181,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         </section>
 
         {/* Details */}
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
+        <section id="details" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
           <h2 className="font-headline-md text-headline-md uppercase">Details</h2>
           <Field label="Listing Title">
             <input className={input} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -180,6 +192,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <Field label="Address">
             <input className={input} value={form.address} onChange={(e) => set("address", e.target.value)} />
           </Field>
+          <div id="location" className="scroll-mt-32">
           <Field label="Map Location">
             <LocationPicker
               value={
@@ -191,6 +204,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
               address={[form.address, form.city].filter(Boolean).join(", ")}
             />
           </Field>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="City">
               <input className={input} value={form.city} onChange={(e) => set("city", e.target.value)} />
@@ -214,7 +228,13 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
             <Field label="Number of Courts">
               <div className={`${input} bg-surface-container-low flex items-center justify-between`}>
                 <span className="font-bold">{court.numberOfCourts}</span>
-                <span className="text-xs text-on-surface-variant uppercase">Manage below ↓</span>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("courts")}
+                  className="inline-flex items-center gap-1 -my-1 py-1 text-xs font-label-bold uppercase text-court-green hover:underline"
+                >
+                  Manage courts <Icon name="arrow_forward" className="text-sm rotate-90" />
+                </button>
               </div>
             </Field>
             <div className="grid grid-cols-2 gap-2">
@@ -254,7 +274,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 
       {/* Sidebar: status + GCash + save */}
       <div className="lg:col-span-4 space-y-6">
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
+        <section id="status" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <h2 className="font-headline-md text-headline-md uppercase mb-4">Listing Status</h2>
           <Toggle label="Bookable online" checked={form.isBookable} onChange={(v) => set("isBookable", v)} />
           <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
@@ -279,7 +299,9 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         )}
       </div>
       </div>
-      <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
+      <div id="payments" className="scroll-mt-32">
+        <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
+      </div>
     </div>
   );
 }
