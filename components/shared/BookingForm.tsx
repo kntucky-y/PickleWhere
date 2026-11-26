@@ -15,7 +15,7 @@ import { slotHour, isOpen, buildRange, rangeFromStart, rangeTotal, rangeEndTime 
 import { priceLabel } from "@/lib/pricing";
 import { phoneSchema } from "@/lib/validation";
 import { Icon } from "./Icon";
-import { Loader } from "./Loader";
+import { Skeleton } from "./ui/Skeleton";
 import { Spinner } from "@/components/shared/ui/Spinner";
 
 const DOW = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -362,7 +362,11 @@ export function BookingForm({
               )}
             </div>
             {loadingSlots ? (
-              <Loader label="Finding slots" className="py-6" />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2" role="status" aria-busy="true" aria-label="Finding slots">
+                {Array.from({ length: 8 }).map((_, i) => (
+                  <Skeleton key={i} className="h-11 rounded-lg" />
+                ))}
+              </div>
             ) : slotsError ? (
               <div className="py-6 text-center">
                 <Icon name="warning" className="text-2xl text-clay-orange" fill />
