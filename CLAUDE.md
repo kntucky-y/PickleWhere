@@ -128,7 +128,7 @@ for text, so brand/status **backgrounds** with white text must use the fixed `bg
 `bg-court-green-fixed` / `bg-error-fixed`, and text sitting on the lime accents uses
 `text-deep-ink-fixed`. Use surface tokens (e.g. `bg-surface-container-lowest`) instead of literal
 `bg-white`. The map swaps OpenFreeMap **Positron → Dark** with the theme (`mapStyleUrl`, a real dark
-basemap — not a CSS filter); pins recolour in place.
+basemap — not a CSS filter), both recoloured to the site palette (see Maps gotcha 8); pins recolour in place.
 **Hover variants:** `hover:[&>child]:…` compiles to `> child:hover` (fires only over the child) —
 write `[&:hover>child]:…` when the *parent's* hover should restyle a child.
 **Hover only where it exists (2026-11-26):** `tailwind.config.ts` sets `future.hoverOnlyWhenSupported`,
@@ -199,6 +199,13 @@ keeps the same centered container as every other page (a full-width /courts navb
   fallback nodes need distinct `key`s, or React reuses the map's div and MapLibre's canvas stays
   inside the note. On /courts the note is moved clear of the overlays from the page wrapper
   (`[&_.pw-map-fallback]`), same pattern as the controls in (3).
+  **(8) The basemap wears the brand palette.** Positron and Dark ship pure greyscale, so `brandStyle`
+  (`mapStyle.ts`) recolours land, water, greenery, roads, runways and labels by layer id through
+  MapLibre's `transformStyle` — the style JSON is edited before it's committed, so it survives
+  `setStyle`'s incremental diff (a one-off repaint on `style.load` would not). Palettes live in
+  `PALETTE` (light pastels, dark muted tones); a layer a style lacks is simply skipped. **Swap themes
+  with `setMapTheme(map, dark)`, never `map.setStyle`** — MapLibre reuses the constructor's transform
+  for later `setStyle` calls, which would recolour the new style with the *old* theme's palette.
 - **CLS:** client-fetched lists reserve height / Suspense fallbacks use the layout min-height so the
   footer doesn't jump.
 - **next/image:** remote hosts must be in `next.config.mjs` `remotePatterns`
@@ -332,6 +339,14 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-26 — **The map is in the site's colours.** OpenFreeMap's Positron/Dark are greyscale and
+  read as a grey box beside the court-green UI. `brandStyle` + `PALETTE` (`mapStyle.ts`) recolour
+  them via `transformStyle`: by day sage land, sky-teal water, soft lime parks/woods, white roads,
+  lime-tinted highways and navy-ink labels; at night charcoal-green land, deep navy water, dark green
+  woods, olive highways and off-white labels. Runways now read as roads (the stock dark style drew a
+  stark outline). Theme swaps go through the new `setMapTheme` (CourtMap, LocationPicker). Verified on
+  /courts: fresh load in both themes and a toggle in both directions, at island, city and street
+  zoom. The admin `LocationPicker` uses the same code path but wasn't viewed (needs a login).
 - 2026-11-26 — **The /courts navbar matches every other page again.** The full-screen pass below also
   made the navbar full-width with a 16px inset on /courts only, so it visibly jumped when you opened
   Find Courts. Reverted (`isFullBleed` removed): the navbar keeps its centered container everywhere;
