@@ -308,7 +308,12 @@ export function ApplicationsInbox({
                       <Icon name="check_circle" className="text-base" fill /> Owner active
                     </span>
                   )}
-                  <button onClick={() => archive(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Archive">
+                  <button
+                    onClick={() => archive(a._id)}
+                    title="Archive"
+                    aria-label="Archive application"
+                    className="ml-auto inline-flex items-center justify-center w-10 h-10 -my-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors"
+                  >
                     <Icon name="archive" />
                   </button>
                 </div>
