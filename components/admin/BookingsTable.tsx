@@ -165,6 +165,79 @@ export function BookingsTable({
   const neutralBtn = `${actBtn} bg-surface-container-lowest text-deep-ink border border-outline-variant hover:border-deep-ink`;
   const dangerBtn = `${actBtn} bg-surface-container-lowest text-error border border-error hover:bg-error-fixed hover:text-white`;
 
+  // One set of row actions, shared by the desktop table and the phone cards so
+  // the two can't drift apart on who may verify, complete or cancel.
+  function actionsFor(b: Row, className: string) {
+    const p = proofOf(b.paymentId);
+    const canVerify = canProcess && b.status === "PENDING" && p?.status === "PENDING";
+    return (
+      <div className={className}>
+        {p && (
+          <button onClick={() => setProof({ row: b, proof: p })} className={neutralBtn}>
+            <Icon name="visibility" className="text-sm" /> Proof
+          </button>
+        )}
+
+        {/* PENDING + payment in → verify. Approving confirms the
+            booking and releases the losers; rejecting cancels it. */}
+        {canVerify && (
+          <>
+            <button onClick={() => approve(b)} className={`${actBtn} bg-court-green-fixed text-white hover:bg-primary`}>
+              <Icon name="check" className="text-sm" /> Approve
+            </button>
+            <button
+              onClick={() => {
+                setReason("");
+                setRejecting(b);
+              }}
+              className={dangerBtn}
+            >
+              <Icon name="close" className="text-sm" /> Reject
+            </button>
+          </>
+        )}
+
+        {/* PENDING with no payment yet — nothing to verify. */}
+        {b.status === "PENDING" && !canVerify && (
+          <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
+            <Icon name="schedule" className="text-sm" />
+            {p?.status === "PENDING" ? "Owner verifies" : "Awaiting payment"}
+          </span>
+        )}
+
+        {canProcess && b.status === "CONFIRMED" && (
+          <button
+            onClick={() => setStatus(b, "COMPLETED")}
+            className={`${actBtn} bg-deep-ink-fixed text-pickle-volt hover:opacity-90`}
+          >
+            <Icon name="done_all" className="text-sm" /> Complete
+          </button>
+        )}
+
+        {/* Cancel stays available while the booking is live, but
+            Reject already cancels a pending-with-payment booking,
+            so don't double up on that row. Owners only — a platform
+            admin cannot change a booking's status (the API 403s). */}
+        {canProcess && b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
+          <button onClick={() => setStatus(b, "CANCELLED")} className={dangerBtn}>
+            <Icon name="close" className="text-sm" /> Cancel
+          </button>
+        )}
+
+        {/* Platform admin: read-only on a live booking. */}
+        {!canProcess && b.status === "CONFIRMED" && (
+          <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
+            <Icon name="lock" className="text-sm" /> Owner manages
+          </span>
+        )}
+
+        {(b.status === "CANCELLED" || b.status === "COMPLETED") && !p && (
+          <span className="text-on-surface-variant text-xs">—</span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -183,7 +256,55 @@ export function BookingsTable({
         ))}
       </div>
 
-      <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
+      {/* Phones: one card per booking. The table needs ~860px, so on a phone it
+          scrolled sideways and even its "No bookings." sat off-screen. */}
+      <ul className="md:hidden flex flex-col gap-3">
+        {visible.length === 0 && (
+          <li className="rounded-2xl border-2 border-dashed border-outline-variant p-8 text-center font-body-md text-on-surface-variant">
+            No bookings.
+          </li>
+        )}
+        {visible.map((b) => (
+          <li
+            key={b._id}
+            className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-sm p-4 flex flex-col gap-3 font-body-md"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-deep-ink">{b.bookingRef}</div>
+                <div className="text-body-md text-deep-ink truncate">{b.playerName}</div>
+                <div className="text-xs text-on-surface-variant truncate">{b.playerEmail}</div>
+              </div>
+              <span className={`shrink-0 font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${BADGE[b.status]}`}>
+                {b.status}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <div>
+                <dt className="text-xs text-on-surface-variant">Court</dt>
+                <dd className="text-deep-ink">{b.unitLabel ?? "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-surface-variant">Amount</dt>
+                <dd className="font-bold text-deep-ink">{peso(b.amount)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-surface-variant">Schedule</dt>
+                <dd className="text-deep-ink">
+                  {formatDate(b.date)} · {formatTime(b.startTime)}–{formatTime(b.endTime)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-surface-variant">Placed</dt>
+                <dd className="text-deep-ink">{fmtPlaced(b.createdAt)}</dd>
+              </div>
+            </dl>
+            {actionsFor(b, "flex flex-wrap items-center justify-end gap-2 [&>button]:min-h-10")}
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden md:block border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[860px]">
           <thead className="bg-deep-ink-fixed text-white">
             <tr>
@@ -204,8 +325,6 @@ export function BookingsTable({
               </tr>
             )}
             {visible.map((b) => {
-              const p = proofOf(b.paymentId);
-              const canVerify = canProcess && b.status === "PENDING" && p?.status === "PENDING";
               return (
                 <tr key={b._id} className="border-t border-outline-variant font-body-md text-body-md align-middle">
                   <td className="p-3">
@@ -229,75 +348,7 @@ export function BookingsTable({
                       {b.status}
                     </span>
                   </td>
-                  <td className="p-3">
-                    <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-                      {p && (
-                        <button onClick={() => setProof({ row: b, proof: p })} className={neutralBtn}>
-                          <Icon name="visibility" className="text-sm" /> Proof
-                        </button>
-                      )}
-
-                      {/* PENDING + payment in → verify. Approving confirms the
-                          booking and releases the losers; rejecting cancels it. */}
-                      {canVerify && (
-                        <>
-                          <button
-                            onClick={() => approve(b)}
-                            className={`${actBtn} bg-court-green-fixed text-white hover:bg-primary`}
-                          >
-                            <Icon name="check" className="text-sm" /> Approve
-                          </button>
-                          <button
-                            onClick={() => {
-                              setReason("");
-                              setRejecting(b);
-                            }}
-                            className={dangerBtn}
-                          >
-                            <Icon name="close" className="text-sm" /> Reject
-                          </button>
-                        </>
-                      )}
-
-                      {/* PENDING with no payment yet — nothing to verify. */}
-                      {b.status === "PENDING" && !canVerify && (
-                        <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
-                          <Icon name="schedule" className="text-sm" />
-                          {p?.status === "PENDING" ? "Owner verifies" : "Awaiting payment"}
-                        </span>
-                      )}
-
-                      {canProcess && b.status === "CONFIRMED" && (
-                        <button
-                          onClick={() => setStatus(b, "COMPLETED")}
-                          className={`${actBtn} bg-deep-ink-fixed text-pickle-volt hover:opacity-90`}
-                        >
-                          <Icon name="done_all" className="text-sm" /> Complete
-                        </button>
-                      )}
-
-                      {/* Cancel stays available while the booking is live, but
-                          Reject already cancels a pending-with-payment booking,
-                          so don't double up on that row. Owners only — a platform
-                          admin cannot change a booking's status (the API 403s). */}
-                      {canProcess && b.status !== "CANCELLED" && b.status !== "COMPLETED" && !canVerify && (
-                        <button onClick={() => setStatus(b, "CANCELLED")} className={dangerBtn}>
-                          <Icon name="close" className="text-sm" /> Cancel
-                        </button>
-                      )}
-
-                      {/* Platform admin: read-only on a live booking. */}
-                      {!canProcess && b.status === "CONFIRMED" && (
-                        <span className="inline-flex items-center gap-1 font-label-bold text-label-bold uppercase text-on-surface-variant">
-                          <Icon name="lock" className="text-sm" /> Owner manages
-                        </span>
-                      )}
-
-                      {(b.status === "CANCELLED" || b.status === "COMPLETED") && !p && (
-                        <span className="text-on-surface-variant text-xs">—</span>
-                      )}
-                    </div>
-                  </td>
+                  <td className="p-3">{actionsFor(b, "flex items-center justify-end gap-2 whitespace-nowrap")}</td>
                 </tr>
               );
             })}
