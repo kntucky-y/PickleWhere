@@ -7,6 +7,8 @@ import { formatDate } from "@/lib/utils";
 import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
 import { CourtPicker } from "@/components/admin/CourtPicker";
 
 type Application = {
@@ -45,6 +47,7 @@ export function ApplicationsInbox({
   archived?: Application[];
   unclaimedCourts: CourtDTO[];
 }) {
+  const [confirm, confirmDialog] = useConfirm();
   const [apps, setApps] = useState(initial);
   const [archivedApps, setArchivedApps] = useState(archived);
   const [filter, setFilter] = useState<(typeof STATUSES)[number]>("All");
@@ -69,9 +72,16 @@ export function ApplicationsInbox({
   }
 
   async function reject(id: string) {
-    const reason = prompt("Reason for rejection? (optional — included in the email)") ?? undefined;
+    const reason = await confirm({
+      title: "Reject this application?",
+      description: "The applicant is emailed that their venue wasn't approved.",
+      confirmLabel: "Reject",
+      tone: "danger",
+      reason: { label: "Reason (optional)", placeholder: "Included in the email to the applicant." },
+    });
+    if (reason === null) return;
     try {
-      await patch(id, { status: "REJECTED", reason });
+      await patch(id, { status: "REJECTED", reason: reason || undefined });
       setApps((a) => a.map((x) => (x._id === id ? { ...x, status: "REJECTED" } : x)));
       toast.success("Rejected — applicant emailed.");
     } catch {
@@ -108,7 +118,12 @@ export function ApplicationsInbox({
   // Archive, not delete: the application and its proof-of-ownership documents
   // are the record that a venue was vetted, so they stay on file.
   async function archive(id: string) {
-    if (!confirm("Archive this application? It stays on file but leaves the inbox.")) return;
+    const ok = await confirm({
+      title: "Archive this application?",
+      description: "It leaves the inbox but stays on file, documents included. You can restore it from Archived.",
+      confirmLabel: "Archive",
+    });
+    if (ok === null) return;
     try {
       await axios.delete(`/api/applications/${id}`);
       const removed = apps.find((x) => x._id === id);
@@ -251,7 +266,7 @@ export function ApplicationsInbox({
                     <button
                       onClick={() => confirmApprove(a._id)}
                       disabled={busy || (mode === "existing" && !courtId)}
-                      className="bg-pickle-volt text-deep-ink-fixed font-button-text text-button-text uppercase px-4 py-2 rounded-full shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+                      className={buttonClass("accent", "sm")}
                     >
                       {busy ? (
                         <>
@@ -263,7 +278,7 @@ export function ApplicationsInbox({
                     </button>
                     <button
                       onClick={() => setApproving(null)}
-                      className="font-button-text text-button-text uppercase px-4 py-2 rounded-full border border-deep-ink hover:bg-surface-container"
+                      className={buttonClass("outline", "sm")}
                     >
                       Cancel
                     </button>
@@ -293,7 +308,12 @@ export function ApplicationsInbox({
                       <Icon name="check_circle" className="text-base" fill /> Owner active
                     </span>
                   )}
-                  <button onClick={() => archive(a._id)} className="ml-auto text-on-surface-variant hover:text-error" title="Archive">
+                  <button
+                    onClick={() => archive(a._id)}
+                    title="Archive"
+                    aria-label="Archive application"
+                    className="ml-auto inline-flex items-center justify-center w-10 h-10 -my-1 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container transition-colors"
+                  >
                     <Icon name="archive" />
                   </button>
                 </div>
@@ -302,6 +322,7 @@ export function ApplicationsInbox({
           ))}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }
@@ -325,13 +346,9 @@ function Action({
   primary?: boolean;
   danger?: boolean;
 }) {
-  const cls = primary
-    ? "bg-pickle-volt text-deep-ink-fixed hover:bg-court-green-fixed hover:text-white border-court-green shadow-hard-sm"
-    : danger
-    ? "border-error text-error hover:bg-error-fixed hover:text-white"
-    : "border-deep-ink hover:bg-surface-container";
+  const variant = primary ? "accent" : danger ? "dangerOutline" : "outline";
   return (
-    <button onClick={onClick} className={`font-button-text text-button-text uppercase px-4 py-2 rounded-full border transition-colors ${cls}`}>
+    <button onClick={onClick} className={buttonClass(variant, "sm")}>
       {label}
     </button>
   );

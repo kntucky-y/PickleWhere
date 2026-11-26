@@ -19,7 +19,7 @@ Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, n
 ```bash
 export PATH="/opt/homebrew/opt/node@20/bin:$PATH"
 npm run dev | build | start | lint | type-check
-npm run seed           # demo data into MONGODB_URI (bookable courts + demo logins, password123)
+npm run seed           # demo data into MONGODB_URI (bookable courts + demo logins; their password is hard-coded in scripts/seed.ts)
 npm run import:courts   # PROD load: 51 real Cebu discovery courts + platform admin (ADMIN_EMAIL/PASSWORD)
 npm run migrate-users   # one-time: legacy admins+players → unified `users` collection
 ```
@@ -48,7 +48,7 @@ components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle,
 components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityManager, BookingsTable,
                     CourtPicker, LocationPicker,
                     CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
-                    PaymentVerifyCard, UnitsManager
+                    PaymentVerifyCard, SectionNav, UnitsManager
 scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts.json
 ```
 
@@ -114,8 +114,14 @@ names, soft result), rounded corners (cards `rounded-2xl`, controls `rounded-lg`
 / **Hanken Grotesk** (body), via `next/font` (`--font-sora` etc.).
 **Reusable primitives in `components/shared/ui/`** — `Button`/`buttonClass`, `Card`/`cardClass`,
 `Field`/`inputClass`, `Chip`, `SectionHeading`, `Skeleton`/`SkeletonCard` (pulsing `surface-variant`
-placeholders for loading states — use these for a wait instead of a spinner or a blank gap). Use these
-instead of re-inlining the card/button/input classes so shape + spacing stay consistent. **Spacing convention:** sections `py-16 md:py-24`,
+placeholders for loading states — use these for a wait instead of a spinner or a blank gap),
+`useConfirm()` in `ConfirmDialog` (the in-app confirm/prompt). `Button` has `danger` (filled, to confirm a
+removal) and `dangerOutline` (to offer one) variants. Use these
+instead of re-inlining the card/button/input classes so shape + spacing stay consistent.
+**No native dialogs.** `window.confirm`/`prompt`/`alert` are blocked in sandboxed iframes (the action
+silently never ran), can't be styled and ignore dark mode — use `const [confirm, confirmDialog] =
+useConfirm()`, `await confirm({ title, tone: "danger" })` (resolves `null` on cancel, or the optional
+`reason` text), and render `{confirmDialog}`. **Spacing convention:** sections `py-16 md:py-24`,
 card grids `gap-6`, in-card stacks `gap-4`, form fields `space-y-5`.
 Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
 `components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
@@ -339,6 +345,29 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-26 — **Admin UI pass.** Audited every owner page (desktop, 375px, dark) and acted on it:
+  **(1)** dropped the all-caps eyebrow labels above all nine admin page titles. **(2)** Dashboard stats
+  are compact `StatTile`s (a row each on phones, three across from `sm`), link to their page where one
+  exists (only links lift), come last on phones so "Action required" leads, and the highlight tile
+  is deep lime-soft in dark mode instead of glowing full lime. **(3)** Bookings and Payments render as
+  cards below `md` — the tables need 760–860px, so on a phone they scrolled sideways and even the
+  "No bookings." message sat off-screen; `BookingsTable` shares one `actionsFor()` between both
+  layouts. **(4)** Availability: Open (green outline), Closed (dashed clay), Booked (muted + lock) and
+  a new **Past** state, plus a legend with counts — the API marks started hours unavailable, which the
+  grid showed as "Booked", i.e. a morning of phantom bookings on an empty day. **(5)** New
+  `useConfirm()` replaces the last four native `confirm`/`prompt` calls (remove owner, remove court,
+  archive and reject-with-reason an application). **(6)** Hand-rolled pill buttons moved to
+  `buttonClass` (new `danger`/`dangerOutline` variants) — the "New Court" button had no text colour and
+  turned unreadable in dark mode. **(7)** Court Profile: sticky `SectionNav` jump menu with scrollspy,
+  amenity chips (`Chip`) plus an "Other" field instead of a comma-separated box, and the court
+  **Remove** button is right-aligned. **Gotcha:** AdminShell's `<main>` was `overflow-x-hidden`, which
+  makes it a scroll container and silently breaks `position: sticky` inside — now `overflow-x-clip`.
+  The seed docs said the demo password was `password123`; it's hard-coded differently in
+  `scripts/seed.ts` (the log line now points there instead of naming one). Verified signed in as the
+  demo owner on local Docker Mongo: every changed screen in light + dark, desktop + 375px, the dialog
+  (Escape, focus return, nothing removed) and the scrollspy at each section. Populated booking/payment
+  cards weren't seen (no bookings in that DB; creating one would send a real Mailgun email), nor the
+  platform-admin-only pages.
 - 2026-11-26 — **The map is in the site's colours.** OpenFreeMap's Positron/Dark are greyscale and
   read as a grey box beside the court-green UI. `brandStyle` + `PALETTE` (`mapStyle.ts`) recolour
   them via `transformStyle`: by day sage land, sky-teal water, soft lime parks/woods, white roads,
@@ -346,7 +375,7 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
   woods, olive highways and off-white labels. Runways now read as roads (the stock dark style drew a
   stark outline). Theme swaps go through the new `setMapTheme` (CourtMap, LocationPicker). Verified on
   /courts: fresh load in both themes and a toggle in both directions, at island, city and street
-  zoom. The admin `LocationPicker` uses the same code path but wasn't viewed (needs a login).
+  zoom. The admin `LocationPicker` shows the same palette (checked during the admin UI audit).
 - 2026-11-26 — **The /courts navbar matches every other page again.** The full-screen pass below also
   made the navbar full-width with a 16px inset on /courts only, so it visibly jumped when you opened
   Find Courts. Reverted (`isFullBleed` removed): the navbar keeps its centered container everywhere;

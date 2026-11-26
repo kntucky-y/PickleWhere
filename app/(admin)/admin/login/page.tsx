@@ -7,6 +7,7 @@ import { signIn, useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 import { PasswordInput } from "@/components/shared/PasswordInput";
 import { Navbar } from "@/components/shared/Navbar";
 import { Footer } from "@/components/shared/Footer";
@@ -88,7 +89,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className={buttonClass("primary", "lg", "w-full")}
               >
                 {loading ? (
                   <>

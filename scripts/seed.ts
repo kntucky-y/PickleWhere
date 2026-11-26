@@ -469,7 +469,7 @@ async function main() {
   await Promise.all(bookableCourts.map((c) => c.save()));
   const demoOwner = `owner@${bookableCourts[0].slug}.ph`;
   console.log(
-    `✔ seeded admins (admin: adminpicklewhere@gmail.com · owner: ${demoOwner} · password123)`
+    `✔ seeded admins (admin: adminpicklewhere@gmail.com · owner: ${demoOwner} · password: see passwordHash in scripts/seed.ts)`
   );
 
   // Availability is now derived from bookings + operating hours — no slot rows.

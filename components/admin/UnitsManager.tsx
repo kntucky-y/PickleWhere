@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { CourtUnitDTO, SurfaceType } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
 
 type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: number };
 
@@ -58,6 +60,7 @@ export function UnitsManager({
   defaults: Defaults;
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [units, setUnits] = useState(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(
     Object.fromEntries(initial.map((u) => [u._id, toDraft(u)]))
@@ -114,7 +117,13 @@ export function UnitsManager({
   }
 
   async function remove(id: string, label: string) {
-    if (!confirm(`Remove ${label}? It will stop being offered for booking.`)) return;
+    const ok = await confirm({
+      title: `Remove ${label}?`,
+      description: "It stops being offered for booking. Its past bookings stay on record.",
+      confirmLabel: "Remove court",
+      tone: "danger",
+    });
+    if (ok === null) return;
     try {
       await axios.delete(`/api/units/${id}`);
       setUnits((u) => u.filter((x) => x._id !== id));
@@ -169,17 +178,13 @@ export function UnitsManager({
   }
 
   return (
-    <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
+    <section id="courts" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-headline-md text-headline-md uppercase">Individual Courts</h2>
         <div className="flex items-center gap-4">
           {/* Only offered once something actually changed. */}
           {dirtyIds.length > 0 && (
-            <button
-              onClick={saveAll}
-              disabled={savingAll}
-              className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2 px-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 inline-flex items-center gap-2"
-            >
+            <button onClick={saveAll} disabled={savingAll} className={buttonClass("accent", "sm")}>
               {savingAll ? <Spinner /> : <Icon name="save" className="text-sm" />}
               {savingAll ? "Saving…" : `Save ${dirtyIds.length} change${dirtyIds.length > 1 ? "s" : ""}`}
             </button>
@@ -208,11 +213,7 @@ export function UnitsManager({
             onChange={(e) => setCount(e.target.value)}
           />
         </Labeled>
-        <button
-          onClick={generate}
-          disabled={generating}
-          className="bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center gap-1"
-        >
+        <button onClick={generate} disabled={generating} className={buttonClass("accent", "sm")}>
           {generating ? <Spinner /> : <Icon name="auto_awesome" className="text-sm" />} {generating ? "Creating…" : "Generate courts"}
         </button>
         <p className="font-body-md text-xs text-on-surface-variant flex-1 min-w-[180px]">
@@ -249,7 +250,7 @@ export function UnitsManager({
             <input type="number" min={0} max={23} className={input} value={newUnit.nightStart} onChange={(e) => setNewUnit({ ...newUnit, nightStart: e.target.value })} />
           </Labeled>
           <div className="col-span-2 md:col-span-3">
-            <button type="submit" className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-2.5 px-5 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors">
+            <button type="submit" className={buttonClass("primary", "sm")}>
               Add Court
             </button>
           </div>
@@ -289,15 +290,18 @@ export function UnitsManager({
               </Labeled>
               {/* No per-court Save — the section-level button above saves every
                   edited court at once (and only appears when there are changes). */}
-              <div className="col-span-2 md:col-span-6 flex gap-2">
-                <button onClick={() => remove(u._id, u.label)} className="rounded-full border border-error text-error font-button-text text-button-text uppercase py-2.5 px-4 hover:bg-error-fixed hover:text-white transition-colors">
-                  Remove
+              {/* Right-aligned, away from the fields, so a destructive action
+                  isn't the first thing the eye lands on in each row. */}
+              <div className="col-span-2 md:col-span-6 flex justify-end">
+                <button onClick={() => remove(u._id, u.label)} className={buttonClass("dangerOutline", "sm")}>
+                  <Icon name="delete" className="text-base" /> Remove
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+      {confirmDialog}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
  * label type. `buttonClass()` is exported so existing `<Link>`/`<a>` elements can
  * adopt the exact same styling without wrapping.
  */
-export type ButtonVariant = "primary" | "accent" | "blue" | "outline" | "ghost";
+export type ButtonVariant = "primary" | "accent" | "blue" | "outline" | "ghost" | "danger" | "dangerOutline";
 export type ButtonSize = "sm" | "md" | "lg";
 
 // `transition` (not `transition-colors`) so the lift and press animate too.
@@ -20,6 +20,10 @@ const variants: Record<ButtonVariant, string> = {
   blue: "bg-royal-blue text-white shadow-hard-sm hover:bg-royal-blue-dark",
   outline: "border border-deep-ink text-deep-ink bg-transparent hover:bg-surface-container",
   ghost: "text-court-green hover:bg-surface-container",
+  // Destructive: filled to confirm it, outlined to offer it (Remove, Reject).
+  // Red backgrounds use the non-flipping error-fixed so white text stays readable.
+  danger: "bg-error-fixed text-white shadow-hard-sm hover:bg-error-fixed/90",
+  dangerOutline: "border border-error text-error bg-transparent hover:bg-error-fixed hover:text-white hover:border-error-fixed",
 };
 
 const sizes: Record<ButtonSize, string> = {

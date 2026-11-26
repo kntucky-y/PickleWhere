@@ -11,7 +11,8 @@ import {
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AutoRefresh } from "@/components/shared/AutoRefresh";
 import { Icon } from "@/components/shared/Icon";
-import { formatDate, formatTime, peso, todayStr } from "@/lib/utils";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { cn, formatDate, formatTime, peso, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -44,17 +45,15 @@ export default async function AdminDashboard() {
     <AdminShell>
       <AutoRefresh />
       <header>
-        <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
-          Operations Overview
-        </span>
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Dashboard</h1>
       </header>
 
-      {/* Stat cards */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-        <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
-        <StatCard label="Today's Bookings" value={stats.todayBookings} icon="pickleball" accentClass="text-court-green" />
-        <StatCard label="Utilization" value={`${stats.utilization}%`} icon="analytics" highlight />
+      {/* Compact stats. On phones they come last: what needs doing (payments to
+          verify, today's bookings) matters more there than the totals. */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-md:order-last">
+        <StatTile label="Pending payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/bookings" />
+        <StatTile label="Today's bookings" value={stats.todayBookings} icon="pickleball" accentClass="text-court-green" href="/admin/bookings" />
+        <StatTile label="Utilization" value={`${stats.utilization}%`} icon="analytics" highlight />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
@@ -101,10 +100,7 @@ export default async function AdminDashboard() {
                   </div>
                 ))}
               </div>
-              <Link
-                href="/admin/bookings"
-                className="inline-flex items-center justify-center gap-1 self-start font-button-text text-button-text uppercase rounded-full bg-court-green-fixed text-white px-5 py-2.5 shadow-hard-sm hover:bg-primary transition-colors"
-              >
+              <Link href="/admin/bookings" className={buttonClass("primary", "sm", "self-start")}>
                 Review &amp; verify in Bookings <Icon name="arrow_forward" className="text-base" />
               </Link>
             </>
@@ -133,10 +129,7 @@ export default async function AdminDashboard() {
               </div>
             ))
           )}
-          <Link
-            href="/admin/bookings"
-            className="text-center font-button-text text-button-text uppercase rounded-full border border-deep-ink py-2 hover:bg-surface-container transition-colors"
-          >
+          <Link href="/admin/bookings" className={buttonClass("outline", "sm")}>
             View All Bookings
           </Link>
         </section>
@@ -163,21 +156,16 @@ async function PlatformDashboard() {
   return (
     <AdminShell>
       <header>
-        <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
-          Platform Overview
-        </span>
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Admin Dashboard</h1>
       </header>
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-        <StatCard label="Discovered" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" />
-        <StatCard label="Court Owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" />
-        <StatCard label="Total Bookings" value={stats.totalBookings} icon="event_note" highlight />
-        <StatCard label="Active" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" />
-        <StatCard label="Pending Payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" />
-        <Link href="/admin/applications" className="block">
-          <StatCard label="Pending Applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" />
-        </Link>
+      <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        <StatTile label="Discovered" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" href="/admin/courts" />
+        <StatTile label="Court owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" href="/admin/owners" />
+        <StatTile label="Total bookings" value={stats.totalBookings} icon="event_note" highlight href="/admin/bookings" />
+        <StatTile label="Active" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" href="/admin/courts" />
+        <StatTile label="Pending payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/payments" />
+        <StatTile label="Pending applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" href="/admin/applications" />
       </section>
 
       {/* Analytics — lives here at the bottom of the dashboard, not a separate tab. */}
@@ -206,30 +194,53 @@ async function PlatformDashboard() {
   );
 }
 
-function StatCard({
+/**
+ * A compact stat. It's a link when there's a page behind the number, and only
+ * then does it lift on hover — a card that moves under the cursor but goes
+ * nowhere reads as broken. The highlight tile sits on fixed lime in light mode
+ * (with non-flipping ink); in dark mode it drops to the deep lime-soft with lime
+ * text, since full lime glows on the charcoal background.
+ */
+function StatTile({
   label,
   value,
   icon,
   accentClass = "text-deep-ink",
   highlight,
+  href,
 }: {
   label: string;
   value: string | number;
   icon: string;
   accentClass?: string;
   highlight?: boolean;
+  href?: string;
 }) {
-  // Highlight cards sit on the fixed lime, so their text must use the
-  // non-flipping ink — the flipping `text-deep-ink` turns near-white in dark
-  // mode and washes out against the lime.
-  const accent = highlight ? "text-deep-ink-fixed" : accentClass;
-  return (
-    <div className={`border border-outline-variant rounded-2xl shadow-hard p-6 flex flex-col justify-between min-h-[150px] relative overflow-hidden hover:-translate-y-1 transition-transform ${highlight ? "bg-pickle-volt" : "bg-surface-container-lowest"}`}>
-      <div className="absolute top-2 right-2">
-        <Icon name={icon} className={accent} fill />
+  // Phones: a short row (label left, number right) — three uppercase labels
+  // side by side don't fit 375px. From `sm`: a small tile, number underneath.
+  const className = cn(
+    "rounded-2xl border p-4 flex items-center justify-between gap-3 sm:flex-col sm:items-stretch min-w-0",
+    highlight
+      ? "bg-pickle-volt text-deep-ink-fixed border-transparent dark:bg-lime-soft dark:text-pickle-volt dark:border-pickle-volt/30"
+      : "bg-surface-container-lowest text-deep-ink border-outline-variant",
+    href && "shadow-hard-sm transition duration-200 ease-soft motion-safe:hover:-translate-y-0.5 hover:border-court-green"
+  );
+  const body = (
+    <>
+      <div className="flex items-center gap-2 min-w-0 sm:justify-between sm:items-start">
+        <span className={cn("font-label-bold text-label-bold uppercase", !highlight && "text-on-surface-variant")}>
+          {label}
+        </span>
+        <Icon name={icon} className={cn("shrink-0 text-xl max-sm:order-first", !highlight && accentClass)} fill />
       </div>
-      <h2 className={`font-label-bold text-label-bold uppercase tracking-widest ${accent}`}>{label}</h2>
-      <div className={`font-display-lg text-display-lg leading-none ${highlight ? "text-deep-ink-fixed" : "text-deep-ink"}`}>{value}</div>
-    </div>
+      <span className="font-display-lg text-headline-lg-mobile md:text-headline-lg leading-none">{value}</span>
+    </>
+  );
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }

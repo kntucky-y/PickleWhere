@@ -9,9 +9,44 @@ import { CourtDTO } from "@/types";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { Chip } from "@/components/shared/ui/Chip";
+import { amenityIcon } from "@/lib/amenities";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
+import { SectionNav, scrollToSection, type NavSection } from "./SectionNav";
 
 const SURFACES = ["hard", "wood", "synthetic", "concrete", "acrylic"];
+
+/** The page is one long scroll — photos, details, map, payments, courts — so it gets a jump menu. */
+const SECTIONS: NavSection[] = [
+  { id: "photos", label: "Photos", icon: "add_a_photo" },
+  { id: "details", label: "Details", icon: "description" },
+  { id: "location", label: "Location", icon: "location_on" },
+  { id: "status", label: "Status", icon: "visibility", mobileOnly: true },
+  { id: "payments", label: "Payments", icon: "payments" },
+  { id: "courts", label: "Courts", icon: "stadium" },
+];
+
+/**
+ * Amenities offered as one-tap chips. Labels match how existing listings spell
+ * them (the seed and the Cebu import), so current selections light up; anything
+ * else lives in the free-text "Other" field. Stored as before: one list.
+ */
+const COMMON_AMENITIES = [
+  "Parking",
+  "Air-conditioned",
+  "Restrooms",
+  "Showers",
+  "Paddle Rental",
+  "Water Station",
+  "Night Lights",
+  "Café",
+  "Pro Shop",
+  "WiFi",
+];
+const splitList = (s: string) => s.split(",").map((a) => a.trim()).filter(Boolean);
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const isCommon = (a: string) => COMMON_AMENITIES.some((c) => sameName(c, a));
 
 /** The saved court as editable form values — also the baseline for "is dirty". */
 function toForm(court: CourtDTO) {
@@ -54,6 +89,19 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
   const dirty = norm(form) !== norm(toForm(court)) || JSON.stringify(photos) !== JSON.stringify(court.photos);
 
   const set = (k: keyof typeof form, v: any) => setForm((f) => ({ ...f, [k]: v }));
+
+  const amenityList = splitList(form.amenities);
+  const hasAmenity = (name: string) => amenityList.some((a) => sameName(a, name));
+  // Raw text, so commas and spaces can be typed; only the parsed items are stored.
+  const [otherAmenities, setOtherAmenities] = useState(() => court.amenities.filter((a) => !isCommon(a)).join(", "));
+  function toggleAmenity(name: string) {
+    const next = hasAmenity(name) ? amenityList.filter((a) => !sameName(a, name)) : [...amenityList, name];
+    set("amenities", next.join(", "));
+  }
+  function changeOtherAmenities(text: string) {
+    setOtherAmenities(text);
+    set("amenities", [...amenityList.filter(isCommon), ...splitList(text)].join(", "));
+  }
 
   async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -101,10 +149,11 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
 
   return (
     <div className="space-y-8">
+      <SectionNav sections={SECTIONS} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-8 space-y-6">
         {/* Photos */}
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
+        <section id="photos" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <div className="flex justify-between items-center mb-4">
             <h2 className="font-headline-md text-headline-md uppercase">Court Photos</h2>
             <button onClick={() => fileRef.current?.click()} className="text-court-green font-label-bold text-label-bold underline uppercase flex items-center gap-1">
@@ -132,7 +181,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         </section>
 
         {/* Details */}
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
+        <section id="details" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6 space-y-5">
           <h2 className="font-headline-md text-headline-md uppercase">Details</h2>
           <Field label="Listing Title">
             <input className={input} value={form.name} onChange={(e) => set("name", e.target.value)} />
@@ -143,6 +192,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <Field label="Address">
             <input className={input} value={form.address} onChange={(e) => set("address", e.target.value)} />
           </Field>
+          <div id="location" className="scroll-mt-32">
           <Field label="Map Location">
             <LocationPicker
               value={
@@ -154,6 +204,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
               address={[form.address, form.city].filter(Boolean).join(", ")}
             />
           </Field>
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <Field label="City">
               <input className={input} value={form.city} onChange={(e) => set("city", e.target.value)} />
@@ -177,7 +228,13 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
             <Field label="Number of Courts">
               <div className={`${input} bg-surface-container-low flex items-center justify-between`}>
                 <span className="font-bold">{court.numberOfCourts}</span>
-                <span className="text-xs text-on-surface-variant uppercase">Manage below ↓</span>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection("courts")}
+                  className="inline-flex items-center gap-1 -my-1 py-1 text-xs font-label-bold uppercase text-court-green hover:underline"
+                >
+                  Manage courts <Icon name="arrow_forward" className="text-sm rotate-90" />
+                </button>
               </div>
             </Field>
             <div className="grid grid-cols-2 gap-2">
@@ -189,15 +246,35 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
               </Field>
             </div>
           </div>
-          <Field label="Amenities (comma-separated)">
-            <input className={input} value={form.amenities} onChange={(e) => set("amenities", e.target.value)} />
+          <Field label="Amenities">
+            <div className="flex flex-wrap gap-2">
+              {COMMON_AMENITIES.map((a) => (
+                <Chip
+                  key={a}
+                  type="button"
+                  icon={amenityIcon(a)}
+                  active={hasAmenity(a)}
+                  aria-pressed={hasAmenity(a)}
+                  onClick={() => toggleAmenity(a)}
+                >
+                  {a}
+                </Chip>
+              ))}
+            </div>
+            <input
+              className={`${input} mt-3`}
+              value={otherAmenities}
+              onChange={(e) => changeOtherAmenities(e.target.value)}
+              placeholder="Other amenities, comma-separated (e.g. Bleachers, Ball machine)"
+              aria-label="Other amenities"
+            />
           </Field>
         </section>
       </div>
 
       {/* Sidebar: status + GCash + save */}
       <div className="lg:col-span-4 space-y-6">
-        <section className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
+        <section id="status" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
           <h2 className="font-headline-md text-headline-md uppercase mb-4">Listing Status</h2>
           <Toggle label="Bookable online" checked={form.isBookable} onChange={(v) => set("isBookable", v)} />
           <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
@@ -207,7 +284,7 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
           <button
             onClick={save}
             disabled={saving}
-            className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className={buttonClass("accent", "lg", "w-full")}
           >
             {saving ? (
               <>
@@ -222,7 +299,9 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         )}
       </div>
       </div>
-      <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
+      <div id="payments" className="scroll-mt-32">
+        <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
+      </div>
     </div>
   );
 }

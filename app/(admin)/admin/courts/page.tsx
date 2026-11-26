@@ -20,9 +20,6 @@ export default async function AdminCourtPage() {
     return (
       <AdminShell>
         <header>
-          <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
-            Platform Management
-          </span>
           <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Courts</h1>
         </header>
         <CourtsAdminList initial={courts} />
@@ -37,9 +34,6 @@ export default async function AdminCourtPage() {
   return (
     <AdminShell>
       <header>
-        <span className="font-label-bold text-label-bold uppercase tracking-widest text-court-green block mb-1">
-          Manage Listing
-        </span>
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Court Profile Editor</h1>
       </header>
       <CourtProfileEditor court={court} />

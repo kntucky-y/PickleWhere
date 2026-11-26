@@ -7,6 +7,7 @@ import { PaymentMethod, PaymentMethodType } from "@/types";
 import { toUploadDataUri } from "@/lib/imageUpload";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 
 const input =
   "w-full rounded-lg border border-outline bg-surface-container-lowest px-3 py-2.5 font-body-md text-body-md text-deep-ink focus:border-court-green focus:ring-2 focus:ring-court-green/20 outline-none transition-colors";
@@ -109,7 +110,7 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
                   )}
                 </div>
                 <div className="flex flex-col gap-2">
-                  <label className="font-button-text text-button-text uppercase rounded-full border border-deep-ink px-4 py-2 hover:bg-pickle-volt transition-colors cursor-pointer inline-flex items-center gap-2 w-fit">
+                  <label className={buttonClass("outline", "sm", "w-fit cursor-pointer")}>
                     <Icon name="upload" className="text-base" />
                     {uploading === i ? "Uploading…" : m.qrUrl ? "Replace QR" : "Upload QR"}
                     <input
@@ -136,7 +137,7 @@ export function PaymentMethodsEditor({ courtId, initial }: { courtId: string; in
         <button
           onClick={save}
           disabled={saving}
-          className="w-full bg-pickle-volt text-deep-ink-fixed rounded-full font-button-text text-button-text uppercase py-4 shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+          className={buttonClass("accent", "lg", "w-full")}
         >
           {saving ? (
             <>

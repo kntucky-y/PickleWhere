@@ -64,6 +64,24 @@ export function PaymentsTable({
 
   const headers = ["Player", ...(showCourt ? ["Court"] : []), "Booking", "GCash Ref", "Amount", "Submitted", "Status", "Proof"];
 
+  // Shared by the desktop table and the phone cards.
+  function viewProof(p: Row, extra = "") {
+    if (!p.screenshotUrl) return <span className="text-on-surface-variant text-xs">—</span>;
+    return (
+      <button
+        onClick={() =>
+          setProof({
+            row: p,
+            proof: { _id: p._id, gcashRef: p.gcashRef, screenshotUrl: p.screenshotUrl, status: p.status, amount: p.amount },
+          })
+        }
+        className={`inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase hover:border-deep-ink ${extra}`}
+      >
+        <Icon name="visibility" className="text-sm" /> View
+      </button>
+    );
+  }
+
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -82,7 +100,52 @@ export function PaymentsTable({
         ))}
       </div>
 
-      <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
+      {/* Phones: one card per payment (the table needs ~760px and scrolled). */}
+      <ul className="md:hidden flex flex-col gap-3">
+        {visible.length === 0 && (
+          <li className="rounded-2xl border-2 border-dashed border-outline-variant p-8 text-center font-body-md text-on-surface-variant">
+            No payments yet.
+          </li>
+        )}
+        {visible.map((p) => (
+          <li
+            key={p._id}
+            className="bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard-sm p-4 flex flex-col gap-3 font-body-md"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-bold text-deep-ink truncate">{p.bookingId?.playerName ?? "—"}</div>
+                <div className="text-xs text-on-surface-variant truncate">
+                  {p.bookingId?.bookingRef ?? "—"}
+                  {showCourt && courtName(p.bookingId) ? ` · ${courtName(p.bookingId)}` : ""}
+                </div>
+              </div>
+              <span
+                className={`shrink-0 font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${BADGE[p.status] ?? "bg-surface-variant text-deep-ink"}`}
+              >
+                {p.status}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <div>
+                <dt className="text-xs text-on-surface-variant">Amount</dt>
+                <dd className="font-bold text-deep-ink">{peso(p.amount)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-on-surface-variant">GCash ref</dt>
+                <dd className="text-deep-ink break-all">{p.gcashRef}</dd>
+              </div>
+              <div className="col-span-2">
+                <dt className="text-xs text-on-surface-variant">Submitted</dt>
+                <dd className="text-deep-ink">{fmtDateTime(p.createdAt)}</dd>
+              </div>
+            </dl>
+            <div className="flex justify-end">{viewProof(p, "min-h-10")}</div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden md:block border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[760px]">
           <thead className="bg-deep-ink-fixed text-white">
             <tr>
@@ -114,29 +177,7 @@ export function PaymentsTable({
                     {p.status}
                   </span>
                 </td>
-                <td className="p-3">
-                  {p.screenshotUrl ? (
-                    <button
-                      onClick={() =>
-                        setProof({
-                          row: p,
-                          proof: {
-                            _id: p._id,
-                            gcashRef: p.gcashRef,
-                            screenshotUrl: p.screenshotUrl,
-                            status: p.status,
-                            amount: p.amount,
-                          },
-                        })
-                      }
-                      className="inline-flex items-center gap-1 bg-surface-container-lowest text-deep-ink border border-outline-variant px-2.5 py-1.5 rounded-lg font-label-bold text-label-bold uppercase hover:border-deep-ink"
-                    >
-                      <Icon name="visibility" className="text-sm" /> View
-                    </button>
-                  ) : (
-                    <span className="text-on-surface-variant text-xs">—</span>
-                  )}
-                </td>
+                <td className="p-3">{viewProof(p)}</td>
               </tr>
             ))}
           </tbody>

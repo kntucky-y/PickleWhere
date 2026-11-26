@@ -9,6 +9,7 @@ import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
 import { LocationPicker } from "@/components/admin/LocationPicker";
 
 const input =
@@ -102,7 +103,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         </div>
         <button
           onClick={() => setShowForm((s) => !s)}
-          className="font-button-text text-button-text uppercase rounded-full px-5 py-3 bg-pickle-volt shadow-hard-sm hover:bg-court-green-fixed hover:text-white transition-colors flex items-center justify-center gap-2 flex-shrink-0"
+          className={buttonClass("accent", "md", "flex-shrink-0")}
         >
           <Icon name={showForm ? "close" : "add"} /> {showForm ? "Cancel" : "New Court"}
         </button>
@@ -163,7 +164,7 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
             <button
               type="submit"
               disabled={busy}
-              className="bg-court-green-fixed text-white rounded-full font-button-text text-button-text uppercase py-3 px-6 shadow-hard-sm hover:bg-pickle-volt hover:text-deep-ink-fixed transition-colors disabled:opacity-50 flex-shrink-0 inline-flex items-center justify-center gap-2"
+              className={buttonClass("primary", "md", "flex-shrink-0")}
             >
               {busy ? (
                 <>
