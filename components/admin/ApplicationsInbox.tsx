@@ -8,6 +8,7 @@ import { CourtDTO } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
+import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
 import { CourtPicker } from "@/components/admin/CourtPicker";
 
 type Application = {
@@ -46,6 +47,7 @@ export function ApplicationsInbox({
   archived?: Application[];
   unclaimedCourts: CourtDTO[];
 }) {
+  const [confirm, confirmDialog] = useConfirm();
   const [apps, setApps] = useState(initial);
   const [archivedApps, setArchivedApps] = useState(archived);
   const [filter, setFilter] = useState<(typeof STATUSES)[number]>("All");
@@ -70,9 +72,16 @@ export function ApplicationsInbox({
   }
 
   async function reject(id: string) {
-    const reason = prompt("Reason for rejection? (optional — included in the email)") ?? undefined;
+    const reason = await confirm({
+      title: "Reject this application?",
+      description: "The applicant is emailed that their venue wasn't approved.",
+      confirmLabel: "Reject",
+      tone: "danger",
+      reason: { label: "Reason (optional)", placeholder: "Included in the email to the applicant." },
+    });
+    if (reason === null) return;
     try {
-      await patch(id, { status: "REJECTED", reason });
+      await patch(id, { status: "REJECTED", reason: reason || undefined });
       setApps((a) => a.map((x) => (x._id === id ? { ...x, status: "REJECTED" } : x)));
       toast.success("Rejected — applicant emailed.");
     } catch {
@@ -109,7 +118,12 @@ export function ApplicationsInbox({
   // Archive, not delete: the application and its proof-of-ownership documents
   // are the record that a venue was vetted, so they stay on file.
   async function archive(id: string) {
-    if (!confirm("Archive this application? It stays on file but leaves the inbox.")) return;
+    const ok = await confirm({
+      title: "Archive this application?",
+      description: "It leaves the inbox but stays on file, documents included. You can restore it from Archived.",
+      confirmLabel: "Archive",
+    });
+    if (ok === null) return;
     try {
       await axios.delete(`/api/applications/${id}`);
       const removed = apps.find((x) => x._id === id);
@@ -303,6 +317,7 @@ export function ApplicationsInbox({
           ))}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

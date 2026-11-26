@@ -8,6 +8,7 @@ import { CourtUnitDTO, SurfaceType } from "@/types";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
+import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
 
 type Defaults = { surfaceType: SurfaceType; isIndoor: boolean; pricePerHour: number };
 
@@ -59,6 +60,7 @@ export function UnitsManager({
   defaults: Defaults;
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [units, setUnits] = useState(initial);
   const [drafts, setDrafts] = useState<Record<string, Draft>>(
     Object.fromEntries(initial.map((u) => [u._id, toDraft(u)]))
@@ -115,7 +117,13 @@ export function UnitsManager({
   }
 
   async function remove(id: string, label: string) {
-    if (!confirm(`Remove ${label}? It will stop being offered for booking.`)) return;
+    const ok = await confirm({
+      title: `Remove ${label}?`,
+      description: "It stops being offered for booking. Its past bookings stay on record.",
+      confirmLabel: "Remove court",
+      tone: "danger",
+    });
+    if (ok === null) return;
     try {
       await axios.delete(`/api/units/${id}`);
       setUnits((u) => u.filter((x) => x._id !== id));
@@ -291,6 +299,7 @@ export function UnitsManager({
           );
         })}
       </div>
+      {confirmDialog}
     </section>
   );
 }

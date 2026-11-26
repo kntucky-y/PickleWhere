@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
+import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
 
 type Owner = {
   _id: string;
@@ -30,6 +31,7 @@ export function OwnerManager({
   archived?: Owner[];
 }) {
   const router = useRouter();
+  const [confirm, confirmDialog] = useConfirm();
   const [owners, setOwners] = useState(initial);
   const [archivedOwners, setArchivedOwners] = useState(archived);
   const [showArchived, setShowArchived] = useState(false);
@@ -62,14 +64,15 @@ export function OwnerManager({
   // (not deleted/archived), so they keep their player login and can still book;
   // the court is detached and becomes discovery-only, ready to reassign.
   async function removeOwner(o: Owner) {
-    if (
-      !confirm(
-        `Remove ${o.name} as a court owner?\n\nThey keep their player account and can still book ` +
-          `courts — they just lose operator access, and ${o.courtId?.name ?? "their court"} becomes ` +
-          `unclaimed (discovery-only).`
-      )
-    )
-      return;
+    const ok = await confirm({
+      title: `Remove ${o.name} as a court owner?`,
+      description:
+        `They keep their player account and can still book courts — they only lose operator access, ` +
+        `and ${o.courtId?.name ?? "their court"} becomes unclaimed (discovery-only).`,
+      confirmLabel: "Remove owner",
+      tone: "danger",
+    });
+    if (ok === null) return;
     try {
       await axios.delete(`/api/owners/${o._id}`);
       setOwners((os) => os.filter((x) => x._id !== o._id));
@@ -190,6 +193,7 @@ export function OwnerManager({
           )}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }
