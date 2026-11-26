@@ -13,6 +13,47 @@ type Blackout = { _id: string; startTime: string; endTime: string; reason?: stri
 const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
 
 /**
+ * Each hour's state must read at a glance, in either theme — a caption alone
+ * ("Open" vs "Booked") on near-identical tiles was easy to misread. Open is
+ * outlined in court-green, Closed dashed in clay with a warm tint, Booked a
+ * muted filled tile with a lock. Clay is only used for the border, tint and
+ * icon: as text it would fall short of AA on the light surfaces.
+ */
+type HourState = "Open" | "Closed" | "Booked" | "Past";
+const STATE_STYLE: Record<HourState, { tile: string; legend: string; icon: string; iconColor: string; hint: string }> = {
+  Open: {
+    tile: "border-court-green/40 bg-surface-container-lowest",
+    legend: "border-court-green/40 bg-surface-container-lowest",
+    icon: "event_available",
+    iconColor: "text-court-green",
+    hint: "Tap to close this hour",
+  },
+  Closed: {
+    tile: "border-dashed border-clay-orange bg-clay-orange/10",
+    legend: "border-dashed border-clay-orange bg-clay-orange/10",
+    icon: "event_busy",
+    iconColor: "text-clay-orange",
+    hint: "Closed by you — tap to reopen",
+  },
+  Booked: {
+    tile: "border-transparent bg-surface-container-high cursor-not-allowed",
+    legend: "border-transparent bg-surface-container-high",
+    icon: "lock",
+    iconColor: "text-on-surface-variant",
+    hint: "Booked — can't be changed",
+  },
+  // The API marks hours that already started unavailable, which used to read
+  // as "Booked" — a whole morning of phantom bookings on an empty day.
+  Past: {
+    tile: "border-dashed border-outline-variant bg-transparent cursor-not-allowed",
+    legend: "border-dashed border-outline-variant bg-transparent",
+    icon: "schedule",
+    iconColor: "text-on-surface-variant",
+    hint: "This hour has passed",
+  },
+};
+
+/**
  * Availability is derived from bookings — every operating hour is open unless
  * booked. Owners close specific hours with "blackouts" (maintenance, events).
  */
@@ -64,6 +105,15 @@ export function AvailabilityManager({
   for (const b of blackouts) {
     for (let h = hourOf(b.startTime); h < hourOf(b.endTime); h++) blockedHourId.set(h, b._id);
   }
+  // The API's "taken" covers bookings AND the owner's own closures, so a closure
+  // is told apart via the blackouts. A past hour keeps "Booked" only when a
+  // player really booked it; otherwise it's just past, and nothing can change it.
+  const stateOf = (s: SlotDTO): HourState => {
+    const closed = blockedHourId.has(hourOf(s.startTime));
+    if (s.isPast) return s.currentBookings > 0 && !closed ? "Booked" : "Past";
+    if (closed) return "Closed";
+    return s.isAvailable ? "Open" : "Booked";
+  };
 
   // Open/close an hour optimistically: the tile flips the moment it's tapped and
   // the request syncs in the background, reverting the flip only if it fails.
@@ -166,6 +216,26 @@ export function AvailabilityManager({
         Booked hours can&apos;t be changed.
       </p>
 
+      {/* Legend doubles as the day's summary. */}
+      {!loading && slots.length > 0 && (
+        <ul className="flex flex-wrap gap-2" aria-label="Hours by state">
+          {(["Open", "Closed", "Booked", "Past"] as const).map((st) => {
+            const n = slots.filter((s) => stateOf(s) === st).length;
+            if (st === "Past" && n === 0) return null;
+            return (
+              <li
+                key={st}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-label-bold text-label-bold uppercase text-deep-ink ${STATE_STYLE[st].legend}`}
+              >
+                <Icon name={STATE_STYLE[st].icon} className={`text-base ${STATE_STYLE[st].iconColor}`} />
+                {st}
+                <span className="text-on-surface-variant">{n}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       {loading ? (
         <div
           className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
@@ -188,31 +258,35 @@ export function AvailabilityManager({
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {slots.map((s) => {
             const h = hourOf(s.startTime);
-            const blocked = blockedHourId.has(h);
-            const booked = !s.isAvailable && !blocked;
-            const state = booked ? "Booked" : blocked ? "Closed" : "Open";
+            const state = stateOf(s);
+            const style = STATE_STYLE[state];
+            const busy = pending.includes(h);
+            const locked = state === "Booked" || state === "Past";
             return (
               <button
                 key={s._id}
                 onClick={() => onHour(s)}
-                disabled={booked || pending.includes(h)}
-                // On hover the tile turns fixed lime, so its text must switch to the
-                // non-flipping ink or it stays near-white (unreadable) in dark mode.
-                // The hover must sit on the *tile* (`[&:hover>span]`) — `hover:[&>span]:`
-                // compiles to `> span:hover`, which misses the tile's padding.
-                // That arbitrary variant isn't covered by `hoverOnlyWhenSupported`,
-                // so it carries the same media query as `hover:` by hand — otherwise
-                // a tap on a phone darkens the text without the lime behind it.
-                className={`rounded-xl border border-outline-variant p-3 flex flex-col gap-1 text-left transition-colors ${
-                  booked
-                    ? "bg-surface-container-high cursor-not-allowed"
-                    : blocked
-                    ? "bg-surface-variant hover:bg-pickle-volt [@media(hover:hover)_and_(pointer:fine)]:[&:hover>span]:text-deep-ink-fixed"
-                    : "bg-surface hover:bg-pickle-volt [@media(hover:hover)_and_(pointer:fine)]:[&:hover>span]:text-deep-ink-fixed"
-                }`}
+                disabled={locked || busy}
+                title={style.hint}
+                // On hover the tile turns fixed lime, so everything in it must switch
+                // to the non-flipping ink or it stays near-white (unreadable) in dark
+                // mode. The hover must sit on the *tile* (`[&:hover_*]`) — a
+                // `hover:[&>…]:` variant compiles to `> …:hover`, which misses the
+                // padding. Arbitrary variants aren't covered by
+                // `hoverOnlyWhenSupported`, so it carries the same media query as
+                // `hover:` by hand — otherwise a tap on a phone darkens the text
+                // without the lime behind it.
+                className={`rounded-xl border p-3 flex flex-col gap-1 text-left transition-colors ${style.tile} ${
+                  locked
+                    ? ""
+                    : "hover:bg-pickle-volt hover:border-pickle-volt [@media(hover:hover)_and_(pointer:fine)]:[&:hover_*]:text-deep-ink-fixed"
+                } ${busy ? "motion-safe:animate-pulse" : ""}`}
               >
-                <span className="font-headline-md text-[18px] text-deep-ink">{formatTime(s.startTime)}</span>
-                <span className="font-label-bold text-[10px] uppercase text-on-surface-variant">
+                <span className={`font-headline-md text-[18px] ${locked ? "text-on-surface-variant" : "text-deep-ink"}`}>
+                  {formatTime(s.startTime)}
+                </span>
+                <span className="inline-flex items-center gap-1 font-label-bold text-[10px] uppercase text-on-surface-variant">
+                  <Icon name={style.icon} className={`text-sm ${style.iconColor}`} />
                   {state} · {peso(s.price)}
                 </span>
               </button>
