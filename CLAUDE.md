@@ -274,10 +274,20 @@ keeps the same centered container as every other page (a full-width /courts navb
 - **Booking status belongs to the court OWNER.** A platform admin gets 403 from
   `PATCH /api/bookings/[id]` if it sends a `status` — same principle as payment verification. Keep
   the UI gate (`canProcess` in `BookingsTable`) in step with the API rule.
-- **An owner's cancellation emails nobody.** `PATCH /api/bookings/[id] {status:"CANCELLED"}` emails the
-  *owner* when a player cancels, but sends the player nothing when the owner does (and stamps the
-  rejected payment "Booking cancelled by the player." either way). The cancel dialog says so, so owners
-  contact the player themselves. Confirming or rejecting a payment does email the player.
+- **Every change that affects someone emails them (2026-11-27).** Who hears about what:
+  - **Booking cancelled** (`PATCH /api/bookings/[id]`): by the owner → the player gets
+    `sendBookingCancelledByCourt` (with the court's contact details if they paid); by the player → a
+    `sendBookingCancelledReceipt` for them plus `sendOwnerBookingCancelled` for the owner. Sent only
+    on the actual change, so cancelling twice can't email twice.
+  - **Owner suspended, restored or removed** (`/api/owners/[id]`) → `sendOwnerAccessChanged`.
+    Archiving an owner sends nothing, since it also blocks their player sign-in.
+  - **A platform admin hides a court or turns off its online booking** (`/api/courts/[id]` PATCH or
+    DELETE) → `sendCourtListingChanged`, naming only the fields that changed. The owner's own
+    switches email nobody.
+  - **Password reset** → `sendPasswordChanged`, a "wasn't you?" security notice.
+  - Every send is best-effort (`.catch(logError)`), so a mail failure never undoes the change. When
+    you add an action with a side effect on someone else, add its email too, and say so in the
+    confirm dialog.
 - **An owner who loses access withdraws their court.** Disabling or archiving an owner calls
   `withdrawCourtBookability()` (`lib/ownerCourt.ts`) → `isBookable:false`, because nobody is left to
   verify payments. The court stays `isActive` (discovery-only). Re-enabling does **not** auto-reopen
@@ -363,6 +373,35 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-27 — **Notification emails for every event that affects someone.** An audit found five
+  silent events:
+  1. An owner cancelling a booking told the player nothing. The cancel dialog asked owners to tell
+     the player themselves.
+  2. A player cancelling got no receipt.
+  3. A suspended, restored or removed owner was never told.
+  4. A platform admin hiding a court or turning off its online booking didn't tell the owner.
+  5. A password reset sent no security notice.
+
+  Five new templates in `lib/mailgun.ts` now cover them:
+  - `sendBookingCancelledByCourt` and `sendBookingCancelledReceipt`. Both carry the court's contact
+    details for a refund, and only when a payment was actually sent.
+  - `sendOwnerAccessChanged`.
+  - `sendCourtListingChanged`.
+  - `sendPasswordChanged`.
+
+  Smaller changes:
+  - A court-side cancel now stamps the rejected payment "Booking cancelled by the court." (it always
+    said "by the player").
+  - The owner's new-booking email points to **Review payment** on Bookings. Payments has been
+    history only since 2026-07-17.
+  - The cancel and suspend/remove dialogs now say who gets emailed.
+
+  Verified:
+  - Every template rendered in stub mode (no Mailgun keys, nothing sent) with fake data, and the text
+    was proofread.
+  - type-check clean, lint 0 errors, build green.
+
+  The route wiring wasn't exercised live: that needs real bookings in the local DB.
 - 2026-11-26 — **Admin clarity pass: statuses, switches and actions say what they mean.** Owners found
   the admin confusing — not how it looked, but how it worked. Causes: raw caps statuses (PENDING
   covered both "hasn't paid" and "payment waiting for you"); status pills that were secretly buttons
