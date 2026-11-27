@@ -8,7 +8,7 @@ import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 import { apiHandler, parseJson } from "@/lib/apiError";
-import { sendOwnerBookingCancelled } from "@/lib/mailgun";
+import { sendBookingCancelledByCourt, sendBookingCancelledReceipt, sendOwnerBookingCancelled } from "@/lib/mailgun";
 import { formatDate, formatTime } from "@/lib/utils";
 import { logError } from "@/lib/logger";
 
@@ -77,33 +77,71 @@ export const PATCH = apiHandler(async (
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const wasCancelled = booking.status === "CANCELLED";
   if (body.status) booking.status = body.status;
   if (admin && body.notes !== undefined) booking.notes = body.notes;
   await booking.save();
 
   // When a booking is cancelled: release any pending payment so it leaves the
-  // owner's verification queue, and notify the owner (unless they cancelled it).
-  // Availability is derived from status, so the hours free up automatically.
-  if (body.status === "CANCELLED") {
-    const court = booking.courtId as unknown as { _id: unknown; name?: string; adminId?: unknown };
+  // owner's verification queue, and tell everyone affected. Availability is
+  // derived from status, so the hours free up automatically. Only on the actual
+  // change, so cancelling an already-cancelled booking can't send emails twice.
+  if (body.status === "CANCELLED" && !wasCancelled) {
+    const court = booking.courtId as unknown as {
+      _id: unknown;
+      name?: string;
+      slug?: string;
+      adminId?: unknown;
+      contactPhone?: string;
+      contactEmail?: string;
+    };
+    const cancelledByOwner = !!admin && admin.role === "OWNER";
+    // Whether the player ever sent GCash — decides if the email mentions a refund.
+    const paymentSent = Boolean(await Payment.exists({ bookingId: booking._id }));
     // Reject any pending payment for this booking (by bookingId, so it works even
     // if booking.paymentId was never linked) → it leaves the owner's queue.
     await Payment.updateMany(
       { bookingId: booking._id, status: "PENDING" },
-      { $set: { status: "REJECTED", rejectionReason: "Booking cancelled by the player." } }
+      {
+        $set: {
+          status: "REJECTED",
+          rejectionReason: cancelledByOwner ? "Booking cancelled by the court." : "Booking cancelled by the player.",
+        },
+      }
     );
-    const cancelledByOwner = !!admin && admin.role === "OWNER";
-    if (court?.adminId && !cancelledByOwner) {
-      const owner = await User.findById(court.adminId).select("email").lean<{ email: string }>();
-      if (owner?.email) {
-        sendOwnerBookingCancelled({
-          to: owner.email,
-          courtName: court.name ?? "your court",
-          playerName: booking.playerName,
-          date: formatDate(booking.date),
-          time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
-          bookingRef: booking.bookingRef,
-        }).catch((err) => logError("owner-cancel-email", err, { bookingRef: booking.bookingRef }));
+
+    const courtName = court?.name ?? "the court";
+    const details = {
+      to: booking.playerEmail,
+      playerName: booking.playerName,
+      courtName,
+      date: formatDate(booking.date),
+      time: `${formatTime(booking.startTime)} – ${formatTime(booking.endTime)}`,
+      bookingRef: booking.bookingRef,
+      paymentSent,
+      contactPhone: court?.contactPhone || undefined,
+      contactEmail: court?.contactEmail || undefined,
+    };
+    const log = (scope: string) => (err: unknown) => logError(scope, err, { bookingRef: booking.bookingRef });
+
+    if (cancelledByOwner) {
+      // The player has to hear it from somewhere — this used to send nothing.
+      sendBookingCancelledByCourt({ ...details, courtSlug: court?.slug }).catch(log("player-court-cancel-email"));
+    } else {
+      // The player cancelled: a receipt for them, and the owner is told.
+      sendBookingCancelledReceipt(details).catch(log("player-cancel-receipt-email"));
+      if (court?.adminId) {
+        const owner = await User.findById(court.adminId).select("email").lean<{ email: string }>();
+        if (owner?.email) {
+          sendOwnerBookingCancelled({
+            to: owner.email,
+            courtName,
+            playerName: booking.playerName,
+            date: details.date,
+            time: details.time,
+            bookingRef: booking.bookingRef,
+          }).catch(log("owner-cancel-email"));
+        }
       }
     }
     revalidatePath("/admin/payments");

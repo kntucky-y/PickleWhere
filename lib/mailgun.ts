@@ -328,10 +328,11 @@ export async function sendOwnerNewBooking(params: {
       preheader: `${playerName} booked ${courtName} and submitted a GCash payment.`,
       body:
         h1("New booking to verify") +
-        p(`Heads up — ${strong(playerName)} booked ${strong(courtName)} and submitted their GCash payment. Please review it and verify or reject it.`) +
+        p(`Heads up — ${strong(playerName)} booked ${strong(courtName)} and submitted their GCash payment. Review it, then confirm the booking or reject the payment.`) +
         detailTable(rows) +
-        note(`<strong>First come, first served:</strong> the earliest booking you verify wins the slot — your dashboard shows when each was placed.`) +
-        button("Review payment", `${SITE}/admin/payments`),
+        note(`<strong>First come, first served:</strong> the earliest booking you confirm wins the slot — your Bookings page lists them in the order they were placed.`) +
+        // Reviewing happens on Bookings ("Review payment"); Payments is history only.
+        button("Review payment", `${SITE}/admin/bookings`),
     })
   );
 }
@@ -363,6 +364,216 @@ export async function sendOwnerBookingCancelled(params: {
         p(`${strong(playerName)} has cancelled their booking at ${strong(courtName)}. No action needed — the slot is freed and any pending payment has been released.`) +
         detailTable(rows) +
         button("View bookings", `${SITE}/admin/bookings`),
+    })
+  );
+}
+
+/** Where players and owners can reach the platform; the noreply sender can't take replies. */
+const contactLine = () =>
+  `Questions? Email PickleWhere at <a href="mailto:${esc(env.ADMIN_NOTIFY_EMAIL)}" style="color:${C.green};font-weight:600;">${esc(env.ADMIN_NOTIFY_EMAIL)}</a>.`;
+
+/** How to reach a court about a refund — its phone and/or email, when it listed them. */
+function courtContact(phone?: string, email?: string): string {
+  const parts = [phone && esc(phone), email && `<a href="mailto:${esc(email)}" style="color:${C.green};font-weight:600;">${esc(email)}</a>`].filter(Boolean);
+  return parts.length ? `: ${parts.join(" · ")}` : ".";
+}
+
+/**
+ * Sent to the PLAYER when the court owner cancels their booking. Nothing used to
+ * go out here, so a player could turn up for a game that no longer existed.
+ * GCash is paid directly to the court, so any refund is between them and the court.
+ */
+export async function sendBookingCancelledByCourt(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  courtSlug?: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+  paymentSent: boolean;
+  contactPhone?: string;
+  contactEmail?: string;
+}) {
+  const { to, playerName, courtName, courtSlug, date, time, bookingRef, paymentSent, contactPhone, contactEmail } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `Your booking was cancelled — ${courtName}`,
+    layout({
+      title: "Your booking was cancelled",
+      preheader: `${courtName} cancelled booking ${bookingRef}.`,
+      body:
+        h1("Your booking was cancelled") +
+        p(`Hi ${strong(playerName)}, ${strong(courtName)} has cancelled your booking ${strong(bookingRef)}, so this time is no longer reserved for you.`) +
+        detailTable(rows) +
+        (paymentSent
+          ? note(`You sent a payment for this booking, so contact the court to arrange your refund${courtContact(contactPhone, contactEmail)}`)
+          : note(`No payment was sent for this booking, so there's nothing to refund.`)) +
+        p(`Sorry for the change of plans — pick another time and you're back on court.`) +
+        button("Find another time", courtSlug ? `${SITE}/courts/${encodeURIComponent(courtSlug)}` : `${SITE}/courts`) +
+        p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
+/** Sent to the PLAYER as a receipt when they cancel their own booking. */
+export async function sendBookingCancelledReceipt(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+  paymentSent: boolean;
+  contactPhone?: string;
+  contactEmail?: string;
+}) {
+  const { to, playerName, courtName, date, time, bookingRef, paymentSent, contactPhone, contactEmail } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `Booking cancelled — ${courtName}`,
+    layout({
+      title: "Booking cancelled",
+      preheader: `You cancelled booking ${bookingRef}.`,
+      body:
+        h1("Booking cancelled") +
+        p(`Hi ${strong(playerName)}, you've cancelled booking ${strong(bookingRef)} at ${strong(courtName)}. The court has been told and the time is open again.`) +
+        detailTable(rows) +
+        (paymentSent
+          ? note(`You sent a payment for this booking, so contact the court about a refund${courtContact(contactPhone, contactEmail)}`)
+          : "") +
+        button("Book another time", `${SITE}/courts`),
+    })
+  );
+}
+
+/**
+ * Sent to an OWNER when a platform admin changes their operator access. They
+ * used to find out only when a sign-in failed — or never, for a removal.
+ */
+export async function sendOwnerAccessChanged(params: {
+  to: string;
+  name: string;
+  courtName?: string;
+  change: "suspended" | "restored" | "removed";
+}) {
+  const { to, name, courtName, change } = params;
+  const court = courtName ? strong(courtName) : "your court";
+  const copy = {
+    suspended: {
+      subject: "Your PickleWhere operator access is suspended",
+      title: "Operator access suspended",
+      body:
+        p(`Hi ${strong(name)}, PickleWhere has suspended your access to manage ${court}.`) +
+        note(`While it's suspended, online booking is off for your courts — players still find them, as discovery only. Your player account still works, so you can keep booking courts.`),
+      cta: null,
+    },
+    restored: {
+      subject: "Your PickleWhere operator access is back",
+      title: "Operator access restored",
+      body:
+        p(`Hi ${strong(name)}, your access to manage ${court} is back — you can sign in to the operator portal again.`) +
+        note(`<strong>Online booking is still off.</strong> When you're ready to take bookings, open your Court Profile and switch on Online booking.`),
+      cta: button("Open your court profile", `${SITE}/admin/courts`),
+    },
+    removed: {
+      subject: "You're no longer a court owner on PickleWhere",
+      title: "Removed as court owner",
+      body:
+        p(`Hi ${strong(name)}, you're no longer the owner of ${court} on PickleWhere, so you can't manage it from the operator portal anymore.`) +
+        note(`Your player account still works — you can keep finding and booking courts as usual.`),
+      cta: button("Find courts", `${SITE}/courts`),
+    },
+  }[change];
+  return send(
+    to,
+    copy.subject,
+    layout({
+      title: copy.title,
+      preheader: copy.subject,
+      body: h1(copy.title) + copy.body + (copy.cta ?? "") + p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
+/**
+ * Sent to the court OWNER when a platform admin changes how their court appears
+ * to players — hidden or listed, online booking on or off. Changes the owner
+ * makes themselves send nothing; they made them.
+ */
+export async function sendCourtListingChanged(params: {
+  to: string;
+  courtName: string;
+  listed?: boolean;
+  onlineBooking?: boolean;
+}) {
+  const { to, courtName, listed, onlineBooking } = params;
+  const rows: [string, string][] = [];
+  const lines: string[] = [];
+  if (listed !== undefined) {
+    rows.push(["Listed on PickleWhere", listed ? "On" : "Off"]);
+    lines.push(listed ? "Players can find your court in search and on the map again." : "Players can't find your court on PickleWhere for now.");
+  }
+  if (onlineBooking !== undefined) {
+    rows.push(["Online booking", onlineBooking ? "On" : "Off"]);
+    lines.push(
+      onlineBooking
+        ? "Players can book and pay online again."
+        : "Players can't book online for now — your court shows as discovery only. Bookings already confirmed still stand."
+    );
+  }
+  return send(
+    to,
+    `Your court's listing changed — ${courtName}`,
+    layout({
+      title: "Your court's listing changed",
+      preheader: `PickleWhere updated how ${courtName} appears to players.`,
+      body:
+        h1("Your court's listing changed") +
+        p(`PickleWhere updated how ${strong(courtName)} appears to players:`) +
+        detailTable(rows) +
+        note(lines.map(esc).join("<br/>")) +
+        button("Open your court profile", `${SITE}/admin/courts`) +
+        p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
+/** Security notice after a password reset — the account holder should know either way. */
+export async function sendPasswordChanged(params: { to: string; portal: "player" | "admin" }) {
+  const { to, portal } = params;
+  const when = new Date().toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return send(
+    to,
+    "Your PickleWhere password was changed",
+    layout({
+      title: "Password changed",
+      preheader: "The password for your PickleWhere account was just changed.",
+      body:
+        h1("Your password was changed") +
+        p(`The password for your PickleWhere account was changed with a reset code on ${strong(when)} (Cebu time).`) +
+        p(`If this was you, there's nothing else to do.`) +
+        note(`<strong>Wasn't you?</strong> Reset your password again right away, then email PickleWhere at ${esc(env.ADMIN_NOTIFY_EMAIL)} so we can check your account.`) +
+        button("Reset password", `${SITE}/forgot?type=${portal}`),
     })
   );
 }

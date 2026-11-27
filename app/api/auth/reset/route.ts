@@ -7,6 +7,8 @@ import OtpToken from "@/models/OtpToken";
 import { hashOtp, OTP_MAX_ATTEMPTS } from "@/lib/otp";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { apiHandler, parseJson } from "@/lib/apiError";
+import { sendPasswordChanged } from "@/lib/mailgun";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -62,5 +64,7 @@ export const POST = apiHandler(async (req: NextRequest) => {
 
   token.usedAt = new Date();
   await token.save();
+  // A security notice, so the owner of the inbox hears about a reset they didn't ask for.
+  sendPasswordChanged({ to: email, portal: userType }).catch((err) => logError("password-changed-email", err));
   return NextResponse.json({ ok: true });
 });
