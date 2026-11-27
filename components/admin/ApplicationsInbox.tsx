@@ -9,6 +9,8 @@ import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
 import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
+import { Chip } from "@/components/shared/ui/Chip";
+import { StatusBadge, applicationStatus, applicationLabel } from "@/components/admin/StatusBadge";
 import { CourtPicker } from "@/components/admin/CourtPicker";
 
 type Application = {
@@ -30,13 +32,6 @@ type Application = {
 
 const STATUSES = ["All", "PENDING", "CONTACTED", "APPROVED", "ONBOARDED", "REJECTED", "Archived"] as const;
 
-const BADGE: Record<string, string> = {
-  PENDING: "bg-clay-orange text-white",
-  CONTACTED: "bg-surface-variant text-deep-ink",
-  APPROVED: "bg-pickle-volt text-deep-ink-fixed",
-  ONBOARDED: "bg-court-green-fixed text-white",
-  REJECTED: "bg-error-fixed text-white",
-};
 
 export function ApplicationsInbox({
   initial,
@@ -155,18 +150,15 @@ export function ApplicationsInbox({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
+      {/* Filters in the same words as the status labels, with counts. */}
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1 pb-1">
         {STATUSES.map((s) => (
-          <button
-            key={s}
-            onClick={() => setFilter(s)}
-            className={`font-label-bold text-label-bold uppercase px-4 py-1.5 rounded-full border transition-colors ${
-              filter === s ? "bg-deep-ink-fixed text-white border-deep-ink" : "bg-surface-container-lowest text-deep-ink border-outline-variant hover:bg-surface-container"
-            }`}
-          >
-            {s}
-            {s === "Archived" && archivedApps.length > 0 ? ` (${archivedApps.length})` : ""}
-          </button>
+          <Chip key={s} active={filter === s} onClick={() => setFilter(s)} className="shrink-0">
+            {applicationLabel(s)}{" "}
+            <span className="opacity-70">
+              {s === "All" ? apps.length : s === "Archived" ? archivedApps.length : apps.filter((a) => a.status === s).length}
+            </span>
+          </Chip>
         ))}
       </div>
 
@@ -187,9 +179,7 @@ export function ApplicationsInbox({
                     {a.numberOfCourts ? ` · ${a.numberOfCourts} courts` : ""} · {formatDate(String(a.createdAt).slice(0, 10))}
                   </p>
                 </div>
-                <span className={`font-label-bold text-label-bold uppercase rounded-full px-3 py-1 ${BADGE[a.status]}`}>
-                  {a.status}
-                </span>
+                <StatusBadge status={applicationStatus(a.status)} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-body-md text-body-md mb-4">
@@ -289,7 +279,7 @@ export function ApplicationsInbox({
                   {(a.status === "PENDING" || a.status === "CONTACTED") && (
                     <>
                       {a.status === "PENDING" && (
-                        <Action label="Mark Contacted" onClick={() => setStatus(a._id, "CONTACTED")} />
+                        <Action label="Mark as contacted" onClick={() => setStatus(a._id, "CONTACTED")} />
                       )}
                       <Action label="Approve" onClick={() => { setMode("create"); setApproving(a._id); }} primary />
                       <Action label="Reject" onClick={() => reject(a._id)} danger />
@@ -300,7 +290,7 @@ export function ApplicationsInbox({
                       <span className="font-label-bold text-label-bold uppercase text-court-green flex items-center gap-1">
                         <Icon name="mail" className="text-base" /> Invite sent
                       </span>
-                      <Action label="Resend Invite" onClick={() => resend(a)} />
+                      <Action label="Resend invite" onClick={() => resend(a)} />
                     </>
                   )}
                   {a.status === "ONBOARDED" && (

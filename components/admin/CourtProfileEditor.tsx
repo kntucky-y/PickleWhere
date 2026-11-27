@@ -11,6 +11,7 @@ import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
 import { Chip } from "@/components/shared/ui/Chip";
+import { SwitchRow } from "@/components/shared/ui/Switch";
 import { amenityIcon } from "@/lib/amenities";
 import { PaymentMethodsEditor } from "./PaymentMethodsEditor";
 import { SectionNav, scrollToSection, type NavSection } from "./SectionNav";
@@ -66,8 +67,6 @@ function toForm(court: CourtDTO) {
     amenities: court.amenities.join(", "),
     gcashNumber: court.gcashNumber ?? "",
     gcashName: court.gcashName ?? "",
-    isBookable: court.isBookable,
-    isActive: court.isActive,
     openTime: court.operatingHours.open,
     closeTime: court.operatingHours.close,
   };
@@ -103,6 +102,38 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
     set("amenities", [...amenityList.filter(isCommon), ...splitList(text)].join(", "));
   }
 
+  /** Back to what's saved — the unsaved-changes bar's Discard. */
+  function discard() {
+    setForm(toForm(court));
+    setPhotos(court.photos);
+    setOtherAmenities(court.amenities.filter((a) => !isCommon(a)).join(", "));
+  }
+
+  // Listed / Online booking are switches, and a switch takes effect when you
+  // flip it. They used to wait for the profile's Save button, so flipping one
+  // and leaving the page silently did nothing. Flip shows at once, saves
+  // behind, and flips back if the save fails.
+  const [listing, setListing] = useState({ isActive: court.isActive, isBookable: court.isBookable });
+  async function setListingField(field: "isActive" | "isBookable", next: boolean) {
+    setListing((l) => ({ ...l, [field]: next }));
+    try {
+      await axios.patch(`/api/courts/${court._id}`, { [field]: next });
+      toast.success(
+        field === "isActive"
+          ? next
+            ? "Listed on PickleWhere again."
+            : "Hidden from PickleWhere."
+          : next
+            ? "Online booking is on."
+            : "Online booking is off. Players see it as discovery only."
+      );
+      router.refresh();
+    } catch (e: any) {
+      setListing((l) => ({ ...l, [field]: !next }));
+      toast.error(e?.response?.data?.error ?? "Couldn't save that change. Try again.");
+    }
+  }
+
   async function onUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -134,8 +165,6 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         photos,
         gcashNumber: form.gcashNumber,
         gcashName: form.gcashName,
-        isBookable: form.isBookable,
-        isActive: form.isActive,
         operatingHours: { ...court.operatingHours, open: form.openTime, close: form.closeTime },
       });
       toast.success("Court profile saved.");
@@ -148,7 +177,8 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
   }
 
   return (
-    <div className="space-y-8">
+    // Room at the bottom while the unsaved-changes bar is up, so it never covers the last section.
+    <div className={`space-y-8 ${dirty ? "pb-36 sm:pb-24" : ""}`}>
       <SectionNav sections={SECTIONS} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-8 space-y-6">
@@ -272,35 +302,66 @@ export function CourtProfileEditor({ court }: { court: CourtDTO }) {
         </section>
       </div>
 
-      {/* Sidebar: status + GCash + save */}
+      {/* Sidebar: listing status */}
       <div className="lg:col-span-4 space-y-6">
         <section id="status" className="scroll-mt-32 bg-surface-container-lowest border border-outline-variant rounded-2xl shadow-hard p-6">
-          <h2 className="font-headline-md text-headline-md uppercase mb-4">Listing Status</h2>
-          <Toggle label="Bookable online" checked={form.isBookable} onChange={(v) => set("isBookable", v)} />
-          <Toggle label="Active (visible)" checked={form.isActive} onChange={(v) => set("isActive", v)} />
+          <h2 className="font-headline-md text-headline-md uppercase">Listing status</h2>
+          <p className="font-body-md text-sm text-on-surface-variant mt-1">These save as soon as you flip them.</p>
+          <div className="divide-y divide-outline-variant mt-2">
+            <SwitchRow
+              title="Listed on PickleWhere"
+              description="Players can find this court in search and on the map. Off hides it everywhere."
+              checked={listing.isActive}
+              onChange={(v) => setListingField("isActive", v)}
+            />
+            <SwitchRow
+              title="Online booking"
+              description="Players can book and pay online. Off keeps it listed, as discovery only."
+              checked={listing.isBookable}
+              onChange={(v) => setListingField("isBookable", v)}
+            />
+          </div>
         </section>
-
-        {dirty && (
-          <button
-            onClick={save}
-            disabled={saving}
-            className={buttonClass("accent", "lg", "w-full")}
-          >
-            {saving ? (
-              <>
-                <Spinner /> Saving…
-              </>
-            ) : (
-              <>
-                Save Changes <Icon name="save" />
-              </>
-            )}
-          </button>
-        )}
       </div>
       </div>
       <div id="payments" className="scroll-mt-32">
         <PaymentMethodsEditor courtId={court._id} initial={court.paymentMethods ?? []} />
+      </div>
+
+      {/* Unsaved profile edits get a bar that stays in view wherever you are on
+          this long page — Save used to appear only in the sidebar, often a long
+          scroll from the field just edited. It slides away (and is inert) when
+          there's nothing to save. Courts and payment methods keep their own Save. */}
+      <div
+        inert={!dirty}
+        className={`fixed inset-x-0 bottom-0 z-40 md:pl-64 pointer-events-none motion-safe:transition motion-safe:duration-300 ease-soft ${
+          dirty ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
+        }`}
+      >
+        <div className="pointer-events-auto mx-auto max-w-container-max px-margin-mobile md:px-margin-desktop pb-[max(env(safe-area-inset-bottom),12px)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-hard-lg px-4 py-3">
+            <p className="flex items-center gap-2 font-body-md text-sm text-deep-ink">
+              <Icon name="info" className="text-base text-clay-orange shrink-0" />
+              You have unsaved changes to this court&apos;s profile.
+            </p>
+            <div className="flex gap-2 justify-end">
+              <button type="button" onClick={discard} disabled={saving} className={buttonClass("ghost", "sm")}>
+                Discard
+              </button>
+              <button type="button" onClick={save} disabled={saving} className={buttonClass("primary", "sm")}>
+                {saving ? (
+                  <>
+                    <Spinner /> Saving…
+                  </>
+                ) : (
+                  <>
+                    <Icon name="save" className="text-base" /> Save changes
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -315,19 +376,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <label className="block font-label-bold text-label-bold text-deep-ink uppercase mb-2">{label}</label>
       {children}
     </div>
-  );
-}
-
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      onClick={() => onChange(!checked)}
-      className="w-full flex items-center justify-between py-2 font-body-md text-body-md"
-    >
-      <span>{label}</span>
-      <span className={`w-12 h-6 rounded-full border border-outline-variant flex items-center px-0.5 ${checked ? "bg-pickle-volt justify-end" : "bg-surface-variant justify-start"}`}>
-        <span className="w-4 h-4 bg-deep-ink-fixed rounded-full block" />
-      </span>
-    </button>
   );
 }

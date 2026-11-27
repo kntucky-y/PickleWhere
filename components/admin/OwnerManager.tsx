@@ -6,6 +6,8 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Icon } from "@/components/shared/Icon";
 import { useConfirm } from "@/components/shared/ui/ConfirmDialog";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { StatusBadge, ownerStatus } from "@/components/admin/StatusBadge";
 
 type Owner = {
   _id: string;
@@ -44,8 +46,22 @@ export function OwnerManager({
       )
     : owners;
 
+  // Suspending has knock-on effects the old one-click pill never mentioned:
+  // the owner's courts stop taking online bookings and stay off after a restore.
   async function toggleActive(o: Owner) {
     const disabling = o.isActive;
+    if (disabling) {
+      const ok = await confirm({
+        title: `Suspend ${o.name}'s access?`,
+        description:
+          `They can't sign in to manage ${o.courtId?.name ?? "their court"}, and their courts stop taking online bookings ` +
+          `(they stay listed, as discovery only). Their player account still works. Restoring access later doesn't ` +
+          `turn online booking back on by itself.`,
+        confirmLabel: "Suspend access",
+        tone: "danger",
+      });
+      if (ok === null) return;
+    }
     try {
       await axios.patch(`/api/owners/${o._id}`, { isActive: !o.isActive });
       setOwners((os) => os.map((x) => (x._id === o._id ? { ...x, isActive: !o.isActive } : x)));
@@ -140,20 +156,16 @@ export function OwnerManager({
                 {o.courtId?.name ?? "No court linked"}
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => toggleActive(o)}
-                title={o.isActive ? "Suspend operator access" : "Re-enable operator access"}
-                className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${o.isActive ? "bg-court-green-fixed text-white" : "bg-surface-variant text-deep-ink"}`}
-              >
-                {o.isActive ? "Active" : "Disabled"}
+            {/* Status is a read-only label; what you can do sits beside it as buttons.
+                The status pill used to BE the suspend toggle. */}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <StatusBadge status={ownerStatus(o.isActive)} />
+              <button onClick={() => toggleActive(o)} className={buttonClass("outline", "sm")}>
+                <Icon name={o.isActive ? "lock" : "lock_reset"} className="text-base" />
+                {o.isActive ? "Suspend access" : "Restore access"}
               </button>
-              <button
-                onClick={() => removeOwner(o)}
-                title="Remove owner (revokes operator access; keeps their player account)"
-                className="font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 border border-error text-error hover:bg-error-fixed hover:text-white transition-colors"
-              >
-                Remove
+              <button onClick={() => removeOwner(o)} className={buttonClass("dangerOutline", "sm")}>
+                Remove owner
               </button>
             </div>
           </div>

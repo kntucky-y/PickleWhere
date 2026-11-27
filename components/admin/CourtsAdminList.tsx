@@ -10,6 +10,7 @@ import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
 import { Spinner } from "@/components/shared/ui/Spinner";
 import { buttonClass } from "@/components/shared/ui/Button";
+import { Switch } from "@/components/shared/ui/Switch";
 import { LocationPicker } from "@/components/admin/LocationPicker";
 
 const input =
@@ -47,13 +48,26 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
       )
     : courts;
 
+  // Flips at once and saves behind; a failed save flips it back. The toast
+  // says what changed in plain words, since these change what players see.
   async function toggle(court: CourtDTO, field: "isActive" | "isBookable") {
     const next = !court[field];
+    const setField = (v: boolean) => setCourts((cs) => cs.map((c) => (c._id === court._id ? { ...c, [field]: v } : c)));
+    setField(next);
     try {
       await axios.patch(`/api/courts/${court._id}`, { [field]: next });
-      setCourts((cs) => cs.map((c) => (c._id === court._id ? { ...c, [field]: next } : c)));
+      toast.success(
+        field === "isActive"
+          ? next
+            ? `${court.name} is listed on PickleWhere again.`
+            : `${court.name} is hidden from PickleWhere.`
+          : next
+            ? `Online booking is on for ${court.name}.`
+            : `Online booking is off for ${court.name}. It shows as discovery only.`
+      );
     } catch (e: any) {
-      toast.error(e?.response?.data?.error ?? "Update failed.");
+      setField(!next);
+      toast.error(e?.response?.data?.error ?? "Couldn't save that change. Try again.");
     }
   }
 
@@ -146,10 +160,10 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
               ))}
             </select>
           </Labeled>
-          <Labeled label="Bookable online">
+          <Labeled label="Online booking">
             <select className={input} value={form.isBookable ? "yes" : "no"} onChange={(e) => set("isBookable", e.target.value === "yes")}>
-              <option value="yes">Yes — accepts bookings</option>
-              <option value="no">No — discovery only</option>
+              <option value="yes">On — players can book and pay</option>
+              <option value="no">Off — listed, not bookable (discovery only)</option>
             </select>
           </Labeled>
           <div className="md:col-span-2">
@@ -178,20 +192,28 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
         </form>
       )}
 
-      <p className="font-label-bold text-label-bold uppercase text-on-surface-variant">
-        {visible.length} {visible.length === 1 ? "court" : "courts"}
-        {q && ` matching “${query}”`}
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="font-label-bold text-label-bold uppercase text-on-surface-variant">
+          {visible.length} {visible.length === 1 ? "court" : "courts"}
+          {q && ` matching “${query}”`}
+        </p>
+        <p className="font-body-md text-sm text-on-surface-variant">
+          <strong className="text-deep-ink">Listed</strong> means players can find the court.{" "}
+          <strong className="text-deep-ink">Online booking</strong> lets them book and pay; off, it shows as discovery only.
+          Changes save as soon as you flip a switch.
+        </p>
+      </div>
 
       <div className="border border-outline-variant rounded-2xl overflow-hidden overflow-x-auto shadow-hard">
         <table className="w-full border-collapse min-w-[720px]">
-          <thead className="bg-deep-ink-fixed text-white">
+          <thead className="bg-surface-container-low border-b border-outline-variant">
             <tr>
-              {["Court", "City", "Price", "Discovered", "Active", "Actions"].map((h) => (
-                <th key={h} className="p-3 text-left font-label-bold text-label-bold uppercase border-r border-white/10">
+              {["Court", "City", "Price", "Listed", "Online booking"].map((h) => (
+                <th key={h} className="p-3 text-left font-label-bold text-label-bold text-on-surface-variant">
                   {h}
                 </th>
               ))}
+              <th className="p-3" aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
@@ -207,31 +229,21 @@ export function CourtsAdminList({ initial }: { initial: CourtDTO[] }) {
                 <td className="p-3 font-bold">{c.name}</td>
                 <td className="p-3">{c.city}</td>
                 <td className="p-3">{peso(c.pricePerHour)}</td>
+                {/* Real switches — these used to be status pills that flipped the
+                    court when clicked, which read as a label, not a control. */}
                 <td className="p-3">
-                  <button
-                    onClick={() => toggle(c, "isActive")}
-                    title="Visible on the platform"
-                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isActive ? "bg-court-green-fixed text-white" : "bg-surface-variant text-deep-ink"}`}
-                  >
-                    {c.isActive ? "Discovered" : "Hidden"}
-                  </button>
+                  <Switch checked={c.isActive} onChange={() => toggle(c, "isActive")} label={`Listed on PickleWhere: ${c.name}`} />
                 </td>
                 <td className="p-3">
-                  <button
-                    onClick={() => toggle(c, "isBookable")}
-                    title="Accepting online bookings"
-                    className={`font-label-bold text-[10px] uppercase rounded-full px-2.5 py-1 ${c.isBookable ? "bg-pickle-volt text-deep-ink-fixed" : "bg-surface-variant text-on-surface-variant"}`}
-                  >
-                    {c.isBookable ? "Active" : "Discovery"}
-                  </button>
+                  <Switch checked={c.isBookable} onChange={() => toggle(c, "isBookable")} label={`Online booking: ${c.name}`} />
                 </td>
                 <td className="p-3">
-                  <div className="flex gap-3">
-                    <Link href={`/admin/courts/${c._id}`} className="text-deep-ink underline font-label-bold text-label-bold uppercase">
-                      Edit
+                  <div className="flex justify-end gap-1">
+                    <Link href={`/admin/courts/${c._id}`} className={buttonClass("outline", "sm")}>
+                      <Icon name="tune" className="text-base" /> Edit
                     </Link>
-                    <Link href={`/courts/${c.slug}`} className="text-court-green underline font-label-bold text-label-bold uppercase">
-                      View
+                    <Link href={`/courts/${c.slug}`} className={buttonClass("ghost", "sm")}>
+                      View page <Icon name="north_east" className="text-base" />
                     </Link>
                   </div>
                 </td>
