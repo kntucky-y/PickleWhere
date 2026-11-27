@@ -142,14 +142,15 @@ export function BookingsTable({
     }
   }
 
-  // An owner's cancellation sends the player no email (the API only emails the
-  // owner when a *player* cancels), so the dialog says so rather than implying it.
+  // The API emails the player that the court cancelled, with the court's contact
+  // details for any refund — the dialog says so, so the owner knows they've been told.
   async function cancelBooking(row: Row) {
     const ok = await confirm({
       title: `Cancel ${row.bookingRef}?`,
       description:
         `${row.playerName}'s booking on ${formatDate(row.date)}, ${formatTime(row.startTime)}–${formatTime(row.endTime)} ` +
-        `is cancelled and the hour opens up again. They aren't emailed about it, so let them know yourself.`,
+        `is cancelled and the hour opens up again. We email them that the court cancelled it, with your contact ` +
+        `details in case they paid and need a refund.`,
       confirmLabel: "Cancel booking",
       tone: "danger",
     });
@@ -158,7 +159,7 @@ export function BookingsTable({
     setRowStatus(row._id, "CANCELLED");
     try {
       await axios.patch(`/api/bookings/${row._id}`, { status: "CANCELLED" });
-      toast.success(`${row.bookingRef} cancelled.`);
+      toast.success(`${row.bookingRef} cancelled — ${row.playerName} has been emailed.`);
       router.refresh();
     } catch (e: any) {
       setRowStatus(row._id, prev);

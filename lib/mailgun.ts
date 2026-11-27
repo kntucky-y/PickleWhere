@@ -368,6 +368,60 @@ export async function sendOwnerBookingCancelled(params: {
   );
 }
 
+/** Where players and owners can reach the platform; the noreply sender can't take replies. */
+const contactLine = () =>
+  `Questions? Email PickleWhere at <a href="mailto:${esc(env.ADMIN_NOTIFY_EMAIL)}" style="color:${C.green};font-weight:600;">${esc(env.ADMIN_NOTIFY_EMAIL)}</a>.`;
+
+/** How to reach a court about a refund — its phone and/or email, when it listed them. */
+function courtContact(phone?: string, email?: string): string {
+  const parts = [phone && esc(phone), email && `<a href="mailto:${esc(email)}" style="color:${C.green};font-weight:600;">${esc(email)}</a>`].filter(Boolean);
+  return parts.length ? `: ${parts.join(" · ")}` : ".";
+}
+
+/**
+ * Sent to the PLAYER when the court owner cancels their booking. Nothing used to
+ * go out here, so a player could turn up for a game that no longer existed.
+ * GCash is paid directly to the court, so any refund is between them and the court.
+ */
+export async function sendBookingCancelledByCourt(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  courtSlug?: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+  paymentSent: boolean;
+  contactPhone?: string;
+  contactEmail?: string;
+}) {
+  const { to, playerName, courtName, courtSlug, date, time, bookingRef, paymentSent, contactPhone, contactEmail } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `Your booking was cancelled — ${courtName}`,
+    layout({
+      title: "Your booking was cancelled",
+      preheader: `${courtName} cancelled booking ${bookingRef}.`,
+      body:
+        h1("Your booking was cancelled") +
+        p(`Hi ${strong(playerName)}, ${strong(courtName)} has cancelled your booking ${strong(bookingRef)}, so this time is no longer reserved for you.`) +
+        detailTable(rows) +
+        (paymentSent
+          ? note(`You sent a payment for this booking, so contact the court to arrange your refund${courtContact(contactPhone, contactEmail)}`)
+          : note(`No payment was sent for this booking, so there's nothing to refund.`)) +
+        p(`Sorry for the change of plans — pick another time and you're back on court.`) +
+        button("Find another time", courtSlug ? `${SITE}/courts/${encodeURIComponent(courtSlug)}` : `${SITE}/courts`) +
+        p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;
