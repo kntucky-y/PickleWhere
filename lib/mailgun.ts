@@ -422,6 +422,43 @@ export async function sendBookingCancelledByCourt(params: {
   );
 }
 
+/** Sent to the PLAYER as a receipt when they cancel their own booking. */
+export async function sendBookingCancelledReceipt(params: {
+  to: string;
+  playerName: string;
+  courtName: string;
+  date: string;
+  time: string;
+  bookingRef: string;
+  paymentSent: boolean;
+  contactPhone?: string;
+  contactEmail?: string;
+}) {
+  const { to, playerName, courtName, date, time, bookingRef, paymentSent, contactPhone, contactEmail } = params;
+  const rows: [string, string][] = [
+    ["Court", courtName],
+    ["Date", date],
+    ["Time", time],
+    ["Ref", bookingRef],
+  ];
+  return send(
+    to,
+    `Booking cancelled — ${courtName}`,
+    layout({
+      title: "Booking cancelled",
+      preheader: `You cancelled booking ${bookingRef}.`,
+      body:
+        h1("Booking cancelled") +
+        p(`Hi ${strong(playerName)}, you've cancelled booking ${strong(bookingRef)} at ${strong(courtName)}. The court has been told and the time is open again.`) +
+        detailTable(rows) +
+        (paymentSent
+          ? note(`You sent a payment for this booking, so contact the court about a refund${courtContact(contactPhone, contactEmail)}`)
+          : "") +
+        button("Book another time", `${SITE}/courts`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;

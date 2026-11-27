@@ -8,7 +8,7 @@ import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, canAccessCourt } from "@/lib/session";
 import { apiHandler, parseJson } from "@/lib/apiError";
-import { sendBookingCancelledByCourt, sendOwnerBookingCancelled } from "@/lib/mailgun";
+import { sendBookingCancelledByCourt, sendBookingCancelledReceipt, sendOwnerBookingCancelled } from "@/lib/mailgun";
 import { formatDate, formatTime } from "@/lib/utils";
 import { logError } from "@/lib/logger";
 
@@ -128,7 +128,8 @@ export const PATCH = apiHandler(async (
       // The player has to hear it from somewhere — this used to send nothing.
       sendBookingCancelledByCourt({ ...details, courtSlug: court?.slug }).catch(log("player-court-cancel-email"));
     } else {
-      // The player cancelled: the owner is told.
+      // The player cancelled: a receipt for them, and the owner is told.
+      sendBookingCancelledReceipt(details).catch(log("player-cancel-receipt-email"));
       if (court?.adminId) {
         const owner = await User.findById(court.adminId).select("email").lean<{ email: string }>();
         if (owner?.email) {
