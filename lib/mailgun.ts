@@ -551,6 +551,33 @@ export async function sendCourtListingChanged(params: {
   );
 }
 
+/** Security notice after a password reset — the account holder should know either way. */
+export async function sendPasswordChanged(params: { to: string; portal: "player" | "admin" }) {
+  const { to, portal } = params;
+  const when = new Date().toLocaleString("en-PH", {
+    timeZone: "Asia/Manila",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  return send(
+    to,
+    "Your PickleWhere password was changed",
+    layout({
+      title: "Password changed",
+      preheader: "The password for your PickleWhere account was just changed.",
+      body:
+        h1("Your password was changed") +
+        p(`The password for your PickleWhere account was changed with a reset code on ${strong(when)} (Cebu time).`) +
+        p(`If this was you, there's nothing else to do.`) +
+        note(`<strong>Wasn't you?</strong> Reset your password again right away, then email PickleWhere at ${esc(env.ADMIN_NOTIFY_EMAIL)} so we can check your account.`) +
+        button("Reset password", `${SITE}/forgot?type=${portal}`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;
