@@ -328,10 +328,11 @@ export async function sendOwnerNewBooking(params: {
       preheader: `${playerName} booked ${courtName} and submitted a GCash payment.`,
       body:
         h1("New booking to verify") +
-        p(`Heads up — ${strong(playerName)} booked ${strong(courtName)} and submitted their GCash payment. Please review it and verify or reject it.`) +
+        p(`Heads up — ${strong(playerName)} booked ${strong(courtName)} and submitted their GCash payment. Review it, then confirm the booking or reject the payment.`) +
         detailTable(rows) +
-        note(`<strong>First come, first served:</strong> the earliest booking you verify wins the slot — your dashboard shows when each was placed.`) +
-        button("Review payment", `${SITE}/admin/payments`),
+        note(`<strong>First come, first served:</strong> the earliest booking you confirm wins the slot — your Bookings page lists them in the order they were placed.`) +
+        // Reviewing happens on Bookings ("Review payment"); Payments is history only.
+        button("Review payment", `${SITE}/admin/bookings`),
     })
   );
 }
