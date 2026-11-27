@@ -2,6 +2,7 @@
 
 import { peso } from "@/lib/utils";
 import { Icon } from "@/components/shared/Icon";
+import { StatusBadge, paymentStatus } from "./StatusBadge";
 
 /** A payment as it rides along on a booking row or a payments row. Only a
  *  populated payment carries the proof; a bare id/null means none was submitted. */
@@ -11,17 +12,13 @@ export type Proof = {
   screenshotUrl?: string;
   status?: string;
   amount?: number;
+  /** When the player sent it (Cebu time is applied at display). */
+  createdAt?: string;
 };
 
 /** Narrow a populated-or-not paymentId to a viewable proof. */
 export const proofOf = (p: Proof | string | null | undefined): Proof | null =>
   p && typeof p === "object" && "screenshotUrl" in p ? p : null;
-
-const PAY_BADGE: Record<string, string> = {
-  PENDING: "bg-surface-variant text-deep-ink",
-  VERIFIED: "bg-court-green-fixed text-white",
-  REJECTED: "bg-error-fixed text-white",
-};
 
 /** Read-only view of a GCash proof — the reference, amount, status, and the
  *  uploaded screenshot. Verifying/rejecting lives on the Bookings tab. */
@@ -76,13 +73,7 @@ export function ProofModal({
             <div className="flex items-center justify-between gap-4">
               <dt className="text-on-surface-variant">Payment status</dt>
               <dd>
-                <span
-                  className={`font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${
-                    PAY_BADGE[proof.status ?? ""] ?? "bg-surface-variant text-deep-ink"
-                  }`}
-                >
-                  {proof.status ?? "—"}
-                </span>
+                <StatusBadge status={paymentStatus(proof.status)} />
               </dd>
             </div>
           </dl>
