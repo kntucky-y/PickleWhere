@@ -3,11 +3,27 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import Court from "@/models/Court";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { withdrawAllOwnerCourts, detachAllOwnerCourts } from "@/lib/ownerCourt";
+import { sendOwnerAccessChanged } from "@/lib/mailgun";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
+
+type OwnerSnapshot = { email?: string; name?: string; courtId?: unknown; isActive?: boolean; isArchived?: boolean };
+
+/** Tell the owner their operator access changed. Best-effort: mail never undoes the change. */
+async function notifyOwner(owner: OwnerSnapshot | null, change: "suspended" | "restored" | "removed") {
+  if (!owner?.email) return;
+  const court = owner.courtId
+    ? await Court.findById(owner.courtId).select("name").lean<{ name?: string }>()
+    : null;
+  sendOwnerAccessChanged({ to: owner.email, name: owner.name ?? "there", courtName: court?.name, change }).catch((err) =>
+    logError("owner-access-email", err, { change })
+  );
+}
 
 const patchSchema = z.object({
   isActive: z.boolean().optional(),
@@ -32,6 +48,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (parsed.data.isArchived === true) update.archivedAt = new Date();
   if (parsed.data.isArchived === false) update.archivedAt = null;
 
+  // The state before the change decides which email, if any, goes out.
+  const before = await User.findOne({ _id: id, role: "OWNER" })
+    .select("email name courtId isActive isArchived")
+    .lean<OwnerSnapshot>();
+
   const owner = await User.findOneAndUpdate(
     { _id: id, role: "OWNER" },
     update,
@@ -46,6 +67,16 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (parsed.data.isActive === false || parsed.data.isArchived === true) {
     await withdrawAllOwnerCourts(id);
   }
+
+  // Only on a real change. Archiving (a legacy soft delete) sends nothing: it
+  // also blocks the player sign-in, so "your player account still works" would be false.
+  const suspended = parsed.data.isActive === false && before?.isActive !== false;
+  const restored =
+    (parsed.data.isActive === true && before?.isActive === false) ||
+    (parsed.data.isArchived === false && before?.isArchived === true);
+  if (suspended) await notifyOwner(before, "suspended");
+  else if (restored) await notifyOwner(before, "restored");
+
   revalidatePath("/admin/owners");
   return NextResponse.json({ owner: serialize(owner) });
 }
@@ -64,8 +95,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   await connectDB();
 
   const owner = await User.findOne({ _id: id, role: "OWNER" })
-    .select("courtId")
-    .lean<{ courtId?: unknown }>();
+    .select("courtId email name")
+    .lean<OwnerSnapshot>();
   if (!owner) return NextResponse.json({ error: "Owner not found" }, { status: 404 });
 
   // Demote to a plain player — keeps the account (and their player login) alive.
@@ -77,6 +108,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   // Detach EVERY court they held and withdraw online booking — nobody is left to
   // verify payments. They stay isActive (discovery-only), ready to be reassigned.
   await detachAllOwnerCourts(id);
+  // The detach only clears the court's owner link, so its name still resolves for the email.
+  await notifyOwner(owner, "removed");
   revalidatePath("/admin/owners");
   return NextResponse.json({ ok: true, demoted: true });
 }

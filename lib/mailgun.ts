@@ -459,6 +459,55 @@ export async function sendBookingCancelledReceipt(params: {
   );
 }
 
+/**
+ * Sent to an OWNER when a platform admin changes their operator access. They
+ * used to find out only when a sign-in failed — or never, for a removal.
+ */
+export async function sendOwnerAccessChanged(params: {
+  to: string;
+  name: string;
+  courtName?: string;
+  change: "suspended" | "restored" | "removed";
+}) {
+  const { to, name, courtName, change } = params;
+  const court = courtName ? strong(courtName) : "your court";
+  const copy = {
+    suspended: {
+      subject: "Your PickleWhere operator access is suspended",
+      title: "Operator access suspended",
+      body:
+        p(`Hi ${strong(name)}, PickleWhere has suspended your access to manage ${court}.`) +
+        note(`While it's suspended, online booking is off for your courts — players still find them, as discovery only. Your player account still works, so you can keep booking courts.`),
+      cta: null,
+    },
+    restored: {
+      subject: "Your PickleWhere operator access is back",
+      title: "Operator access restored",
+      body:
+        p(`Hi ${strong(name)}, your access to manage ${court} is back — you can sign in to the operator portal again.`) +
+        note(`<strong>Online booking is still off.</strong> When you're ready to take bookings, open your Court Profile and switch on Online booking.`),
+      cta: button("Open your court profile", `${SITE}/admin/courts`),
+    },
+    removed: {
+      subject: "You're no longer a court owner on PickleWhere",
+      title: "Removed as court owner",
+      body:
+        p(`Hi ${strong(name)}, you're no longer the owner of ${court} on PickleWhere, so you can't manage it from the operator portal anymore.`) +
+        note(`Your player account still works — you can keep finding and booking courts as usual.`),
+      cta: button("Find courts", `${SITE}/courts`),
+    },
+  }[change];
+  return send(
+    to,
+    copy.subject,
+    layout({
+      title: copy.title,
+      preheader: copy.subject,
+      body: h1(copy.title) + copy.body + (copy.cta ?? "") + p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;

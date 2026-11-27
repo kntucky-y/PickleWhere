@@ -56,7 +56,7 @@ export function OwnerManager({
         description:
           `They can't sign in to manage ${o.courtId?.name ?? "their court"}, and their courts stop taking online bookings ` +
           `(they stay listed, as discovery only). Their player account still works. Restoring access later doesn't ` +
-          `turn online booking back on by itself.`,
+          `turn online booking back on by itself. We email them either way.`,
         confirmLabel: "Suspend access",
         tone: "danger",
       });
@@ -84,7 +84,7 @@ export function OwnerManager({
       title: `Remove ${o.name} as a court owner?`,
       description:
         `They keep their player account and can still book courts — they only lose operator access, ` +
-        `and ${o.courtId?.name ?? "their court"} becomes unclaimed (discovery-only).`,
+        `and ${o.courtId?.name ?? "their court"} becomes unclaimed (discovery-only). We email them to say so.`,
       confirmLabel: "Remove owner",
       tone: "danger",
     });
