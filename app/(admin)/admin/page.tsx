@@ -12,16 +12,14 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { AutoRefresh } from "@/components/shared/AutoRefresh";
 import { Icon } from "@/components/shared/Icon";
 import { buttonClass } from "@/components/shared/ui/Button";
+import { StatusBadge, bookingStatus } from "@/components/admin/StatusBadge";
 import { cn, formatDate, formatTime, peso, todayStr } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-const STATUS_BADGE: Record<string, string> = {
-  PENDING: "bg-surface-variant text-deep-ink",
-  CONFIRMED: "bg-court-green-fixed text-white",
-  CANCELLED: "bg-error-fixed text-white",
-  COMPLETED: "bg-deep-ink-fixed text-pickle-volt",
-};
+/** A populated payment's status, read inline: `proofOf` lives in a client module, which a server page can't call. */
+const paymentOf = (p: unknown): string | undefined =>
+  p && typeof p === "object" && "status" in p ? String((p as { status: unknown }).status) : undefined;
 
 export default async function AdminDashboard() {
   const session = await getAdminSession();
@@ -51,7 +49,7 @@ export default async function AdminDashboard() {
       {/* Compact stats. On phones they come last: what needs doing (payments to
           verify, today's bookings) matters more there than the totals. */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-md:order-last">
-        <StatTile label="Pending payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/bookings" />
+        <StatTile label="Payments to review" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/bookings" />
         <StatTile label="Today's bookings" value={stats.todayBookings} icon="pickleball" accentClass="text-court-green" href="/admin/bookings" />
         <StatTile label="Utilization" value={`${stats.utilization}%`} icon="analytics" highlight />
       </section>
@@ -61,18 +59,23 @@ export default async function AdminDashboard() {
             now lives on the Bookings tab (verifying a payment confirms the
             booking), so this points there instead of duplicating the action. */}
         <section className="lg:col-span-8 flex flex-col gap-4">
-          <div className="flex justify-between items-end border-b-2 border-court-green pb-2">
-            <h2 className="font-headline-md text-headline-md text-deep-ink uppercase">Action Required: Payments</h2>
-            {pending.length > 0 && (
-              <span className="bg-clay-orange text-white font-label-bold text-label-bold uppercase rounded-full px-3 py-1">
-                {pending.length} awaiting
-              </span>
-            )}
+          <div className="flex flex-col gap-1 border-b-2 border-court-green pb-2">
+            <div className="flex justify-between items-end gap-3">
+              <h2 className="font-headline-md text-headline-md text-deep-ink uppercase">Payments to review</h2>
+              {pending.length > 0 && (
+                <span className="bg-clay-orange/15 text-deep-ink font-label-bold text-label-bold rounded-full px-3 py-1 whitespace-nowrap">
+                  {pending.length} to review
+                </span>
+              )}
+            </div>
+            <p className="font-body-md text-sm text-on-surface-variant">
+              Players who&apos;ve sent payment. Each booking is confirmed only once you approve it, first come, first served.
+            </p>
           </div>
           {pending.length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed border-outline-variant p-10 text-center">
               <Icon name="task_alt" className="text-5xl text-court-green mb-2" />
-              <p className="font-body-md text-on-surface-variant">All caught up — no payments to verify.</p>
+              <p className="font-body-md text-on-surface-variant">Nothing to review — you&apos;re all caught up.</p>
             </div>
           ) : (
             <>
@@ -101,7 +104,7 @@ export default async function AdminDashboard() {
                 ))}
               </div>
               <Link href="/admin/bookings" className={buttonClass("primary", "sm", "self-start")}>
-                Review &amp; verify in Bookings <Icon name="arrow_forward" className="text-base" />
+                <Icon name="payments" className="text-base" /> Review payments
               </Link>
             </>
           )}
@@ -118,19 +121,17 @@ export default async function AdminDashboard() {
             </p>
           ) : (
             todayBookings.map((b) => (
-              <div key={b._id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <b className="font-headline-md text-[18px]">{formatTime(b.startTime)}</b>
-                  <span className="font-body-md text-sm text-on-surface-variant">{b.playerName}</span>
+              <div key={b._id} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <b className="font-headline-md text-[18px] shrink-0">{formatTime(b.startTime)}</b>
+                  <span className="font-body-md text-sm text-on-surface-variant truncate">{b.playerName}</span>
                 </div>
-                <span className={`font-label-bold text-[10px] uppercase px-2.5 py-1 rounded-full ${STATUS_BADGE[b.status]}`}>
-                  {b.status}
-                </span>
+                <StatusBadge status={bookingStatus(b.status, paymentOf(b.paymentId))} className="shrink-0" />
               </div>
             ))
           )}
           <Link href="/admin/bookings" className={buttonClass("outline", "sm")}>
-            View All Bookings
+            View all bookings
           </Link>
         </section>
       </div>
@@ -145,7 +146,7 @@ async function PlatformDashboard() {
     getPendingApplicationCount(),
   ]);
 
-  // "Discovered" = visible on the platform (isActive); "Active" = accepting
+  // "Listed" = visible on the platform (isActive); "Online booking" = accepting
   // bookings (isBookable).
   const byCity = courts.reduce<Record<string, number>>((acc, c) => {
     acc[c.city] = (acc[c.city] ?? 0) + 1;
@@ -160,12 +161,12 @@ async function PlatformDashboard() {
       </header>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-        <StatTile label="Discovered" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" href="/admin/courts" />
+        <StatTile label="Listed courts" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" href="/admin/courts" />
         <StatTile label="Court owners" value={stats.totalOwners} icon="group" accentClass="text-clay-orange" href="/admin/owners" />
         <StatTile label="Total bookings" value={stats.totalBookings} icon="event_note" highlight href="/admin/bookings" />
-        <StatTile label="Active" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" href="/admin/courts" />
-        <StatTile label="Pending payments" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/payments" />
-        <StatTile label="Pending applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" href="/admin/applications" />
+        <StatTile label="Online booking on" value={stats.bookableCourts} icon="pickleball" accentClass="text-court-green" href="/admin/courts" />
+        <StatTile label="Payments to review" value={stats.pendingPayments} icon="payments" accentClass="text-clay-orange" href="/admin/payments" />
+        <StatTile label="New applications" value={pendingApplications} icon="inbox" accentClass="text-clay-orange" href="/admin/applications" />
       </section>
 
       {/* Analytics — lives here at the bottom of the dashboard, not a separate tab. */}
