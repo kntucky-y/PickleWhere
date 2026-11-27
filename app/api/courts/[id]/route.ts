@@ -4,8 +4,31 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import Court from "@/models/Court";
 import CourtUnit from "@/models/CourtUnit";
+import User from "@/models/User";
 import { serialize } from "@/lib/serialize";
 import { requireAdmin, requirePlatformAdmin, canAccessCourt } from "@/lib/session";
+import { sendCourtListingChanged } from "@/lib/mailgun";
+import { logError } from "@/lib/logger";
+
+type ListingSnapshot = { name?: string; adminId?: unknown; isActive?: boolean; isBookable?: boolean };
+
+/**
+ * Tell a court's owner when a PLATFORM ADMIN changes how players see it — hidden
+ * or listed, online booking on or off. Only the fields that actually changed;
+ * nothing when the owner made the change themselves, or the court has no owner.
+ * Best-effort: mail never undoes the change.
+ */
+async function notifyListingChange(before: ListingSnapshot | null, after: { isActive?: boolean; isBookable?: boolean }) {
+  if (!before?.adminId) return;
+  const listed = after.isActive !== undefined && after.isActive !== before.isActive ? after.isActive : undefined;
+  const onlineBooking = after.isBookable !== undefined && after.isBookable !== before.isBookable ? after.isBookable : undefined;
+  if (listed === undefined && onlineBooking === undefined) return;
+  const owner = await User.findById(before.adminId).select("email").lean<{ email?: string }>();
+  if (!owner?.email) return;
+  sendCourtListingChanged({ to: owner.email, courtName: before.name ?? "your court", listed, onlineBooking }).catch((err) =>
+    logError("court-listing-email", err, { court: before.name })
+  );
+}
 
 // Run per request (no build-time DB dependency). PATCH/DELETE are admin-gated,
 // never cached.
@@ -64,7 +87,8 @@ export async function PATCH(
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   await connectDB();
-  const target = await Court.findById(id).select("_id").lean<{ _id: unknown }>();
+  // Its listing before the change decides whether the owner needs an email.
+  const target = await Court.findById(id).select("_id name adminId isActive isBookable").lean<ListingSnapshot>();
   if (!target) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   // Platform admins may edit any court; owners only their own.
   if (!canAccessCourt(admin, id)) {
@@ -89,6 +113,12 @@ export async function PATCH(
   }).lean<{ slug?: string }>();
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   revalidateCourt(court.slug);
+  if (admin.role === "ADMIN") {
+    await notifyListingChange(target, {
+      isActive: body.isActive as boolean | undefined,
+      isBookable: body.isBookable as boolean | undefined,
+    });
+  }
   return NextResponse.json({ court: serialize(court) });
 }
 
@@ -101,6 +131,7 @@ export async function DELETE(
   const admin = await requirePlatformAdmin();
   if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await connectDB();
+  const before = await Court.findById(id).select("name adminId isActive isBookable").lean<ListingSnapshot>();
   const court = await Court.findByIdAndUpdate(
     id,
     { isActive: false },
@@ -108,5 +139,6 @@ export async function DELETE(
   ).lean<{ slug?: string }>();
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   revalidateCourt(court.slug);
+  await notifyListingChange(before, { isActive: false });
   return NextResponse.json({ ok: true });
 }

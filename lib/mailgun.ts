@@ -508,6 +508,49 @@ export async function sendOwnerAccessChanged(params: {
   );
 }
 
+/**
+ * Sent to the court OWNER when a platform admin changes how their court appears
+ * to players — hidden or listed, online booking on or off. Changes the owner
+ * makes themselves send nothing; they made them.
+ */
+export async function sendCourtListingChanged(params: {
+  to: string;
+  courtName: string;
+  listed?: boolean;
+  onlineBooking?: boolean;
+}) {
+  const { to, courtName, listed, onlineBooking } = params;
+  const rows: [string, string][] = [];
+  const lines: string[] = [];
+  if (listed !== undefined) {
+    rows.push(["Listed on PickleWhere", listed ? "On" : "Off"]);
+    lines.push(listed ? "Players can find your court in search and on the map again." : "Players can't find your court on PickleWhere for now.");
+  }
+  if (onlineBooking !== undefined) {
+    rows.push(["Online booking", onlineBooking ? "On" : "Off"]);
+    lines.push(
+      onlineBooking
+        ? "Players can book and pay online again."
+        : "Players can't book online for now — your court shows as discovery only. Bookings already confirmed still stand."
+    );
+  }
+  return send(
+    to,
+    `Your court's listing changed — ${courtName}`,
+    layout({
+      title: "Your court's listing changed",
+      preheader: `PickleWhere updated how ${courtName} appears to players.`,
+      body:
+        h1("Your court's listing changed") +
+        p(`PickleWhere updated how ${strong(courtName)} appears to players:`) +
+        detailTable(rows) +
+        note(lines.map(esc).join("<br/>")) +
+        button("Open your court profile", `${SITE}/admin/courts`) +
+        p(`<span style="font-size:13px;color:${C.muted};">${contactLine()}</span>`),
+    })
+  );
+}
+
 export async function sendPartnerApplicationAlert(params: {
   venueName: string;
   contactName: string;
