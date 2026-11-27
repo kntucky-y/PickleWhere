@@ -123,6 +123,20 @@ silently never ran), can't be styled and ignore dark mode — use `const [confir
 useConfirm()`, `await confirm({ title, tone: "danger" })` (resolves `null` on cancel, or the optional
 `reason` text), and render `{confirmDialog}`. **Spacing convention:** sections `py-16 md:py-24`,
 card grids `gap-6`, in-card stacks `gap-4`, form fields `space-y-5`.
+**Operator UI: statuses, switches, actions (2026-11-26).** Owners were confused about how the admin
+worked, so it follows three rules. **(1) One status vocabulary** — `components/admin/StatusBadge.tsx`
+maps every raw value to a plain read-only label with a hover explanation: bookings Payment to review /
+Awaiting payment / Confirmed / Played / Cancelled (`bookingStatus(status, paymentStatus)` splits
+PENDING by whether a payment is in), payments To review / Approved / Rejected, applications New /
+Contacted / Invite sent / Owner joined / Rejected, owners Active / Suspended. Never render a raw enum.
+Filters reuse the same words, with counts. **(2) A status is never a button.** Clickable status pills
+(the courts list's and the owner list's used to flip state) read as labels; settings are
+`Switch`/`SwitchRow` (`components/shared/ui/Switch.tsx`, role="switch", On/Off text) that save the
+moment they're flipped, and actions are buttons named for what they do. Court visibility is always
+**Listed** (`isActive`) and bookability **Online booking** (`isBookable`) — "Active" used to mean
+both. **(3) One next step per row**, in words: Review payment (opens `PaymentReviewDialog`, which shows
+the proof and spells out both outcomes), Mark as played, or a note saying why there's nothing to do.
+Anything with side effects confirms first and says what they are.
 Icons: Material Symbols **subset** (see gotcha) + a custom **pickleball** paddle SVG in
 `components/shared/Icon.tsx` (`name="pickleball"`). Tokens in `tailwind.config.ts`.
 **Dark mode (2026-07-05):** every color token is `rgb(var(--token) / <alpha-value>)`; the RGB triplets
@@ -260,6 +274,10 @@ keeps the same centered container as every other page (a full-width /courts navb
 - **Booking status belongs to the court OWNER.** A platform admin gets 403 from
   `PATCH /api/bookings/[id]` if it sends a `status` — same principle as payment verification. Keep
   the UI gate (`canProcess` in `BookingsTable`) in step with the API rule.
+- **An owner's cancellation emails nobody.** `PATCH /api/bookings/[id] {status:"CANCELLED"}` emails the
+  *owner* when a player cancels, but sends the player nothing when the owner does (and stamps the
+  rejected payment "Booking cancelled by the player." either way). The cancel dialog says so, so owners
+  contact the player themselves. Confirming or rejecting a payment does email the player.
 - **An owner who loses access withdraws their court.** Disabling or archiving an owner calls
   `withdrawCourtBookability()` (`lib/ownerCourt.ts`) → `isBookable:false`, because nobody is left to
   verify payments. The court stays `isActive` (discovery-only). Re-enabling does **not** auto-reopen
@@ -345,6 +363,27 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-11-26 — **Admin clarity pass: statuses, switches and actions say what they mean.** Owners found
+  the admin confusing — not how it looked, but how it worked. Causes: raw caps statuses (PENDING
+  covered both "hasn't paid" and "payment waiting for you"); status pills that were secretly buttons
+  (the courts list's Discovered/Active pills flipped the court; the owner list's Active pill suspended
+  the owner, unconfirmed, which also takes their courts off online booking); "Active" meaning bookable
+  in one place and visible in another; side-by-side Proof · Approve · Reject; Court Profile switches
+  with no description that only applied after a Save button in the sidebar. Now: `StatusBadge` plain
+  labels everywhere (bookings, payments, applications, owners, dashboard, proof modal) with matching
+  filter chips and counts; Bookings shows one next step per row and a "Next step" column, with
+  **Review payment** opening `PaymentReviewDialog` (proof beside the booking, amount-mismatch warning,
+  both outcomes explained, a reason step for rejecting; focus starts on Close so Enter can't decide a
+  payment); Mark as played; Cancel booking confirms and says the player isn't emailed. Courts list and
+  Court Profile use described `Switch`es that save on flip (optimistic, rolled back on failure, toast in
+  plain words); owners get a read-only status plus Suspend/Restore access (suspending confirms and lists
+  its knock-on effects) and Remove owner. The Court Profile's Save moved from the sidebar to a bar that
+  slides up whenever the profile has unsaved edits, with Discard. Tables lost their heavy navy header.
+  Verified with real components on fake fixture data (a temporary dev page, deleted before commit — the
+  local DB has no bookings and creating one sends real email): every booking state and its next step,
+  the review dialog's both steps, the suspend confirm, the switches, phone + dark; on the real owner
+  pages the dashboard, Listing status switches, and the save bar's Discard. No real payment, booking or
+  court state was changed.
 - 2026-11-26 — **Admin UI pass.** Audited every owner page (desktop, 375px, dark) and acted on it:
   **(1)** dropped the all-caps eyebrow labels above all nine admin page titles. **(2)** Dashboard stats
   are compact `StatTile`s (a row each on phones, three across from `sm`), link to their page where one
