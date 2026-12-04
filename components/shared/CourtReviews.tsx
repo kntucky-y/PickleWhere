@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
-import { ReviewDTO } from "@/types";
+import { ReviewDTO, ReviewDigestDTO } from "@/types";
+import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 
 function Stars({ value, className = "" }: { value: number; className?: string }) {
@@ -43,6 +44,113 @@ function ReviewItem({ r }: { r: ReviewDTO }) {
   );
 }
 
+function ThemeList({
+  title,
+  icon,
+  items,
+  tone,
+  seen,
+  offset = 0,
+}: {
+  title: string;
+  icon: string;
+  items: string[];
+  tone: "good" | "note";
+  seen: boolean;
+  offset?: number;
+}) {
+  return (
+    <div>
+      <h4 className="mb-2 font-label-bold text-label-bold uppercase text-on-surface-variant">{title}</h4>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((item, i) => (
+          <li
+            key={item}
+            style={{ animationDelay: `${150 + (offset + i) * 80}ms` }}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border bg-surface-container-lowest px-3 py-1 font-body-md text-[14px] font-semibold",
+              tone === "good" ? "border-court-green/30 text-court-green" : "border-outline-variant text-on-surface-variant",
+              seen ? "animate-card-in" : "motion-safe:opacity-0"
+            )}
+          >
+            <Icon name={icon} className="text-[16px]" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * "What players say": the AI summary of this court's reviews (Court.reviewDigest).
+ * It sits below the fold, so it rises in when it scrolls into view rather than
+ * animating unseen on load; under reduced motion it is simply there.
+ */
+function ReviewDigest({ digest }: { digest: ReviewDigestDTO }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.25 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        // Only opacity + transform move: a plain `transition` would also fade
+        // the colours on a theme switch while the rest of the page flips at once.
+        "mb-6 rounded-2xl border border-court-green/20 bg-lime-soft/60 p-5 md:p-6 transition-[opacity,transform] duration-700 ease-soft",
+        seen ? "opacity-100 translate-y-0" : "motion-safe:opacity-0 motion-safe:translate-y-4"
+      )}
+    >
+      <div className="mb-3 flex items-center gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-pickle-volt text-deep-ink-fixed">
+          <Icon name="auto_awesome" className="text-[20px]" />
+        </span>
+        <h3 className="font-headline-md text-[18px] uppercase text-deep-ink">What players say</h3>
+      </div>
+      <p className="font-body-lg text-body-lg text-deep-ink">{digest.summary}</p>
+
+      {(digest.pros.length > 0 || digest.cons.length > 0) && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {digest.pros.length > 0 && (
+            <ThemeList title="Players like" icon="check" items={digest.pros} tone="good" seen={seen} />
+          )}
+          {digest.cons.length > 0 && (
+            <ThemeList
+              title="Worth knowing"
+              icon="info"
+              items={digest.cons}
+              tone="note"
+              seen={seen}
+              offset={digest.pros.length}
+            />
+          )}
+        </div>
+      )}
+
+      <p className="mt-5 font-body-md text-xs text-on-surface-variant">
+        Summarised by AI from {digest.basedOn} reviews on {fmtDate(digest.generatedAt)}. It can get things wrong,
+        so read the reviews below too.
+      </p>
+    </div>
+  );
+}
+
 const PREVIEW_COUNT = 3;
 
 export function CourtReviews({
@@ -50,11 +158,13 @@ export function CourtReviews({
   initialReviews,
   initialRating,
   initialCount,
+  digest,
 }: {
   courtId: string;
   initialReviews: ReviewDTO[];
   initialRating: number;
   initialCount: number;
+  digest?: ReviewDigestDTO;
 }) {
   const { data: session } = useSession();
   const player = session?.user?.userType === "player" ? session.user : null;
@@ -163,6 +273,8 @@ export function CourtReviews({
           </div>
         )}
       </div>
+
+      {digest && <ReviewDigest digest={digest} />}
 
       {/* Write-a-review card */}
       {player ? (
