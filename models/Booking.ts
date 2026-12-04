@@ -66,6 +66,9 @@ BookingSchema.index({ playerEmail: 1 });
 BookingSchema.index({ courtId: 1, status: 1 });
 // Drives availability lookups (which hours are taken for a unit on a date).
 BookingSchema.index({ unitId: 1, date: 1, status: 1 });
+// The admin dashboard briefing counts platform-wide: new in the last day, and today's games.
+BookingSchema.index({ createdAt: -1 });
+BookingSchema.index({ date: 1, status: 1 });
 // Single-confirmed-booking guard: at most one CONFIRMED/COMPLETED booking may
 // hold a given (unit, date, start hour). Partial on `active` so PENDING bookings
 // don't count (many can compete) and CANCELLED ones free the slot. Backstops the
