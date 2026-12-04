@@ -13,8 +13,8 @@ still appear as "discovery only" listings (visible, not bookable). Players can b
 ## Stack
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
 Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
-Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Groq (AI search + review
-summaries, optional) · Vercel hosting + MongoDB Atlas (prod).
+Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Groq (AI search, review
+summaries and operator briefings, optional) · Vercel hosting + MongoDB Atlas (prod).
 
 ## Commands  (Node 20 is keg-only — prefix every command)
 ```bash
@@ -40,15 +40,15 @@ app/api/        ai/search, applications(+/[id], /upload), auth([...nextauth], fo
                 blackouts(+/[id]), bookings(+/[id]), cities, courts(+/[id]), health,
                 owners(+/[id], /setup), payments(+/[id]), players, reviews, units(+/[id]), upload
 models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, PartnerApplication,
-                OtpToken, RateLimit
+                OtpToken, RateLimit, AiBriefing
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
                 reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
-                apiError, logger, rateLimit, validation, groq, aiSearch, reviewDigest
+                apiError, logger, rateLimit, validation, groq, aiSearch, reviewDigest, briefing
 components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
-                    Icon, SessionProvider
+                    Icon, SessionProvider, AutoRefresh, RefreshSoon
 components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityManager, BookingsTable,
-                    CourtPicker, LocationPicker,
+                    BriefingPanel, BriefingDrawer, CourtPicker, LocationPicker,
                     CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
                     PaymentVerifyCard, SectionNav, UnitsManager
 scripts/        seed, import-courts, migrate-users, test-email, generate-review-digests, data/cebu-courts.json
@@ -88,6 +88,9 @@ scripts/        seed, import-courts, migrate-users, test-email, generate-review-
   uploads) and `address` (so admins can verify the venue); statuses
   PENDING/CONTACTED/APPROVED/REJECTED/ONBOARDED + invite fields.
 - **OtpToken** — single-use, 10-min, 6-digit password-reset codes (hash stored).
+- **AiBriefing** — the cached AI headline + row order for an operator dashboard's "Today at a
+  glance", one doc per scope (`court:<id>` or `platform`), keyed by a `sourceHash` of the facts.
+  Derived like `reviewDigest`; holds no personal data.
 
 ## Auth & roles
 NextAuth credentials, JWT (`lib/auth.ts`). **Two providers by id**: `admin` (operators: ADMIN|OWNER)
@@ -106,8 +109,9 @@ and `player` (**any** active account — see the role rule below). Login callbac
   their existing account, the application goes straight to ONBOARDED, and `sendOwnerCourtAdded` tells
   them to sign in as usual and pick the new venue from the sidebar court switcher.
 - **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
-- **AI (Groq, 2026-12-04).** Both features switch off cleanly without `GROQ_API_KEY`
-  (`/api/health` reports `ai: stub`): search works by name as before and court pages show no summary.
+- **AI (Groq, 2026-12-04).** All three features switch off cleanly without `GROQ_API_KEY`
+  (`/api/health` reports `ai: stub`): search works by name as before, court pages show no summary,
+  and the operator briefing keeps its rows with a plain headline.
   - **Ask PickleWhere** (`/courts`): Enter, or the dropdown's Ask row, sends the sentence to
     `POST /api/ai/search`. City/type/sort/date land in their existing chips; budget, time of day
     (`isOpenDuring` vs operating hours) and amenity tags (`AMENITY_TAGS`, regexes over the free-text
@@ -119,12 +123,24 @@ and `player` (**any** active account — see the role rule below). Login callbac
   - **What players say** (court page): `refreshReviewDigest` runs inside `after()` in
     `POST /api/reviews`, so a review never waits on the AI; it skips the call when the hashed review
     set is unchanged. Needs ≥3 commented reviews. Backfill existing courts with `npm run ai:digests`.
+  - **Today at a glance** (owner + platform-admin dashboards): a header button with a count of what
+    needs them opens `BriefingDrawer`, a right-side panel (it sat inline at first and pushed the
+    dashboard down). `getBriefing()` (`lib/briefing.ts`) counts the rows from live records on every
+    render — payments to review (with clashes and games already played), games to mark played,
+    no payment method; new applications, expired invites, payments stuck >24h — each linking to its
+    page. **The AI writes only the headline and the row order, never a row.** It once reworded a
+    clash row into "approve one to free the 4:00 PM slot" for a 6 PM game, so rows stay
+    server-worded and a headline quoting any number or time absent from the facts is dropped
+    (`quotesOnlyFacts`). The rewrite runs in `after()`, cached per scope by fact hash and limited to
+    1 per 2 minutes and 40 a day per scope; the owner page's AutoRefresh shows it, the admin page
+    refreshes once (`RefreshSoon`). Owners get one only for a court whose `adminId` is theirs.
   - **Security rules (keep them):** the key is server-only (no `NEXT_PUBLIC_`; `lib/groq.ts` is
-    imported only by routes and scripts). Every call uses strict JSON-schema output **and** zod, then
+    imported only by server code: routes, `lib/briefing.ts` and scripts). Every call uses strict JSON-schema output **and** zod, then
     a value check (`sanitize` in the search route: city must be in the DB list, price 50–20,000,
     date 0–60 days out, keyword must appear in what the player typed; `clean` in the digest strips
     links/emails/phones/markup). Untrusted text goes in JSON-encoded and the prompts say to ignore
-    instructions in it. Only rating + comment text are sent for digests — no names. The search route
+    instructions in it. Only rating + comment text are sent for digests — no names — and the
+    briefing sends only counts, waits, times and court labels (no players, refs or contacts). The search route
     is same-origin only (`Sec-Fetch-Site`/`Origin`) and rate-limited per IP (8/min, 60/day), and all
     AI calls share a 900/day budget (`groq:day`). Logs carry the HTTP status only, never the text.
 
@@ -402,6 +418,21 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-04 — **Today at a glance: an AI briefing for owners and platform admins.** A button beside
+  the dashboard title (with a count of what needs them) opens a right-side panel listing what needs
+  them and what's new, each row a link to where it's handled. See "Today at a glance" under Key flows
+  for the safety design. New: `lib/briefing.ts`, `models/AiBriefing.ts`, `BriefingPanel` (server) +
+  `BriefingDrawer` (client), `RefreshSoon`; Booking gained `{createdAt}` and `{date,status}` indexes
+  for the platform-wide counts; the court page's Reviews section got an `#reviews` anchor.
+
+  Verified against local Docker Mongo with fake bookings, payments and an application:
+  - Authorization: 7/7 cases — only the real owner of a court or a platform admin gets a briefing;
+    a stranger, a player, a junk or NoSQL-style court id, or no court get none.
+  - Headlines: "Review 4 pending payments now; the next game starts at 4:00 PM." (owner) and
+    "Review the 1 new court application that has waited 2 days." (admin), shown after the refresh.
+  - Panel: focus lands on Close, Escape/backdrop close it, focus returns to the button, a row link
+    navigates; light + dark at 1280 and 375 with no overflow; dark contrast 8.66–14.66:1.
+  - type-check clean, lint 0 errors, build green (`/courts/[slug]` still ● with 60s ISR).
 - 2026-12-04 — **Tablet navbar.** At 768px the links and auth pills wrapped onto two lines. The full bar
   now starts at `lg` (1024px), with tighter link gaps until `xl`; tablets get the menu button, and the
   drawer uses the same 64px side padding as the logo above it. Checked at 768 and 1024 (worst-case labels
