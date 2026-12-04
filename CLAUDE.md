@@ -13,7 +13,8 @@ still appear as "discovery only" listings (visible, not bookable). Players can b
 ## Stack
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
 Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
-Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Vercel hosting + MongoDB Atlas (prod).
+Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Groq (AI search + review
+summaries, optional) · Vercel hosting + MongoDB Atlas (prod).
 
 ## Commands  (Node 20 is keg-only — prefix every command)
 ```bash
@@ -22,6 +23,7 @@ npm run dev | build | start | lint | type-check
 npm run seed           # demo data into MONGODB_URI (bookable courts + demo logins; their password is hard-coded in scripts/seed.ts)
 npm run import:courts   # PROD load: 51 real Cebu discovery courts + platform admin (ADMIN_EMAIL/PASSWORD)
 npm run migrate-users   # one-time: legacy admins+players → unified `users` collection
+npm run ai:digests      # write "What players say" for courts that already have reviews (needs GROQ_API_KEY; --force rewrites all)
 ```
 Local DB is **Docker Mongo** (`docker compose up -d` → Mongo 7 on :27017); switch `MONGODB_URI`
 in `.env.local`. Health: `/api/health` (DB + integration live/stub status). The Claude Preview
@@ -34,14 +36,14 @@ app/(public)/   home, /courts (search+map), /courts/[slug] (detail), /courts/[sl
                 /about, /help, /account (login, register), /owner/setup
 app/(admin)/admin/  login, (dashboard), applications, bookings, payments, slots (availability),
                     courts, courts/[id], owners
-app/api/        applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
+app/api/        ai/search, applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
                 blackouts(+/[id]), bookings(+/[id]), cities, courts(+/[id]), health,
                 owners(+/[id], /setup), payments(+/[id]), players, reviews, units(+/[id]), upload
 models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, PartnerApplication,
                 OtpToken, RateLimit
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
                 reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
-                apiError, logger, rateLimit, validation
+                apiError, logger, rateLimit, validation, groq, aiSearch, reviewDigest
 components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
                     Icon, SessionProvider
@@ -49,7 +51,7 @@ components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityMan
                     CourtPicker, LocationPicker,
                     CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
                     PaymentVerifyCard, SectionNav, UnitsManager
-scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts.json
+scripts/        seed, import-courts, migrate-users, test-email, generate-review-digests, data/cebu-courts.json
 ```
 
 ## Data model (key entities)
@@ -59,7 +61,9 @@ scripts/        seed, import-courts, migrate-users, test-email, data/cebu-courts
 - **Court** — a venue (name, slug, city, coordinates, photos, amenities, `isBookable`,
   `adminId`→owner, `paymentMethods[]` with QR images, legacy `gcashNumber/Name`). `rating` +
   `reviewCount` are a **denormalised cache DERIVED from Review** (recomputed on every review write,
-  `lib/reviews.ts`) — never set them by hand.
+  `lib/reviews.ts`) — never set them by hand. `reviewDigest` (AI "What players say": summary, ≤3
+  pros/cons, `basedOn`, `sourceHash`) is the same kind of derived cache (`lib/reviewDigest.ts`) and
+  is deliberately absent from the court PATCH allow-list.
 - **CourtUnit** — an individual playing court within a venue (label, surface, indoor, day/night
   `pricing`). A venue has ≥1 unit; bookings target a unit.
 - **Availability is DERIVED, not stored** — there is no Slot collection. `lib/availability.ts` +
@@ -102,6 +106,24 @@ and `player` (**any** active account — see the role rule below). Login callbac
   their existing account, the application goes straight to ONBOARDED, and `sendOwnerCourtAdded` tells
   them to sign in as usual and pick the new venue from the sidebar court switcher.
 - **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
+- **AI (Groq, 2026-12-04).** Both features switch off cleanly without `GROQ_API_KEY`
+  (`/api/health` reports `ai: stub`): search works by name as before and court pages show no summary.
+  - **Ask PickleWhere** (`/courts`): Enter, or the dropdown's Ask row, sends the sentence to
+    `POST /api/ai/search`. City/type/sort/date land in their existing chips; budget, time of day
+    (`isOpenDuring` vs operating hours) and amenity tags (`AMENITY_TAGS`, regexes over the free-text
+    amenity labels) filter the list **and the map's pins**. The understood filters show as removable
+    chips above the results. A `?q=` of 3+ words (the home hero) is asked on arrival.
+  - **What players say** (court page): `refreshReviewDigest` runs inside `after()` in
+    `POST /api/reviews`, so a review never waits on the AI; it skips the call when the hashed review
+    set is unchanged. Needs ≥3 commented reviews. Backfill existing courts with `npm run ai:digests`.
+  - **Security rules (keep them):** the key is server-only (no `NEXT_PUBLIC_`; `lib/groq.ts` is
+    imported only by routes and scripts). Every call uses strict JSON-schema output **and** zod, then
+    a value check (`sanitize` in the search route: city must be in the DB list, price 50–20,000,
+    date 0–60 days out, keyword must appear in what the player typed; `clean` in the digest strips
+    links/emails/phones/markup). Untrusted text goes in JSON-encoded and the prompts say to ignore
+    instructions in it. Only rating + comment text are sent for digests — no names. The search route
+    is same-origin only (`Sec-Fetch-Site`/`Origin`) and rate-limited per IP (8/min, 60/day), and all
+    AI calls share a 900/day budget (`groq:day`). Logs carry the HTTP status only, never the text.
 
 ## Design system
 **Polished tennis-club look** (redesigned 2026-07-01, away from the old neon neo-brutalism):
@@ -368,11 +390,29 @@ put every query ~220ms across the Pacific — pages make several queries, so loa
 GitHub repo auto-deploys `main`. Set env vars (Production scope): `MONGODB_URI` (Atlas, NOT
 localhost), `NEXTAUTH_SECRET`, `NEXTAUTH_URL` (the live URL — set after first deploy, then
 redeploy), `CLOUDINARY_*`, `MAILGUN_API_KEY`, `MAILGUN_DOMAIN` (mg.moodiary.dev, US region),
-`ADMIN_NOTIFY_EMAIL`. (Maps need **no** key — `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is gone.) `ADMIN_EMAIL/ADMIN_PASSWORD` are only for
+`ADMIN_NOTIFY_EMAIL`, `GROQ_API_KEY` (optional; `GROQ_MODEL` defaults to `openai/gpt-oss-20b`, and any
+override must support Groq's strict JSON-schema mode). (Maps need **no** key — `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` is gone.) `ADMIN_EMAIL/ADMIN_PASSWORD` are only for
 the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow `0.0.0.0/0`
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-04 — **AI with Groq (free tier): Ask PickleWhere search + "What players say".** No new
+  dependency: `lib/groq.ts` calls Groq's OpenAI-compatible endpoint with `fetch`, using
+  `openai/gpt-oss-20b`, the cheapest production model with strict JSON-schema mode. See "AI" under Key
+  flows for how it works and the security rules.
+
+  Verified against local Docker Mongo with a real key:
+  - Searches parse in 0.5–0.9s ("tonight" → today's evening, "this saturday" → the next date, "IT Park"
+    kept as a place name).
+  - A prompt-injection query returned no filters. A city not on the platform, ₱99,999 and a 2030 date
+    were all dropped.
+  - Too short/long → 400, cross-site or foreign Origin → 403, the 9th call in a minute → 429.
+  - In the browser at 375px: examples on focus, the Ask row, loading skeleton, chips (9 → 12 courts
+    when the price chip was removed), Clear.
+  - `npm run ai:digests` wrote all 12 local summaries. A posted review returned in 142ms, and the
+    summary was rewritten in the background within 6s; an identical re-post made no Groq call.
+  - Card contrast ≥ 7.9:1 in both themes. Build green; `/courts/[slug]` still ● with 60s ISR.
+  - Not verified on Vercel: production was still on `main` at the time.
 - 2026-11-27 — **Notification emails for every event that affects someone.** An audit found five
   silent events:
   1. An owner cancelling a booking told the player nothing. The cancel dialog asked owners to tell
