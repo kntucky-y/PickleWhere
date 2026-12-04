@@ -620,7 +620,13 @@ function SearchInner() {
       </div>
 
       {/* Floating overlay: top row (search + filters beside it), then the panel */}
-      <div className="pointer-events-none absolute inset-0 z-20 p-3 md:p-4 flex flex-col gap-3">
+      {/* Lifted above the mobile sheet while the dropdown is open: at the same
+          z-index the sheet comes later in the DOM and covered its lower rows. */}
+      <div
+        className={`pointer-events-none absolute inset-0 p-3 md:p-4 flex flex-col gap-3 ${
+          showSuggestions ? "z-40" : "z-20"
+        }`}
+      >
         {/* Top row: search on the left, filter chips alongside it */}
         <div className="shrink-0 flex flex-col md:flex-row md:items-center gap-2">
         {/* Search pill with live court typeahead */}
