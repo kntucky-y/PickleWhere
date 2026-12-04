@@ -45,9 +45,10 @@ const replyParser = z.object({
 /**
  * The summary is shown publicly, and a review could try to smuggle something
  * into it — so strip what it has no business carrying (links, emails, phone
- * numbers, markup) and cap the length at a word boundary.
+ * numbers, markup) and cap the length at a word boundary. Shared with the
+ * operator briefing, whose wording is shown the same way.
  */
-function clean(s: string, max: number) {
+export function clean(s: string, max: number) {
   const text = s
     .replace(/https?:\/\/\S+|www\.\S+/gi, "")
     .replace(/\S+@\S+\.\S+/g, "")
