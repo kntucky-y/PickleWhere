@@ -258,7 +258,7 @@ export function CourtReviews({
   }, [reviews, starFilter, sort]);
 
   return (
-    <section>
+    <section id="reviews" className="scroll-mt-24">
       <div className="flex items-end justify-between border-b-2 border-court-green pb-2 mb-6 gap-4 flex-wrap">
         <h2 className="font-headline-md text-headline-md text-deep-ink uppercase">Reviews</h2>
         {count > 0 && (
