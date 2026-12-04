@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { isCloudinaryConfigured, isMailgunConfigured } from "@/lib/env";
+import { isCloudinaryConfigured, isGroqConfigured, isMailgunConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +24,7 @@ export async function GET() {
       mailgun: isMailgunConfigured ? "live" : "stub",
       // OpenFreeMap needs no key, so the map is always live.
       maps: "live",
+      ai: isGroqConfigured ? "live" : "stub",
     },
     time: new Date().toISOString(),
   });
