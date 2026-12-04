@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { after } from "next/server";
 import { getAdminSession } from "@/lib/session";
+import { getBriefing, type BriefingUser } from "@/lib/briefing";
+import { BriefingPanel } from "@/components/admin/BriefingPanel";
 import {
   getAdminStats,
   getPendingPayments,
@@ -10,6 +13,7 @@ import {
 } from "@/lib/data";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AutoRefresh } from "@/components/shared/AutoRefresh";
+import { RefreshSoon } from "@/components/shared/RefreshSoon";
 import { Icon } from "@/components/shared/Icon";
 import { buttonClass } from "@/components/shared/ui/Button";
 import { StatusBadge, bookingStatus } from "@/components/admin/StatusBadge";
@@ -23,16 +27,19 @@ const paymentOf = (p: unknown): string | undefined =>
 
 export default async function AdminDashboard() {
   const session = await getAdminSession();
-  if (session!.user.role === "ADMIN") return <PlatformDashboard />;
+  if (session!.user.role === "ADMIN") return <PlatformDashboard user={session!.user} />;
 
   const courtId = session!.user.courtId!;
   const today = todayStr();
 
-  const [stats, pending, todayBookings] = await Promise.all([
+  const [stats, pending, todayBookings, brief] = await Promise.all([
     getAdminStats(courtId),
     getPendingPayments(courtId),
     getCourtBookings(courtId, { date: today }),
+    getBriefing(session!.user),
   ]);
+  // Rewording runs after the response; AutoRefresh shows it on the next poll.
+  if (brief?.refresh) after(brief.refresh);
   // First come, first served: show the earliest-placed booking first.
   pending.sort(
     (a, b) =>
@@ -42,8 +49,9 @@ export default async function AdminDashboard() {
   return (
     <AdminShell>
       <AutoRefresh />
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Dashboard</h1>
+        {brief && <BriefingPanel briefing={brief.briefing} />}
       </header>
 
       {/* Compact stats. On phones they come last: what needs doing (payments to
@@ -139,12 +147,14 @@ export default async function AdminDashboard() {
   );
 }
 
-async function PlatformDashboard() {
-  const [stats, courts, pendingApplications] = await Promise.all([
+async function PlatformDashboard({ user }: { user: BriefingUser }) {
+  const [stats, courts, pendingApplications, brief] = await Promise.all([
     getPlatformStats(),
     getAllCourts(),
     getPendingApplicationCount(),
+    getBriefing(user),
   ]);
+  if (brief?.refresh) after(brief.refresh);
 
   // "Listed" = visible on the platform (isActive); "Online booking" = accepting
   // bookings (isBookable).
@@ -156,9 +166,13 @@ async function PlatformDashboard() {
 
   return (
     <AdminShell>
-      <header>
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-deep-ink uppercase">Admin Dashboard</h1>
+        {brief && <BriefingPanel briefing={brief.briefing} />}
       </header>
+
+      {/* No AutoRefresh here, so fetch once more to pick up the new wording. */}
+      {brief?.refresh && <RefreshSoon />}
 
       <section className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
         <StatTile label="Listed courts" value={stats.totalCourts} icon="stadium" accentClass="text-court-green" href="/admin/courts" />
