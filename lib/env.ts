@@ -27,9 +27,15 @@ export const env = {
   // Inbox that receives "list your court" partner applications.
   ADMIN_NOTIFY_EMAIL: process.env.ADMIN_NOTIFY_EMAIL || "adminpicklewhere@gmail.com",
 
+  // Groq (AI search + review summaries). Server-only: never give it a
+  // NEXT_PUBLIC_ prefix, or the key ships to every browser.
+  GROQ_API_KEY: process.env.GROQ_API_KEY || "",
+  // The cheapest production model with strict JSON-schema output on Groq.
+  GROQ_MODEL: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
 } as const;
 
 export const isCloudinaryConfigured = Boolean(
   env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
 );
 export const isMailgunConfigured = Boolean(env.MAILGUN_API_KEY && env.MAILGUN_DOMAIN);
+export const isGroqConfigured = Boolean(env.GROQ_API_KEY);

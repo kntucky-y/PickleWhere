@@ -173,6 +173,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
             initialReviews={reviews}
             initialRating={court.rating}
             initialCount={court.reviewCount}
+            digest={court.reviewDigest}
           />
 
           <section>

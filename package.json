@@ -13,7 +13,8 @@
     "seed": "tsx scripts/seed.ts",
     "import:courts": "tsx scripts/import-courts.ts",
     "migrate-users": "tsx scripts/migrate-users.ts",
-    "drop-legacy": "tsx scripts/drop-legacy.ts"
+    "drop-legacy": "tsx scripts/drop-legacy.ts",
+    "ai:digests": "tsx scripts/generate-review-digests.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
