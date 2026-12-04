@@ -33,6 +33,7 @@ export interface CourtDTO {
   photos: string[];
   rating: number;
   reviewCount: number;
+  reviewDigest?: ReviewDigestDTO;
   contactName: string;
   contactPhone: string;
   contactEmail: string;
@@ -41,6 +42,15 @@ export interface CourtDTO {
   paymentMethods?: PaymentMethod[];
   isBookable: boolean;
   isActive: boolean;
+}
+
+/** AI-written "What players say" summary, cached on the court. */
+export interface ReviewDigestDTO {
+  summary: string;
+  pros: string[];
+  cons: string[];
+  basedOn: number;
+  generatedAt: string;
 }
 
 export interface ReviewDTO {

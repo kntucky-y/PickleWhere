@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
@@ -9,6 +9,9 @@ import { requirePlayer } from "@/lib/session";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { recomputeCourtRating } from "@/lib/reviews";
 import { apiHandler, parseJson } from "@/lib/apiError";
+import { isGroqConfigured } from "@/lib/env";
+import { refreshReviewDigest } from "@/lib/reviewDigest";
+import { logError } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +65,18 @@ export const POST = apiHandler(async (req: NextRequest) => {
   // Keep Court.rating / reviewCount in sync, then refresh the cached detail page.
   const { rating: avg, reviewCount } = await recomputeCourtRating(courtId);
   revalidatePath(`/courts/${court.slug}`);
+
+  // Rewrite "What players say" once the response has gone out, so posting a
+  // review never waits on the AI. Best-effort: a failure keeps the old summary.
+  if (isGroqConfigured) {
+    after(async () => {
+      try {
+        if ((await refreshReviewDigest(courtId)) !== "unchanged") revalidatePath(`/courts/${court.slug}`);
+      } catch (err) {
+        logError("review-digest", err, { courtId });
+      }
+    });
+  }
 
   return NextResponse.json({ review: serialize(review), rating: avg, reviewCount }, { status: 201 });
 });

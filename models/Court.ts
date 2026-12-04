@@ -17,6 +17,17 @@ export interface ICourt extends Document {
   photos: string[];
   rating: number;
   reviewCount: number;
+  /** AI summary of the reviews — a derived cache like rating (lib/reviewDigest.ts). */
+  reviewDigest?: {
+    summary: string;
+    pros: string[];
+    cons: string[];
+    /** How many commented reviews it was written from. */
+    basedOn: number;
+    /** Hash of the reviews it was written from, so an unchanged set isn't re-sent. */
+    sourceHash: string;
+    generatedAt: Date;
+  };
   contactName: string;
   contactPhone: string;
   contactEmail: string;
@@ -77,6 +88,20 @@ const CourtSchema = new Schema<ICourt>(
     photos: [{ type: String }],
     rating: { type: Number, default: 0 },
     reviewCount: { type: Number, default: 0 },
+    reviewDigest: {
+      type: new Schema(
+        {
+          summary: { type: String, required: true },
+          pros: [{ type: String }],
+          cons: [{ type: String }],
+          basedOn: { type: Number, required: true },
+          sourceHash: { type: String, required: true },
+          generatedAt: { type: Date, required: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     contactName: { type: String, default: "" },
     contactPhone: { type: String, default: "" },
     contactEmail: { type: String, default: "" },
