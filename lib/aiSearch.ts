@@ -23,16 +23,16 @@ export const TIME_KEYS = Object.keys(TIME_WINDOWS) as [TimeOfDay, ...TimeOfDay[]
  * lounge"…), so one tag covers every spelling.
  */
 export const AMENITY_TAGS = {
-  parking: { label: "Parking", icon: "local_parking", match: /park/i },
-  restrooms: { label: "Restrooms", icon: "wc", match: /restroom|toilet|\bcr\b/i },
-  showers: { label: "Showers", icon: "shower", match: /shower/i },
-  aircon: { label: "Air-conditioned", icon: "ac_unit", match: /\bair|aircon|a\/c/i },
-  lights: { label: "Night lights", icon: "lightbulb", match: /light|day\/night/i },
-  paddleRental: { label: "Paddle rental", icon: "pickleball", match: /paddle|racket|^rentals?$/i },
-  openPlay: { label: "Open play", icon: "groups", match: /open play|walk-in|queu/i },
-  food: { label: "Food & drinks", icon: "restaurant", match: /caf[eé]|food|drink|snack|coffee|kitchen|vending|meal/i },
-  covered: { label: "Covered courts", icon: "roofing", match: /covered (court|pavilion)|shaded/i },
-  coaching: { label: "Coaching", icon: "school", match: /coach/i },
+  parking: { label: "Parking", match: /park/i },
+  restrooms: { label: "Restrooms", match: /restroom|toilet|\bcr\b/i },
+  showers: { label: "Showers", match: /shower/i },
+  aircon: { label: "Air-conditioned", match: /\bair|aircon|a\/c/i },
+  lights: { label: "Night lights", match: /light|day\/night/i },
+  paddleRental: { label: "Paddle rental", match: /paddle|racket|^rentals?$/i },
+  openPlay: { label: "Open play", match: /open play|walk-in|queu/i },
+  food: { label: "Food & drinks", match: /caf[eé]|food|drink|snack|coffee|kitchen|vending|meal/i },
+  covered: { label: "Covered courts", match: /covered (court|pavilion)|shaded/i },
+  coaching: { label: "Coaching", match: /coach/i },
 } as const;
 export type AmenityTag = keyof typeof AMENITY_TAGS;
 export const AMENITY_KEYS = Object.keys(AMENITY_TAGS) as [AmenityTag, ...AmenityTag[]];

@@ -46,7 +46,7 @@ type AskFilters = {
   timeOfDay: TimeOfDay | null;
   amenities: AmenityTag[];
 };
-type AskChip = { key: string; label: string; icon: string; clear: () => void };
+type AskChip = { key: string; label: string; clear: () => void };
 
 const ALL_CITIES = "All Metro Cebu";
 const ASK_EXAMPLES = ["Indoor courts open tonight", "Cheapest courts with parking", "Paddle rental this Saturday morning"];
@@ -265,30 +265,29 @@ function SearchInner() {
   // state, so changing a chip in the top row updates these too.
   const askChips: AskChip[] = [];
   if (ask) {
-    if (city !== ALL_CITIES) askChips.push({ key: "city", label: city, icon: "location_on", clear: () => setCity(ALL_CITIES) });
+    if (city !== ALL_CITIES) askChips.push({ key: "city", label: city, clear: () => setCity(ALL_CITIES) });
     if (showingAsked && ask.keywords) {
-      askChips.push({ key: "keywords", label: ask.keywords, icon: "search", clear: () => setAsk({ ...ask, keywords: "" }) });
+      askChips.push({ key: "keywords", label: ask.keywords, clear: () => setAsk({ ...ask, keywords: "" }) });
     }
     if (type !== "all") {
-      askChips.push({ key: "type", label: type === "indoor" ? "Indoor" : "Outdoor", icon: "stadium", clear: () => setType("all") });
+      askChips.push({ key: "type", label: type === "indoor" ? "Indoor" : "Outdoor", clear: () => setType("all") });
     }
     if (ask.maxPrice !== null) {
-      askChips.push({ key: "price", label: `Up to ${peso(ask.maxPrice)}/hr`, icon: "payments", clear: () => setAsk({ ...ask, maxPrice: null }) });
+      askChips.push({ key: "price", label: `Up to ${peso(ask.maxPrice)}/hr`, clear: () => setAsk({ ...ask, maxPrice: null }) });
     }
-    if (date) askChips.push({ key: "date", label: shortDate(date), icon: "calendar_today", clear: () => setDate("") });
+    if (date) askChips.push({ key: "date", label: shortDate(date), clear: () => setDate("") });
     if (ask.timeOfDay) {
-      askChips.push({ key: "time", label: TIME_WINDOWS[ask.timeOfDay].label, icon: "schedule", clear: () => setAsk({ ...ask, timeOfDay: null }) });
+      askChips.push({ key: "time", label: TIME_WINDOWS[ask.timeOfDay].label, clear: () => setAsk({ ...ask, timeOfDay: null }) });
     }
     for (const t of ask.amenities) {
       askChips.push({
         key: t,
         label: AMENITY_TAGS[t].label,
-        icon: AMENITY_TAGS[t].icon,
         clear: () => setAsk({ ...ask, amenities: ask.amenities.filter((a) => a !== t) }),
       });
     }
     if (sort === "price" || sort === "price-desc") {
-      askChips.push({ key: "sort", label: sort === "price" ? "Cheapest first" : "Priciest first", icon: "tune", clear: () => setSort("rating") });
+      askChips.push({ key: "sort", label: sort === "price" ? "Cheapest first" : "Priciest first", clear: () => setSort("rating") });
     }
   }
   const listPending = asking || awaitingList;
@@ -431,19 +430,19 @@ function SearchInner() {
         </div>
 
         {/* What the Ask understood. Each chip removes just that filter, so a
-            wrong guess costs one tap instead of a retype. */}
+            wrong guess costs one tap instead of a retype. Sentence case with no
+            per-chip icons: uppercase with icons wrapped six filters to four rows. */}
         {askChips.length > 0 && !asking && (
           <div className="mt-3 flex items-start gap-2">
-            <Icon name="auto_awesome" className="text-[18px] text-court-green mt-1 shrink-0" />
-            <ul aria-label="Filters from your search" className="flex flex-wrap items-center gap-1.5 min-w-0">
+            <Icon name="auto_awesome" className="mt-1 shrink-0 text-[18px] text-court-green" />
+            <ul aria-label="Filters from your search" className="flex min-w-0 flex-wrap items-center gap-1.5">
               {askChips.map((chip, i) => (
                 <li
                   key={chip.key}
                   style={{ animationDelay: `${i * 70}ms` }}
-                  className="animate-card-in inline-flex items-center gap-1 rounded-full border border-court-green/30 bg-lime-soft text-court-green pl-2.5 pr-0.5 font-label-bold text-label-bold uppercase"
+                  className="animate-card-in inline-flex items-center rounded-full border border-court-green/30 bg-lime-soft pl-3 pr-0.5 font-body-md text-[13px] font-semibold text-court-green"
                 >
-                  <Icon name={chip.icon} className="text-[15px]" />
-                  <span className="max-w-[160px] truncate">{chip.label}</span>
+                  <span className="max-w-[150px] truncate">{chip.label}</span>
                   <button
                     onClick={chip.clear}
                     aria-label={`Remove ${chip.label}`}
@@ -456,9 +455,9 @@ function SearchInner() {
               <li style={{ animationDelay: `${askChips.length * 70}ms` }} className="animate-card-in">
                 <button
                   onClick={clearAsk}
-                  className="rounded-full px-2.5 py-1 font-label-bold text-label-bold uppercase text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-deep-ink"
+                  className="rounded-full px-2.5 py-0.5 font-body-md text-[13px] font-semibold text-on-surface-variant underline-offset-2 transition-colors duration-200 hover:bg-surface-container hover:text-deep-ink"
                 >
-                  Clear
+                  Clear all
                 </button>
               </li>
             </ul>
