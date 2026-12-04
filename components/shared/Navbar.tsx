@@ -46,8 +46,10 @@ export function Navbar() {
   const overlay = isHome && !scrolled && !open;
 
   // Shared outline-pill style for the two auth buttons (Player + Operator login).
+  // The full bar needs ~800px with both pills, so tablets get the menu button
+  // until lg: at md the links and pills wrapped onto two lines.
   const outlinePill = cn(
-    "hidden md:inline-flex rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
+    "hidden lg:inline-flex whitespace-nowrap rounded-full font-button-text text-button-text uppercase px-4 py-2 border transition-colors",
     overlay ? "border-white/70 text-white hover:bg-surface-container-lowest hover:text-court-green" : "border-deep-ink text-deep-ink hover:bg-surface-container"
   );
 
@@ -62,14 +64,14 @@ export function Navbar() {
       )}
     >
       <div className="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-container-max mx-auto">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center gap-6 xl:gap-8">
           <Link
             href="/"
             className={cn("font-display-lg text-headline-md uppercase tracking-tighter", overlay ? "text-white" : "text-court-green")}
           >
             PickleWhere
           </Link>
-          <div className="hidden md:flex gap-6 items-center">
+          <div className="hidden lg:flex gap-4 xl:gap-6 items-center">
             {links.map((l) => (
               <Link
                 key={l.href}
@@ -77,7 +79,7 @@ export function Navbar() {
                 className={cn(
                   // pt-2 balances the pb-1 + border-b-4 (8px) below, so the link
                   // text is vertically centered with the logo, not pushed up.
-                  "font-label-bold text-label-bold uppercase pt-2 pb-1 transition-colors duration-200 flex items-center gap-1 border-b-4 border-transparent",
+                  "whitespace-nowrap font-label-bold text-label-bold uppercase pt-2 pb-1 transition-colors duration-200 flex items-center gap-1 border-b-4 border-transparent",
                   overlay
                     ? isActive(l.href)
                       ? "text-white border-pickle-volt"
@@ -95,7 +97,7 @@ export function Navbar() {
         <div className="flex items-center gap-2 md:gap-4">
           <ThemeToggle className={overlay ? "text-white hover:bg-white/10 hover:text-white" : undefined} />
           {isPlayer ? (
-            <Link href="/account" className={cn(buttonClass("accent", "sm"), "hidden md:inline-flex")}>
+            <Link href="/account" className={cn(buttonClass("accent", "sm"), "hidden lg:inline-flex whitespace-nowrap")}>
               <Icon name="person" className="text-base" /> My Account
             </Link>
           ) : isOperator ? (
@@ -130,7 +132,7 @@ export function Navbar() {
               the glyph on the page edge and the navbar height unchanged. */}
           <button
             className={cn(
-              "md:hidden inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-full transition-colors",
+              "lg:hidden inline-flex items-center justify-center w-11 h-11 -my-2 -mr-2 rounded-full transition-colors",
               overlay ? "text-white hover:bg-white/10" : "text-court-green hover:bg-surface-container"
             )}
             onClick={() => setOpen((o) => !o)}
@@ -142,7 +144,7 @@ export function Navbar() {
         </div>
       </div>
       {open && (
-        <div className="md:hidden border-t border-outline-variant bg-background px-margin-mobile py-3 flex flex-col">
+        <div className="lg:hidden border-t border-outline-variant bg-background px-margin-mobile md:px-margin-desktop py-3 flex flex-col">
           {links.map((l) => (
             <Link
               key={l.href}

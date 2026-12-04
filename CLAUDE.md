@@ -188,6 +188,9 @@ brand colour vanished on the dark hero/footer/brand bands. `Button`/`buttonClass
 and a 0.97 press scale (`motion-safe:`), the `ease-soft` curve, and 44px small buttons on phones.
 **Responsive type:** page titles are `text-headline-lg-mobile md:text-headline-lg` (32→48px) and display
 heroes `text-headline-lg-mobile md:text-display-lg` (32→80px) — 48/80px on a phone overflowed `/about`.
+**Navbar breakpoint is `lg`, not `md`:** the full bar (3 links + theme toggle + 2 auth pills) needs
+~800px, so at 768 it wrapped onto two lines; below 1024 it's the menu button and drawer. Its longest
+state (an owner browsing as a player: My Account + Switch to Court Owner) still fits on one line at 1024.
 **Full-screen pages:** put `pw-fullscreen` on the page root (and its Suspense fallback). The public
 layout's `:has(.pw-fullscreen)` rules make the shell exactly `h-dvh` and hide the footer — pure CSS, so
 the prerendered HTML is already right. `/courts` uses it. Only the map goes edge to edge: the navbar
@@ -399,6 +402,10 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-04 — **Tablet navbar.** At 768px the links and auth pills wrapped onto two lines. The full bar
+  now starts at `lg` (1024px), with tighter link gaps until `xl`; tablets get the menu button, and the
+  drawer uses the same 64px side padding as the logo above it. Checked at 768 and 1024 (worst-case labels
+  included) and 1280; phones are unchanged.
 - 2026-12-04 — **AI with Groq (free tier): Ask PickleWhere search + "What players say".** No new
   dependency: `lib/groq.ts` calls Groq's OpenAI-compatible endpoint with `fetch`, using
   `openai/gpt-oss-20b`, the cheapest production model with strict JSON-schema mode. See "AI" under Key
