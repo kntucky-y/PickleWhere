@@ -113,6 +113,9 @@ and `player` (**any** active account — see the role rule below). Login callbac
     (`isOpenDuring` vs operating hours) and amenity tags (`AMENITY_TAGS`, regexes over the free-text
     amenity labels) filter the list **and the map's pins**. The understood filters show as removable
     chips above the results. A `?q=` of 3+ words (the home hero) is asked on arrival.
+    **Gotcha: never let the model compute a date.** It returns a `day` word (today/tomorrow/a
+    weekday/weekend) and `resolveDay()` turns it into a Cebu date; left to the model, "this saturday"
+    came back as a Wednesday. Only a calendar date the player typed passes through as `date`.
   - **What players say** (court page): `refreshReviewDigest` runs inside `after()` in
     `POST /api/reviews`, so a review never waits on the AI; it skips the call when the hashed review
     set is unchanged. Needs ≥3 commented reviews. Backfill existing courts with `npm run ai:digests`.
@@ -413,6 +416,11 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
     summary was rewritten in the background within 6s; an identical re-post made no Groq call.
   - Card contrast ≥ 7.9:1 in both themes. Build green; `/courts/[slug]` still ● with 60s ISR.
   - Not verified on Vercel: production was still on `main` at the time.
+
+  Polish before merging: the search dropdown slid under the phone results sheet (overlay now z-40
+  while open), six asked filters wrapped to four rows of chips (now sentence case, no icons, three
+  rows), and day words are resolved on the server (see the gotcha above). Re-checked at 375, 768 and
+  1280px in both themes; chip text 7.1:1 in dark.
 - 2026-11-27 — **Notification emails for every event that affects someone.** An audit found five
   silent events:
   1. An owner cancelling a booking told the player nothing. The cancel dialog asked owners to tell
