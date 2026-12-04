@@ -15,12 +15,48 @@ import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
 import { BookmarkButton } from "@/components/shared/BookmarkButton";
 import { CompareModal } from "@/components/shared/CompareModal";
 import { useCompareStore } from "@/store/bookmarks";
+import { Spinner } from "@/components/shared/ui/Spinner";
+import { buttonClass } from "@/components/shared/ui/Button";
+import {
+  AMENITY_TAGS,
+  TIME_WINDOWS,
+  aiSearchResultSchema,
+  hasAmenity,
+  isEmptyResult,
+  isOpenDuring,
+  type AmenityTag,
+  type TimeOfDay,
+} from "@/lib/aiSearch";
 
 type Court = CourtDTO & { distanceKm?: number };
 type CourtType = "all" | "indoor" | "outdoor";
 type Sort = "rating" | "price" | "price-desc" | "distance";
 
+/**
+ * Filters "Ask PickleWhere" read from a sentence that Find Courts has no chip
+ * for. City, type, sort and date go straight into their own chips instead.
+ * `query` is the sentence itself: while the search box still shows it, the text
+ * match uses `keywords` (the place name the AI picked out) rather than the
+ * whole sentence, which would match nothing.
+ */
+type AskFilters = {
+  query: string;
+  keywords: string;
+  maxPrice: number | null;
+  timeOfDay: TimeOfDay | null;
+  amenities: AmenityTag[];
+};
+type AskChip = { key: string; label: string; icon: string; clear: () => void };
+
 const ALL_CITIES = "All Metro Cebu";
+const ASK_EXAMPLES = ["Indoor courts open tonight", "Cheapest courts with parking", "Paddle rental this Saturday morning"];
+
+/** "2026-12-06" → "Sat, Dec 6", read as a calendar date so no timezone shifts it. */
+function shortDate(d: string) {
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${d}T00:00:00Z`)
+  );
+}
 
 function SearchInner() {
   const sp = useSearchParams();
@@ -57,6 +93,22 @@ function SearchInner() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // "Ask PickleWhere": the search box also takes a plain-English sentence when
+  // the AI is switched on (GROQ_API_KEY set on the server).
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [ask, setAsk] = useState<AskFilters | null>(null);
+  // An answer that changes the server-side filters refetches the list; until
+  // that lands, keep the skeleton up so stale courts don't flash in between.
+  const [awaitingList, setAwaitingList] = useState(false);
+
+  useEffect(() => {
+    axios
+      .get("/api/ai/search")
+      .then(({ data }) => setAiEnabled(Boolean(data.enabled)))
+      .catch(() => {});
+  }, []);
+
   const onCompareToggle = useCallback(
     (id: string) => {
       if (!compared.includes(id) && compared.length >= 3) {
@@ -88,6 +140,7 @@ function SearchInner() {
       toast.error("Couldn't load courts. Check your connection and try again.");
     } finally {
       setLoading(false);
+      setAwaitingList(false);
     }
   }, [city, type, sort]);
 
@@ -120,22 +173,125 @@ function SearchInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMobile]);
 
+  // True while the search box still holds the sentence that was asked.
+  const showingAsked = ask !== null && q.trim() === ask.query;
+
+  // Filters from an Ask that the server doesn't apply. These also decide the
+  // map's pins, so the map shows what the player asked for.
+  const askedCourts = useMemo(() => {
+    if (!ask) return courts;
+    return courts.filter((c) => {
+      if (ask.maxPrice !== null && c.pricePerHour > ask.maxPrice) return false;
+      if (ask.timeOfDay && c.operatingHours && !isOpenDuring(c.operatingHours, ask.timeOfDay)) return false;
+      return ask.amenities.every((t) => hasAmenity(c.amenities ?? [], t));
+    });
+  }, [courts, ask]);
+
   // Client-side text match so the list + typeahead react instantly.
+  const needle = (showingAsked ? ask.keywords : q).trim().toLowerCase();
   const filteredCourts = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return courts;
-    return courts.filter((c) =>
+    if (!needle) return askedCourts;
+    return askedCourts.filter((c) =>
       [c.name, c.city, c.municipality, c.address]
         .filter(Boolean)
         .some((f) => f.toLowerCase().includes(needle))
     );
-  }, [courts, q]);
+  }, [askedCourts, needle]);
 
   // Only surface a handful of matches in the dropdown.
   const suggestions = useMemo(
-    () => (q.trim() ? filteredCourts.slice(0, 7) : []),
-    [q, filteredCourts]
+    () => (q.trim() && !showingAsked ? filteredCourts.slice(0, 7) : []),
+    [q, showingAsked, filteredCourts]
   );
+  const canAsk = aiEnabled && q.trim().length >= 2 && !showingAsked && !asking;
+
+  async function askPickleWhere(text: string) {
+    const query = text.trim();
+    if (!aiEnabled || query.length < 2 || asking) return;
+    setQ(query);
+    setShowSuggestions(false);
+    setAsking(true);
+    try {
+      const { data } = await axios.post("/api/ai/search", { query });
+      // The server already checked this; parsing again keeps the page typed.
+      const r = aiSearchResultSchema.parse(data.result);
+      if (isEmptyResult(r)) {
+        setAsk(null);
+        toast("Couldn't pick out any filters from that, so it's matching court names instead.");
+        return;
+      }
+      const nextCity = r.city ?? ALL_CITIES;
+      const nextType: CourtType = r.type ?? "all";
+      const nextSort: Sort = r.sort ?? "rating";
+      if (nextCity !== city || nextType !== type || nextSort !== sort) setAwaitingList(true);
+      setCity(nextCity);
+      setType(nextType);
+      setSort(nextSort);
+      setDate(r.date ?? "");
+      setAsk({
+        query,
+        keywords: r.keywords ?? "",
+        maxPrice: r.maxPrice,
+        timeOfDay: r.timeOfDay,
+        amenities: r.amenities,
+      });
+      setTopId(undefined);
+      setActiveId(undefined);
+      if (isMobile) revealSheet();
+      else setShowPanel(true);
+      listRef.current?.scrollTo({ top: 0 });
+    } catch (e) {
+      const status = axios.isAxiosError(e) ? e.response?.status : undefined;
+      toast.error(
+        status === 429
+          ? "That's a lot of questions. Give it a minute, then ask again."
+          : "Smart search isn't available right now, so it's matching court names instead."
+      );
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  function clearAsk() {
+    setAsk(null);
+    setQ("");
+    setCity(ALL_CITIES);
+    setType("all");
+    setSort("rating");
+    setDate("");
+  }
+
+  // What the Ask understood, as removable chips. Built from the live filter
+  // state, so changing a chip in the top row updates these too.
+  const askChips: AskChip[] = [];
+  if (ask) {
+    if (city !== ALL_CITIES) askChips.push({ key: "city", label: city, icon: "location_on", clear: () => setCity(ALL_CITIES) });
+    if (showingAsked && ask.keywords) {
+      askChips.push({ key: "keywords", label: ask.keywords, icon: "search", clear: () => setAsk({ ...ask, keywords: "" }) });
+    }
+    if (type !== "all") {
+      askChips.push({ key: "type", label: type === "indoor" ? "Indoor" : "Outdoor", icon: "stadium", clear: () => setType("all") });
+    }
+    if (ask.maxPrice !== null) {
+      askChips.push({ key: "price", label: `Up to ${peso(ask.maxPrice)}/hr`, icon: "payments", clear: () => setAsk({ ...ask, maxPrice: null }) });
+    }
+    if (date) askChips.push({ key: "date", label: shortDate(date), icon: "calendar_today", clear: () => setDate("") });
+    if (ask.timeOfDay) {
+      askChips.push({ key: "time", label: TIME_WINDOWS[ask.timeOfDay].label, icon: "schedule", clear: () => setAsk({ ...ask, timeOfDay: null }) });
+    }
+    for (const t of ask.amenities) {
+      askChips.push({
+        key: t,
+        label: AMENITY_TAGS[t].label,
+        icon: AMENITY_TAGS[t].icon,
+        clear: () => setAsk({ ...ask, amenities: ask.amenities.filter((a) => a !== t) }),
+      });
+    }
+    if (sort === "price" || sort === "price-desc") {
+      askChips.push({ key: "sort", label: sort === "price" ? "Cheapest first" : "Priciest first", icon: "tune", clear: () => setSort("rating") });
+    }
+  }
+  const listPending = asking || awaitingList;
 
   // The pin/suggestion-selected court floats to the top of the list.
   const orderedCourts = useMemo(() => {
@@ -248,21 +404,79 @@ function SearchInner() {
     }
   }, [loading, filteredCourts]);
 
+  // A sentence typed into the home page search arrives the same way (?q=). Once
+  // we know the AI is on, ask it instead of matching the sentence as a name.
+  const didAutoAsk = useRef(false);
+  useEffect(() => {
+    const initial = initialQ.current.trim();
+    if (didAutoAsk.current || !aiEnabled || initial.split(/\s+/).length < 3) return;
+    didAutoAsk.current = true;
+    void askPickleWhere(initial);
+    // Runs once, when the AI status arrives; askPickleWhere reads current state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiEnabled]);
+
   // Shared results (header + list). Rendered in the desktop panel OR the mobile
   // sheet — never both (gated by isMobile) so images load once.
   const results = (
     <>
-      <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3 flex items-center justify-between">
-        <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
-          {loading ? "Searching…" : `${orderedCourts.length} Courts`}
-        </h1>
-        <span className="font-label-bold text-label-bold uppercase text-on-surface-variant">
-          {city !== ALL_CITIES ? city : "Metro Cebu"}
-        </span>
+      <div className="shrink-0 bg-surface border-b border-outline-variant px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-headline-md text-[18px] uppercase text-deep-ink">
+            {asking ? "Reading your search…" : loading || awaitingList ? "Searching…" : `${orderedCourts.length} Courts`}
+          </h1>
+          <span className="font-label-bold text-label-bold uppercase text-on-surface-variant truncate">
+            {city !== ALL_CITIES ? city : "Metro Cebu"}
+          </span>
+        </div>
+
+        {/* What the Ask understood. Each chip removes just that filter, so a
+            wrong guess costs one tap instead of a retype. */}
+        {askChips.length > 0 && !asking && (
+          <div className="mt-3 flex items-start gap-2">
+            <Icon name="auto_awesome" className="text-[18px] text-court-green mt-1 shrink-0" />
+            <ul aria-label="Filters from your search" className="flex flex-wrap items-center gap-1.5 min-w-0">
+              {askChips.map((chip, i) => (
+                <li
+                  key={chip.key}
+                  style={{ animationDelay: `${i * 70}ms` }}
+                  className="animate-card-in inline-flex items-center gap-1 rounded-full border border-court-green/30 bg-lime-soft text-court-green pl-2.5 pr-0.5 font-label-bold text-label-bold uppercase"
+                >
+                  <Icon name={chip.icon} className="text-[15px]" />
+                  <span className="max-w-[160px] truncate">{chip.label}</span>
+                  <button
+                    onClick={chip.clear}
+                    aria-label={`Remove ${chip.label}`}
+                    className="grid h-6 w-6 place-items-center rounded-full transition-colors duration-200 hover:bg-court-green/15"
+                  >
+                    <Icon name="close" className="text-[14px]" />
+                  </button>
+                </li>
+              ))}
+              <li style={{ animationDelay: `${askChips.length * 70}ms` }} className="animate-card-in">
+                <button
+                  onClick={clearAsk}
+                  className="rounded-full px-2.5 py-1 font-label-bold text-label-bold uppercase text-on-surface-variant transition-colors duration-200 hover:bg-surface-container hover:text-deep-ink"
+                >
+                  Clear
+                </button>
+              </li>
+            </ul>
+          </div>
+        )}
       </div>
 
-      <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        {loading && courts.length === 0 &&
+      {/* Screen readers hear the outcome of an Ask without hunting for it. */}
+      <p className="sr-only" aria-live="polite">
+        {asking
+          ? "Reading your search"
+          : ask && !loading && !awaitingList
+          ? `${orderedCourts.length} courts match your search`
+          : ""}
+      </p>
+
+      <div ref={listRef} aria-busy={listPending || loading} className="flex-1 overflow-y-auto p-4 space-y-4">
+        {(listPending || (loading && courts.length === 0)) &&
           Array.from({ length: 5 }).map((_, i) => (
             <div key={`sk-${i}`} className="rounded-2xl border border-outline-variant bg-surface-container-lowest animate-pulse">
               <div className="h-36 bg-surface-variant rounded-t-2xl" />
@@ -274,13 +488,23 @@ function SearchInner() {
             </div>
           ))}
 
-        {!loading && orderedCourts.length === 0 && (
-          <p className="font-body-md text-body-md text-on-surface-variant text-center py-12">
-            No courts match your search. Try widening it.
-          </p>
+        {!loading && !listPending && orderedCourts.length === 0 && (
+          <div className="text-center py-12 px-2">
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              {askChips.length > 0
+                ? "No courts match all of that. Try removing a filter above."
+                : "No courts match your search. Try widening it."}
+            </p>
+            {/* A sentence typed without pressing Enter matches no names; offer the Ask. */}
+            {canAsk && (
+              <button onClick={() => askPickleWhere(q)} className={buttonClass("accent", "sm", "mt-4")}>
+                <Icon name="auto_awesome" className="text-base" /> Ask PickleWhere
+              </button>
+            )}
+          </div>
         )}
 
-        {orderedCourts.map((c, i) => {
+        {!listPending && orderedCourts.map((c, i) => {
           const courtHref = `/courts/${c.slug}${date ? `?date=${date}` : ""}`;
           const active = activeId === c._id;
           return (
@@ -384,7 +608,7 @@ function SearchInner() {
           mobile, beside the results panel on desktop. */}
       <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-right]:top-32 max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-auto max-md:[&_.pw-map-fallback]:content-start max-md:[&_.pw-map-fallback]:pt-36 md:[&_.pw-map-fallback]:pl-[432px]">
         <CourtMap
-          courts={courts}
+          courts={askedCourts}
           activeId={activeId}
           focusId={focusId}
           onSelect={setActiveId}
@@ -402,7 +626,11 @@ function SearchInner() {
         {/* Search pill with live court typeahead */}
         <div ref={searchRef} className="pointer-events-auto relative w-full md:w-[400px] md:shrink-0">
           <div className="flex items-center gap-2 bg-surface rounded-full px-4 py-3 shadow-hard-lg">
-            <Icon name="search" className="text-court-green" />
+            {asking ? (
+              <Spinner className="h-5 w-5 m-0.5 text-court-green" />
+            ) : (
+              <Icon name="search" className="text-court-green" />
+            )}
             <input
               value={q}
               onChange={(e) => {
@@ -410,9 +638,17 @@ function SearchInner() {
                 setShowSuggestions(true);
                 setTopId(undefined);
               }}
-              onFocus={() => q.trim() && setShowSuggestions(true)}
-              placeholder="Search courts or areas…"
-              aria-label="Search courts or areas"
+              onFocus={() => (q.trim() || aiEnabled) && setShowSuggestions(true)}
+              onKeyDown={(e) => {
+                // Enter asks when the AI is on; otherwise it opens the top name match.
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                if (canAsk) askPickleWhere(q);
+                else if (suggestions[0]) selectSuggestion(suggestions[0]._id);
+              }}
+              enterKeyHint="search"
+              placeholder={aiEnabled ? "Search or ask PickleWhere…" : "Search courts or areas…"}
+              aria-label={aiEnabled ? "Search courts, or describe what you want" : "Search courts or areas"}
               className="w-full bg-transparent border-none focus:ring-0 outline-none font-body-md text-body-md text-deep-ink placeholder:text-on-surface-variant/60"
             />
             {q && (
@@ -429,29 +665,72 @@ function SearchInner() {
             )}
           </div>
 
-          {/* Typeahead: only the matching courts, click to zoom the map */}
-          {showSuggestions && suggestions.length > 0 && (
-            <ul className="absolute left-0 right-0 top-full mt-2 z-30 bg-surface rounded-2xl shadow-hard-lg overflow-hidden max-h-[50vh] overflow-y-auto">
-              {suggestions.map((c) => (
-                <li key={c._id} className="border-b border-outline-variant last:border-0">
-                  <button
-                    onClick={() => selectSuggestion(c._id)}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-container transition-colors"
-                  >
-                    <Icon name="location_on" className="text-court-green shrink-0" />
-                    <span className="flex-1 min-w-0">
-                      <span className="block font-label-bold text-label-bold uppercase text-deep-ink truncate">
-                        {c.name}
-                      </span>
-                      <span className="block font-body-md text-[13px] text-on-surface-variant truncate">
-                        {c.city} • {peso(c.pricePerHour)}/hr
-                      </span>
-                    </span>
-                    <Icon name="north_east" className="text-on-surface-variant shrink-0 text-base" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {/* Dropdown: the Ask row (or example questions on an empty box), then
+              the matching courts — click one to zoom the map. */}
+          {showSuggestions && (canAsk || suggestions.length > 0 || (aiEnabled && !q.trim())) && (
+            <div className="absolute left-0 right-0 top-full mt-2 z-30 bg-surface rounded-2xl shadow-hard-lg overflow-hidden max-h-[50vh] overflow-y-auto">
+              {canAsk && (
+                <button
+                  onClick={() => askPickleWhere(q)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left bg-lime-soft/50 hover:bg-lime-soft transition-colors duration-200 border-b border-outline-variant"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-pickle-volt text-deep-ink-fixed">
+                    <Icon name="auto_awesome" className="text-[18px]" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-label-bold text-label-bold uppercase text-court-green">Ask PickleWhere</span>
+                    <span className="block font-body-md text-[14px] text-deep-ink truncate">“{q.trim()}”</span>
+                  </span>
+                  <kbd className="hidden md:inline-flex shrink-0 rounded-md border border-outline-variant bg-surface-container-lowest px-1.5 py-0.5 font-label-bold text-[11px] text-on-surface-variant">
+                    Enter
+                  </kbd>
+                </button>
+              )}
+
+              {aiEnabled && !q.trim() && (
+                <div className="px-4 pt-3 pb-4">
+                  <p className="flex items-center gap-1.5 font-label-bold text-label-bold uppercase text-on-surface-variant mb-2.5">
+                    <Icon name="auto_awesome" className="text-[16px] text-court-green" /> Try asking
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {ASK_EXAMPLES.map((ex, i) => (
+                      <button
+                        key={ex}
+                        onClick={() => askPickleWhere(ex)}
+                        style={{ animationDelay: `${i * 70}ms` }}
+                        className="animate-card-in rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-body-md text-[14px] text-deep-ink transition-colors duration-200 hover:border-court-green hover:bg-lime-soft hover:text-court-green"
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {suggestions.length > 0 && (
+                <ul>
+                  {suggestions.map((c) => (
+                    <li key={c._id} className="border-b border-outline-variant last:border-0">
+                      <button
+                        onClick={() => selectSuggestion(c._id)}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-container transition-colors"
+                      >
+                        <Icon name="location_on" className="text-court-green shrink-0" />
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-label-bold text-label-bold uppercase text-deep-ink truncate">
+                            {c.name}
+                          </span>
+                          <span className="block font-body-md text-[13px] text-on-surface-variant truncate">
+                            {c.city} • {peso(c.pricePerHour)}/hr
+                          </span>
+                        </span>
+                        <Icon name="north_east" className="text-on-surface-variant shrink-0 text-base" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
 
