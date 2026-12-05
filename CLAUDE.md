@@ -437,6 +437,33 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-05 — **Booking slots load faster, and a venue with no courts no longer spins forever.**
+  Reported as "the available slots are loading so long". The slot grids waited on two client
+  requests in a row: `/api/units`, then `/api/availability`. Each could be a cold start that has
+  to connect to Atlas, and neither could start until the page had hydrated (~1.5s). Warm in
+  production, slots appeared about 2s after navigation.
+  - **Court page:** `BookingBox` now gets `units` from the page's own render, so it fetches only
+    the slots, once, and waits for the `?date=` read so a deep link doesn't fetch twice.
+  - **Book page:** rendered per request anyway, so it loads the units and the first day's slots on
+    the server and passes them to `BookingForm`. The hours and the court page's selection are in
+    the HTML, and the form fetches only when the player changes day or court.
+  - **`getUnitAvailability`:** the court, bookings and blackouts queries now run together, so 2
+    database round trips instead of 3, and it reads only the fields it uses.
+  - **Bug:** a bookable venue with no units never fired the slot request, so its skeleton spun
+    forever. That's what production's Warehouse Sports Club
+    (`/courts/kitchenline-pickleball-center`) showed. Both views now say the venue hasn't added
+    its courts and show its phone number. Its owner still needs to add a unit in Court Profile.
+  - **Trade-off:** the court page's units are its ISR copy, up to 60s old, the same as the
+    "Courts at this Venue" list. A unit archived in that window shows no slots.
+
+  Verified locally:
+  - Court page: one availability request, for the deep-linked day.
+  - Book page: zero API requests on load, with the slots and the 3–5 PM selection in the HTML.
+    Changing day refetches, and going back refetches.
+  - A venue whose units were hidden (local data, restored after) shows the message on both
+    pages.
+  - The chat's booking proposal still prices correctly.
+  - type-check clean, lint 0 errors, build green (`/courts/[slug]` still ● with 60s ISR).
 - 2026-12-05 — **`POST /api/bookings` no longer books a hidden court or an archived unit.** It loaded
   both with `findById` and checked only `isBookable`, so a hand-made request could still book a court
   a platform admin had hidden (`Court.isActive:false` with `isBookable` still true). An archived unit
