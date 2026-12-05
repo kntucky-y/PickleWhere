@@ -32,29 +32,44 @@ const formSchema = z.object({
 });
 type FormValues = z.infer<typeof formSchema>;
 
+/**
+ * `units` and `initialSlots` (for `initialUnitId` on `initialDate`) are loaded by
+ * the page on the server, so the hours are in the HTML. The form only fetches
+ * slots again when the player picks another day or court.
+ */
 export function BookingForm({
   court,
+  units,
+  initialSlots,
   initialDate,
   initialUnitId,
   initialSlotId,
   initialDuration,
 }: {
   court: CourtDTO;
-  initialDate?: string;
+  units: CourtUnitDTO[];
+  initialSlots: SlotDTO[];
+  initialDate: string;
   initialUnitId?: string;
   initialSlotId?: string;
   initialDuration?: number;
 }) {
   const router = useRouter();
   const today = todayStr();
-  const [date, setDate] = useState(initialDate && initialDate >= today ? initialDate : today);
-  const [units, setUnits] = useState<CourtUnitDTO[]>([]);
+  const [date, setDate] = useState(initialDate >= today ? initialDate : today);
   const [unitId, setUnitId] = useState<string | undefined>(initialUnitId);
-  const [slots, setSlots] = useState<SlotDTO[]>([]);
+  const [slots, setSlots] = useState<SlotDTO[]>(initialSlots);
+  // The selection passed from the court page (start slot + hours), rebuilt from
+  // the server's slots so it's there on first paint.
+  const [initialRange] = useState(() =>
+    initialSlotId ? rangeFromStart(initialSlots, initialSlotId, initialDuration && initialDuration > 0 ? initialDuration : 1) : []
+  );
   // Contiguous run of hours the player has tapped.
-  const [anchorHour, setAnchorHour] = useState<number | null>(null);
-  const [selected, setSelected] = useState<SlotDTO[]>([]);
-  const [loadingSlots, setLoadingSlots] = useState(true);
+  const [anchorHour, setAnchorHour] = useState<number | null>(
+    initialRange.length ? slotHour(initialRange[0].startTime) : null
+  );
+  const [selected, setSelected] = useState<SlotDTO[]>(initialRange);
+  const [loadingSlots, setLoadingSlots] = useState(false);
   const [slotsError, setSlotsError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -93,31 +108,14 @@ export function BookingForm({
     }));
   }, [prefillName, prefillEmail, prefillPhone, reset]);
 
-  // Load the venue's individual courts; default to the one passed in (or first).
-  useEffect(() => {
-    let active = true;
-    axios
-      .get(`/api/units?courtId=${court._id}`)
-      .then(({ data }) => {
-        if (!active) return;
-        setUnits(data.units);
-        setUnitId((prev) => prev ?? data.units[0]?._id);
-      })
-      .catch(() => {
-        if (!active) return;
-        setLoadingSlots(false);
-        setSlotsError(true);
-        toast.error("Couldn't load this court's booking options. Please try again.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [court._id, reloadKey]);
-
-  // Reconstruct the selection passed from the court page (start slot + hours), once.
-  const initialApplied = useRef(false);
+  // The server already sent the first day's slots; fetch only once the player
+  // moves to another day or court (or retries). A ref, not state, so React's
+  // dev double-run of effects doesn't count as a change.
+  const onServerSlots = useRef(true);
 
   useEffect(() => {
+    if (onServerSlots.current && unitId === initialUnitId && date === initialDate && reloadKey === 0) return;
+    onServerSlots.current = false;
     if (!unitId) return;
     let active = true;
     setLoadingSlots(true);
@@ -128,18 +126,6 @@ export function BookingForm({
         if (!active) return;
         setSlots(data.slots);
         setLoadingSlots(false);
-        if (!initialApplied.current && initialSlotId) {
-          initialApplied.current = true;
-          const range = rangeFromStart(
-            data.slots,
-            initialSlotId,
-            initialDuration && initialDuration > 0 ? initialDuration : 1
-          );
-          if (range.length) {
-            setAnchorHour(slotHour(range[0].startTime));
-            setSelected(range);
-          }
-        }
       })
       .catch(() => {
         if (!active) return;
@@ -151,7 +137,7 @@ export function BookingForm({
     return () => {
       active = false;
     };
-  }, [unitId, date, initialSlotId, initialDuration, reloadKey]);
+  }, [unitId, date, initialUnitId, initialDate, reloadKey]);
 
   function retrySlots() {
     setSlotsError(false);
