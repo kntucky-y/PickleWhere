@@ -37,7 +37,7 @@ export const AMENITY_TAGS = {
 export type AmenityTag = keyof typeof AMENITY_TAGS;
 export const AMENITY_KEYS = Object.keys(AMENITY_TAGS) as [AmenityTag, ...AmenityTag[]];
 
-export const SORTS = ["rating", "price", "price-desc"] as const;
+export const SORTS = ["rating", "price", "price-desc", "distance"] as const;
 
 /** What POST /api/ai/search returns, after the server has checked it. */
 export const aiSearchResultSchema = z.object({
