@@ -22,6 +22,8 @@ export interface ChatCourt {
   pricePerHour: number;
   isIndoor: boolean;
   isBookable: boolean;
+  /** From the player, when they shared their location; else null. */
+  distanceKm: number | null;
   /** Where the card links: the court page, with ?date= when a day was asked. */
   href: string;
 }
@@ -62,6 +64,8 @@ export interface ChatReply {
   /** Quick replies; tapping one sends its text as the player's next message. */
   suggestions: string[];
   link: { href: string; label: string } | null;
+  /** The answer needs the player's location: the panel offers to share it and asks again. */
+  askLocation: boolean;
 }
 
 /** Longest message the player may send, and how much history goes back to the server. */

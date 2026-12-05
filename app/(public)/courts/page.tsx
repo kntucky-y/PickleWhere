@@ -9,6 +9,8 @@ import axios from "axios";
 const COURT_FALLBACK = "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=800&q=70";
 import { CourtDTO } from "@/types";
 import { peso } from "@/lib/utils";
+import { distanceKm, distanceLabel, roundKm, type LatLng } from "@/lib/geo";
+import { LocationError, requestDeviceLocation } from "@/lib/deviceLocation";
 import { Icon } from "@/components/shared/Icon";
 import { toast } from "sonner";
 import { LazyCourtMap as CourtMap } from "@/components/shared/LazyCourtMap";
@@ -31,6 +33,8 @@ import {
 type Court = CourtDTO & { distanceKm?: number };
 type CourtType = "all" | "indoor" | "outdoor";
 type Sort = "rating" | "price" | "price-desc" | "distance";
+/** Distance is sorted here, from the player's position, so it never goes to the server. */
+const serverSort = (s: Sort) => (s === "distance" ? "rating" : s);
 
 /**
  * Filters "Ask PickleWhere" read from a sentence that Find Courts has no chip
@@ -45,6 +49,7 @@ type AskFilters = {
   maxPrice: number | null;
   timeOfDay: TimeOfDay | null;
   amenities: AmenityTag[];
+  bookable: boolean;
 };
 type AskChip = { key: string; label: string; clear: () => void };
 
@@ -66,6 +71,9 @@ function SearchInner() {
   const [date, setDate] = useState(sp.get("date") ?? "");
   const [type, setType] = useState<CourtType>("all");
   const [sort, setSort] = useState<Sort>("rating");
+  // The player's rounded position, once they ask for the nearest courts. Kept
+  // in memory only: it never leaves the browser.
+  const [origin, setOrigin] = useState<LatLng | null>(null);
   const [courts, setCourts] = useState<Court[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState<string>();
@@ -120,6 +128,8 @@ function SearchInner() {
     [compared, toggleCompare]
   );
 
+  const listSort = serverSort(sort);
+
   // The map + list stay driven by the venue filters; the search box narrows the
   // loaded set on the client so typing feels instant and the map doesn't jump.
   const fetchCourts = useCallback(async () => {
@@ -129,7 +139,7 @@ function SearchInner() {
       if (city && city !== ALL_CITIES) params.set("city", city);
       if (type === "indoor") params.set("isIndoor", "true");
       if (type === "outdoor") params.set("isIndoor", "false");
-      params.set("sort", sort);
+      params.set("sort", listSort);
       const { data } = await axios.get(`/api/courts?${params.toString()}`);
       setCourts(data.courts);
     } catch {
@@ -142,7 +152,7 @@ function SearchInner() {
       setLoading(false);
       setAwaitingList(false);
     }
-  }, [city, type, sort]);
+  }, [city, type, listSort]);
 
   // Debounce so switching filters fires one request, not one per change.
   useEffect(() => {
@@ -176,16 +186,24 @@ function SearchInner() {
   // True while the search box still holds the sentence that was asked.
   const showingAsked = ask !== null && q.trim() === ask.query;
 
+  // With a position, every card shows how far it is; "Nearest" sorts by it.
+  const nearCourts = useMemo(() => {
+    if (!origin) return courts;
+    const withKm = courts.map((c) => ({ ...c, distanceKm: roundKm(distanceKm(origin, c.coordinates)) }));
+    return sort === "distance" ? withKm.sort((a, b) => a.distanceKm - b.distanceKm) : withKm;
+  }, [courts, origin, sort]);
+
   // Filters from an Ask that the server doesn't apply. These also decide the
   // map's pins, so the map shows what the player asked for.
   const askedCourts = useMemo(() => {
-    if (!ask) return courts;
-    return courts.filter((c) => {
+    if (!ask) return nearCourts;
+    return nearCourts.filter((c) => {
       if (ask.maxPrice !== null && c.pricePerHour > ask.maxPrice) return false;
       if (ask.timeOfDay && c.operatingHours && !isOpenDuring(c.operatingHours, ask.timeOfDay)) return false;
+      if (ask.bookable && !c.isBookable) return false;
       return ask.amenities.every((t) => hasAmenity(c.amenities ?? [], t));
     });
-  }, [courts, ask]);
+  }, [nearCourts, ask]);
 
   // Client-side text match so the list + typeahead react instantly.
   const needle = (showingAsked ? ask.keywords : q).trim().toLowerCase();
@@ -205,6 +223,30 @@ function SearchInner() {
   );
   const canAsk = aiEnabled && q.trim().length >= 2 && !showingAsked && !asking;
 
+  /**
+   * The player's position, asking the browser the first time. Null (with a
+   * toast saying why) when they decline or it can't be found.
+   */
+  async function locate(): Promise<LatLng | null> {
+    if (origin) return origin;
+    const id = toast.loading("Finding your location…");
+    try {
+      const loc = await requestDeviceLocation();
+      setOrigin(loc);
+      return loc;
+    } catch (e) {
+      toast.error(e instanceof LocationError ? e.message : "Couldn't find your location. Try again.");
+      return null;
+    } finally {
+      toast.dismiss(id);
+    }
+  }
+
+  async function changeSort(next: Sort) {
+    if (next === "distance" && !(await locate())) return;
+    setSort(next);
+  }
+
   async function askPickleWhere(text: string) {
     const query = text.trim();
     if (!aiEnabled || query.length < 2 || asking) return;
@@ -222,8 +264,9 @@ function SearchInner() {
       }
       const nextCity = r.city ?? ALL_CITIES;
       const nextType: CourtType = r.type ?? "all";
-      const nextSort: Sort = r.sort ?? "rating";
-      if (nextCity !== city || nextType !== type || nextSort !== sort) setAwaitingList(true);
+      // "near me" needs the player's position; without it, fall back to rating.
+      const nextSort: Sort = r.sort === "distance" && !(await locate()) ? "rating" : (r.sort ?? "rating");
+      if (nextCity !== city || nextType !== type || serverSort(nextSort) !== listSort) setAwaitingList(true);
       setCity(nextCity);
       setType(nextType);
       setSort(nextSort);
@@ -234,6 +277,7 @@ function SearchInner() {
         maxPrice: r.maxPrice,
         timeOfDay: r.timeOfDay,
         amenities: r.amenities,
+        bookable: r.bookable,
       });
       setTopId(undefined);
       setActiveId(undefined);
@@ -269,6 +313,9 @@ function SearchInner() {
     if (showingAsked && ask.keywords) {
       askChips.push({ key: "keywords", label: ask.keywords, clear: () => setAsk({ ...ask, keywords: "" }) });
     }
+    if (ask.bookable) {
+      askChips.push({ key: "bookable", label: "Bookable online", clear: () => setAsk({ ...ask, bookable: false }) });
+    }
     if (type !== "all") {
       askChips.push({ key: "type", label: type === "indoor" ? "Indoor" : "Outdoor", clear: () => setType("all") });
     }
@@ -286,8 +333,9 @@ function SearchInner() {
         clear: () => setAsk({ ...ask, amenities: ask.amenities.filter((a) => a !== t) }),
       });
     }
-    if (sort === "price" || sort === "price-desc") {
-      askChips.push({ key: "sort", label: sort === "price" ? "Cheapest first" : "Priciest first", clear: () => setSort("rating") });
+    if (sort === "price" || sort === "price-desc" || sort === "distance") {
+      const label = sort === "price" ? "Cheapest first" : sort === "price-desc" ? "Priciest first" : "Nearest first";
+      askChips.push({ key: "sort", label, clear: () => setSort("rating") });
     }
   }
   const listPending = asking || awaitingList;
@@ -551,7 +599,7 @@ function SearchInner() {
                   <Icon name="location_on" className="text-[16px]" />
                   <span>
                     {c.city}
-                    {c.distanceKm != null && ` • ${c.distanceKm}km`}
+                    {c.distanceKm != null && ` • ${distanceLabel(c.distanceKm)} away`}
                   </span>
                 </div>
                 <div className="flex items-center justify-between mt-1">
@@ -753,8 +801,14 @@ function SearchInner() {
             <option value="outdoor">Outdoor</option>
           </ChipSelect>
 
-          <ChipSelect label="Sort courts" value={sort} onChange={(e) => setSort(e.target.value as Sort)} active={sort !== "rating"}>
+          <ChipSelect
+            label="Sort courts"
+            value={sort}
+            onChange={(e) => void changeSort(e.target.value as Sort)}
+            active={sort !== "rating"}
+          >
             <option value="rating">Top rated</option>
+            <option value="distance">Nearest</option>
             <option value="price">Price ↑</option>
             <option value="price-desc">Price ↓</option>
           </ChipSelect>

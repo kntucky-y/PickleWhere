@@ -6,22 +6,10 @@ import CourtUnit from "@/models/CourtUnit";
 import { serialize } from "@/lib/serialize";
 import { requirePlatformAdmin } from "@/lib/session";
 import { escapeRegExp } from "@/lib/utils";
+import { distanceKm, roundKm } from "@/lib/geo";
 
 // Run per request (no build-time DB dependency). POST is admin-gated.
 export const dynamic = "force-dynamic";
-
-/** Haversine distance in km. */
-function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const lat1 = (a.lat * Math.PI) / 180;
-  const lat2 = (b.lat * Math.PI) / 180;
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 // GET /api/courts — list active courts with optional filters.
 //   ?q= &city= &isIndoor= &maxPrice= &minPrice= &lat=&lng=&radius= &sort=
@@ -68,7 +56,7 @@ export async function GET(req: NextRequest) {
   if (origin) {
     courts = courts.map((c) => ({
       ...c,
-      distanceKm: Math.round(distanceKm(origin, c.coordinates) * 10) / 10,
+      distanceKm: roundKm(distanceKm(origin, c.coordinates)),
     }));
     const radius = sp.get("radius");
     if (radius && Number.isFinite(Number(radius))) courts = courts.filter((c) => c.distanceKm <= Number(radius));

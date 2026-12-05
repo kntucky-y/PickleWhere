@@ -7,8 +7,10 @@ import { AiUnavailableError, groqJson } from "@/lib/groq";
 import { getCities } from "@/lib/data";
 import { todayStr } from "@/lib/utils";
 import { DAYS, askedDate, isSameOrigin } from "@/lib/aiServer";
+import { NEAR_ME } from "@/lib/geo";
 import {
   AMENITY_KEYS,
+  ASKS_TO_BOOK,
   SORTS,
   TIME_KEYS,
   aiSearchResultSchema,
@@ -74,8 +76,8 @@ Set a field only when the search asks for it; otherwise use null (or [] for amen
 - date: YYYY-MM-DD only when the search writes a calendar date ("Dec 12", "12/20"); else null.
 - timeOfDay: morning (6am–12pm), afternoon (12–5pm), evening (5–9pm; includes "tonight" and "after work"), night (after 9pm).
 - amenities: tags the search asks for. paddleRental covers paddle or racket rental, restrooms covers CR or toilets, lights covers night lighting, covered covers shade.
-- sort: "price" for cheap/cheapest/budget/affordable, "price-desc" for premium/most expensive, "rating" for best/top-rated.
-- keywords: a venue name or neighbourhood/barangay copied from the search that is not an allowed city (e.g. "Lahug", "IT Park"); else null.`;
+- sort: "price" for cheap/cheapest/budget/affordable, "price-desc" for premium/most expensive, "rating" for best/top-rated, "distance" for near me/nearby/nearest/closest.
+- keywords: a venue name or neighbourhood/barangay copied from the search that is not an allowed city (e.g. "Lahug", "IT Park"); else null. "near me" is a sort, not a place.`;
 }
 
 /**
@@ -104,8 +106,13 @@ function sanitize(raw: z.infer<typeof replyParser>, query: string, cities: strin
     const lower = k.toLowerCase();
     const typed = query.toLowerCase().includes(lower);
     const isCity = cities.some((c) => c.toLowerCase() === lower);
-    if (k.length >= 2 && k.split(" ").length <= 5 && typed && !isCity) keywords = k;
+    if (k.length >= 2 && k.split(" ").length <= 5 && typed && !isCity && !NEAR_ME.test(k)) keywords = k;
   }
+
+  // Nearest-first only when the player said so ("near me"); the page then asks
+  // the browser for their location. "near IT Park" is a place, not a sort.
+  const nearMe = NEAR_ME.test(query);
+  const sort = nearMe ? "distance" : raw.sort === "distance" ? null : raw.sort;
 
   return {
     city,
@@ -114,7 +121,9 @@ function sanitize(raw: z.infer<typeof replyParser>, query: string, cities: strin
     date,
     timeOfDay: raw.timeOfDay,
     amenities: [...new Set(raw.amenities)],
-    sort: raw.sort,
+    sort,
+    // Read from the words, not the model: "book" or "reserve" anywhere in it.
+    bookable: ASKS_TO_BOOK.test(query),
     keywords,
   };
 }

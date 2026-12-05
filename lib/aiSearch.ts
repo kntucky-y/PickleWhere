@@ -37,7 +37,10 @@ export const AMENITY_TAGS = {
 export type AmenityTag = keyof typeof AMENITY_TAGS;
 export const AMENITY_KEYS = Object.keys(AMENITY_TAGS) as [AmenityTag, ...AmenityTag[]];
 
-export const SORTS = ["rating", "price", "price-desc"] as const;
+export const SORTS = ["rating", "price", "price-desc", "distance"] as const;
+
+/** "Which courts can I book?": only courts that take online bookings. */
+export const ASKS_TO_BOOK = /\b(book|bookable|reserve|reservable)\b/i;
 
 /** What POST /api/ai/search returns, after the server has checked it. */
 export const aiSearchResultSchema = z.object({
@@ -48,6 +51,7 @@ export const aiSearchResultSchema = z.object({
   timeOfDay: z.enum(TIME_KEYS).nullable(),
   amenities: z.array(z.enum(AMENITY_KEYS)),
   sort: z.enum(SORTS).nullable(),
+  bookable: z.boolean(),
   keywords: z.string().nullable(),
 });
 export type AiSearchResult = z.infer<typeof aiSearchResultSchema>;
@@ -79,7 +83,7 @@ export function isOpenDuring(hours: { open: string; close: string }, time: TimeO
 /** True when the result asks for nothing at all, so a name search fits better. */
 export function isEmptyResult(r: AiSearchResult): boolean {
   return (
-    !r.city && !r.type && !r.maxPrice && !r.date && !r.timeOfDay && !r.sort && !r.keywords &&
+    !r.city && !r.type && !r.maxPrice && !r.date && !r.timeOfDay && !r.sort && !r.keywords && !r.bookable &&
     r.amenities.length === 0
   );
 }

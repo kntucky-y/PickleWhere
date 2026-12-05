@@ -54,9 +54,9 @@ Four optional features run on [Groq](https://groq.com) (`openai/gpt-oss-20b`). W
 
 | Feature | Where | What it does |
 | --- | --- | --- |
-| **Ask PickleWhere** | Find Courts search | Turns a sentence into the existing filters (city, type, date, sort) plus budget, time of day and amenities. What it understood shows as chips you can remove one by one. |
+| **Ask PickleWhere** | Find Courts search | Turns a sentence into the existing filters (city, type, date, sort) plus budget, time of day and amenities. "Near me" sorts by distance from your device's location, and "courts I can book" keeps only bookable ones. What it understood shows as chips you can remove one by one. |
 | **What players say** | Court page, above the reviews | A short summary with up to three pros and cons, rewritten in the background when reviews change. Needs at least three reviews with comments. |
-| **Chat assistant** | Every public page except Find Courts, checkout and booking | A side-panel chat that finds courts, shares what players say about one, and checks a booking request ("book Velocity tomorrow 3 to 5 PM") against live availability. It answers with a booking card; tapping **Book and pay** creates the booking and opens checkout, where the player pays the court. |
+| **Chat assistant** | Every public page except Find Courts, checkout and booking | A side-panel chat that finds courts (nearest first when you share your location), shares what players say about one, and checks a booking request ("book Velocity tomorrow 3 to 5 PM") against live availability. It answers with a booking card; tapping **Book and pay** creates the booking and opens checkout, where the player pays the court. |
 | **Today at a glance** | Owner and admin dashboards | A button beside the title opens a side panel listing what needs you (payments to review, clashing bookings, games to mark played, new applications) and what's new, each linking to where it's handled. |
 
 **Safety and privacy.**
@@ -73,6 +73,9 @@ Four optional features run on [Groq](https://groq.com) (`openai/gpt-oss-20b`). W
 - No names, emails, phone numbers or booking references are sent. Reviews go as rating and
   comment text only, and anything that looks like an email or phone number is blanked from chat
   messages first.
+- Your location is asked for only when you tap Nearest, Use my location or search "near me". It
+  is rounded to about 100 m, never sent to the AI and never stored. Find Courts sorts by it in
+  your browser; the chat uses it on the server only to sort courts.
 - Results are cached and only rewritten when the underlying data changes. Search and chat are
   rate-limited per visitor, and the whole site stops at 900 AI calls a day.
 
