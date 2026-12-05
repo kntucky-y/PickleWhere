@@ -348,7 +348,12 @@ export function BookingForm({
                 </button>
               )}
             </div>
-            {loadingSlots ? (
+            {units.length === 0 ? (
+              <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
+                This venue hasn&apos;t added its courts for online booking yet.
+                {court.contactPhone ? ` Call ${court.contactPhone} to book.` : " Contact them directly to book."}
+              </p>
+            ) : loadingSlots ? (
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2" role="status" aria-busy="true" aria-label="Finding slots">
                 {Array.from({ length: 8 }).map((_, i) => (
                   <Skeleton key={i} className="h-11 rounded-lg" />

@@ -224,7 +224,12 @@ export function BookingBox({ court, units }: { court: CourtDTO; units: CourtUnit
       </div>
       {/* Reserve height so loading→loaded doesn't grow the box and shift the footer. */}
       <div className="min-h-[230px]">
-      {loading ? (
+      {units.length === 0 ? (
+        <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
+          This venue hasn&apos;t added its courts for online booking yet.
+          {court.contactPhone ? ` Call ${court.contactPhone} to book.` : " Contact them directly to book."}
+        </p>
+      ) : loading ? (
         <div className="grid grid-cols-3 gap-2 mb-8" role="status" aria-busy="true" aria-label="Finding slots">
           {Array.from({ length: 9 }).map((_, i) => (
             <Skeleton key={i} className="h-10 rounded-lg" />
