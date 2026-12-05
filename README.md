@@ -40,6 +40,7 @@ is useful from day one and operators have a reason to sign up.
 | Book as a guest, or sign in to track bookings | Today's bookings and utilisation | **Today at a glance** across the platform |
 | Read an AI summary of what players say | **Today at a glance**: what needs you and what's new | |
 | Save favourite courts and leave reviews | | |
+| Chat to find a court or start a booking, then pay on checkout | | |
 
 **How booking works.** Availability is derived, not stored: open hours are a unit's operating
 hours minus confirmed bookings and blackouts. Several players may hold a `PENDING` booking for
@@ -48,13 +49,14 @@ others are released and emailed.
 
 ## AI features
 
-Three optional features run on [Groq](https://groq.com) (`openai/gpt-oss-20b`). Without a
+Four optional features run on [Groq](https://groq.com) (`openai/gpt-oss-20b`). Without a
 `GROQ_API_KEY` each one switches off and the site behaves as it did before.
 
 | Feature | Where | What it does |
 | --- | --- | --- |
 | **Ask PickleWhere** | Find Courts search | Turns a sentence into the existing filters (city, type, date, sort) plus budget, time of day and amenities. What it understood shows as chips you can remove one by one. |
 | **What players say** | Court page, above the reviews | A short summary with up to three pros and cons, rewritten in the background when reviews change. Needs at least three reviews with comments. |
+| **Chat assistant** | Every public page except Find Courts, checkout and booking | A side-panel chat that finds courts, shares what players say about one, and checks a booking request ("book Velocity tomorrow 3 to 5 PM") against live availability. It answers with a booking card; tapping **Book and pay** creates the booking and opens checkout, where the player pays the court. |
 | **Today at a glance** | Owner and admin dashboards | A button beside the title opens a side panel listing what needs you (payments to review, clashing bookings, games to mark played, new applications) and what's new, each linking to where it's handled. |
 
 **Safety and privacy.**
@@ -65,9 +67,13 @@ Three optional features run on [Groq](https://groq.com) (`openai/gpt-oss-20b`). 
   a briefing headline may not quote a number or time that isn't in the records.
 - In the briefing, the AI writes only the headline and the order of the rows. The rows
   themselves are counted and worded from live records.
+- In the chat, the AI only reads the message into fields (court, day, time, hours). Every court,
+  time and price in a reply comes from the database, and nothing is booked until the player taps
+  the card, which goes through the normal bookings API.
 - No names, emails, phone numbers or booking references are sent. Reviews go as rating and
-  comment text only.
-- Results are cached and only rewritten when the underlying data changes. Search is
+  comment text only, and anything that looks like an email or phone number is blanked from chat
+  messages first.
+- Results are cached and only rewritten when the underlying data changes. Search and chat are
   rate-limited per visitor, and the whole site stops at 900 AI calls a day.
 
 **Cost.** Groq's free plan needs no card and can't bill you. When a limit is hit, Groq answers
