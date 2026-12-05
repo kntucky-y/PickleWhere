@@ -75,9 +75,14 @@ export const POST = apiHandler(async (req: NextRequest) => {
   }
   const data = parsed.data;
 
+  // A hidden court or an archived unit is soft-deleted, so it books like one
+  // that doesn't exist. `$ne: false` keeps rows that predate the field.
   const [court, unit] = await Promise.all([
-    Court.findById(data.courtId).lean<{ isBookable: boolean; name: string }>(),
-    CourtUnit.findById(data.unitId).select("label courtId").lean<{ label: string; courtId: unknown }>(),
+    Court.findOne({ _id: data.courtId, isActive: { $ne: false } })
+      .lean<{ isBookable: boolean; name: string }>(),
+    CourtUnit.findOne({ _id: data.unitId, isActive: { $ne: false } })
+      .select("label courtId")
+      .lean<{ label: string; courtId: unknown }>(),
   ]);
   if (!court) return NextResponse.json({ error: "Court not found" }, { status: 404 });
   if (!court.isBookable) {
