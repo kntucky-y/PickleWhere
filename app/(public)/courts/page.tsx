@@ -49,6 +49,7 @@ type AskFilters = {
   maxPrice: number | null;
   timeOfDay: TimeOfDay | null;
   amenities: AmenityTag[];
+  bookable: boolean;
 };
 type AskChip = { key: string; label: string; clear: () => void };
 
@@ -199,6 +200,7 @@ function SearchInner() {
     return nearCourts.filter((c) => {
       if (ask.maxPrice !== null && c.pricePerHour > ask.maxPrice) return false;
       if (ask.timeOfDay && c.operatingHours && !isOpenDuring(c.operatingHours, ask.timeOfDay)) return false;
+      if (ask.bookable && !c.isBookable) return false;
       return ask.amenities.every((t) => hasAmenity(c.amenities ?? [], t));
     });
   }, [nearCourts, ask]);
@@ -275,6 +277,7 @@ function SearchInner() {
         maxPrice: r.maxPrice,
         timeOfDay: r.timeOfDay,
         amenities: r.amenities,
+        bookable: r.bookable,
       });
       setTopId(undefined);
       setActiveId(undefined);
@@ -309,6 +312,9 @@ function SearchInner() {
     if (city !== ALL_CITIES) askChips.push({ key: "city", label: city, clear: () => setCity(ALL_CITIES) });
     if (showingAsked && ask.keywords) {
       askChips.push({ key: "keywords", label: ask.keywords, clear: () => setAsk({ ...ask, keywords: "" }) });
+    }
+    if (ask.bookable) {
+      askChips.push({ key: "bookable", label: "Bookable online", clear: () => setAsk({ ...ask, bookable: false }) });
     }
     if (type !== "all") {
       askChips.push({ key: "type", label: type === "indoor" ? "Indoor" : "Outdoor", clear: () => setType("all") });

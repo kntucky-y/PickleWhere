@@ -10,6 +10,7 @@ import { DAYS, askedDate, isSameOrigin } from "@/lib/aiServer";
 import { NEAR_ME } from "@/lib/geo";
 import {
   AMENITY_KEYS,
+  ASKS_TO_BOOK,
   SORTS,
   TIME_KEYS,
   aiSearchResultSchema,
@@ -121,6 +122,8 @@ function sanitize(raw: z.infer<typeof replyParser>, query: string, cities: strin
     timeOfDay: raw.timeOfDay,
     amenities: [...new Set(raw.amenities)],
     sort,
+    // Read from the words, not the model: "book" or "reserve" anywhere in it.
+    bookable: ASKS_TO_BOOK.test(query),
     keywords,
   };
 }
