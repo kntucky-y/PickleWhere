@@ -7,7 +7,7 @@ import { getCities } from "./data";
 import { getUnitAvailability } from "./availability";
 import { clean } from "./reviewDigest";
 import { DAYS, askedDate } from "./aiServer";
-import { AMENITY_KEYS, AMENITY_TAGS, SORTS, TIME_KEYS, TIME_WINDOWS, hasAmenity, isOpenDuring } from "./aiSearch";
+import { AMENITY_KEYS, AMENITY_TAGS, ASKS_TO_BOOK, SORTS, TIME_KEYS, TIME_WINDOWS, hasAmenity, isOpenDuring } from "./aiSearch";
 import { formatTime, peso, todayStr } from "./utils";
 import type { ChatCourt, ChatMessage, ChatProposal, ChatReply } from "./chatTypes";
 import type { SlotDTO } from "@/types";
@@ -65,7 +65,7 @@ function replySchema(cities: string[]) {
     additionalProperties: false,
     required: [
       "intent", "court", "unit", "day", "date", "start", "end", "hours",
-      "city", "type", "maxPrice", "timeOfDay", "amenities", "sort", "keywords", "reply",
+      "city", "type", "maxPrice", "timeOfDay", "amenities", "sort", "bookable", "keywords", "reply",
     ],
     properties: {
       intent: { type: "string", enum: INTENTS },
@@ -82,6 +82,7 @@ function replySchema(cities: string[]) {
       timeOfDay: orNull({ type: "string", enum: TIME_KEYS }),
       amenities: { type: "array", items: { type: "string", enum: AMENITY_KEYS } },
       sort: orNull({ type: "string", enum: SORTS }),
+      bookable: { type: "boolean" },
       keywords: orNull({ type: "string" }),
       reply: { type: "string" },
     },
@@ -103,6 +104,7 @@ const replyParser = z.object({
   timeOfDay: z.enum(TIME_KEYS).nullable(),
   amenities: z.array(z.enum(AMENITY_KEYS)).max(AMENITY_KEYS.length),
   sort: z.enum(SORTS).nullable(),
+  bookable: z.boolean(),
   keywords: z.string().max(80).nullable(),
   reply: z.string().max(1000),
 });
@@ -116,7 +118,7 @@ Read the LATEST user message. Use earlier messages only to fill in what it leave
 intent:
 - "book": the player wants to reserve a court, or is answering the assistant's question about a booking (a day, a time, a length, a court).
 - "about": the player asks about one court: what players say, reviews, price, opening hours, location, whether it's good.
-- "search": the player wants to find or compare courts.
+- "search": the player wants to find or compare courts, including questions like "which courts can I book?".
 - "other": greetings, thanks and anything else.
 Fields. Use null (or [] for amenities) when not stated. Never guess.
 - court: the court's name as written by the player, or as listed by the assistant ("the first one" means the first court the assistant named). "this court", "here" or "it" on a court page: "this court".
@@ -131,6 +133,7 @@ Fields. Use null (or [] for amenities) when not stated. Never guess.
 - timeOfDay: morning (6am-12pm), afternoon (12-5pm), evening (5-9pm, includes "tonight"), night (after 9pm). For searches only.
 - amenities: tags the player asks for. paddleRental is paddle or racket rental, restrooms is CR or toilets, lights is night lighting, covered is shade.
 - sort: "price" for cheap or budget, "price-desc" for premium, "rating" for best or top-rated.
+- bookable: true when the player wants only courts they can book or reserve online ("what courts can I book?"); else false.
 - keywords: for searches, a neighbourhood or barangay the player typed that is not an allowed city (e.g. "Lahug", "IT Park").
 - reply: for "other" only, one or two short friendly sentences saying you can find courts, share what players say about a court, and start a booking. Never mention prices, times, availability or a booking being made. For other intents, "".`;
 }
@@ -158,6 +161,7 @@ const significant = (s: string) => norm(s).split(" ").filter((w) => w.length > 1
 const NOT_A_PLACE = new Set([
   "cheap", "cheaper", "cheapest", "affordable", "budget", "best", "top", "rated", "good", "nice",
   "indoor", "outdoor", "open", "tonight", "today", "tomorrow", "near", "nearby", "me", "available",
+  "book", "bookable", "reserve",
 ]);
 const THIS_COURT = /^(this|that|the same)( (court|place|venue|one))?$|^(here|it)$/;
 
@@ -283,8 +287,11 @@ function courtProblem(found: Exclude<Found, { kind: "found" }>, asked: string | 
     });
   }
   if (found.kind === "missing") {
-    return reply(forBooking ? "Which court would you like to book?" : "Which court would you like to know about?", {
-      suggestions: pool.slice(0, 3).map(ask),
+    if (!forBooking) return reply("Which court would you like to know about?", { suggestions: pool.slice(0, 3).map(ask) });
+    const top = pool.slice(0, 3);
+    return reply("Which court would you like to book? These take online bookings:", {
+      courts: top.map((c) => card(c)),
+      suggestions: top.map(ask),
     });
   }
   const name = clean(asked ?? "", 40);
@@ -477,9 +484,15 @@ function search(p: Parsed, ctx: Ctx): ChatReply {
     if (k.length >= 2 && typed.includes(k.toLowerCase()) && isPlace && !isCity) place = k;
   }
   const amenities = [...new Set(p.amenities)];
+  // "What courts can I book?" lists only courts that take online bookings. The
+  // model's flag carries that into a follow-up ("only in Mandaue"), but only
+  // once the player has actually asked about booking.
+  const asksToBook = (t: string) => ASKS_TO_BOOK.test(t);
+  const bookable = asksToBook(ctx.typed[0] ?? "") || (p.bookable && ctx.typed.some(asksToBook));
 
   const matches = courts
     .filter((c) => {
+      if (bookable && !c.isBookable) return false;
       if (city && c.city !== city) return false;
       if (p.type && c.isIndoor !== (p.type === "indoor")) return false;
       if (maxPrice !== null && c.pricePerHour > maxPrice) return false;
@@ -497,6 +510,7 @@ function search(p: Parsed, ctx: Ctx): ChatReply {
 
   // Say back what was understood, so a wrong guess is easy to spot.
   const what = [
+    bookable ? "bookable" : "",
     p.type ?? "",
     "court",
     place ? `near ${place}` : "",
