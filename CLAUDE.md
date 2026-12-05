@@ -44,7 +44,7 @@ models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, Part
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
                 reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
                 apiError, logger, rateLimit, validation, groq, aiServer, aiSearch, aiChat, chatTypes,
-                reviewDigest, briefing
+                reviewDigest, briefing, geo, deviceLocation
 components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
                     Icon, SessionProvider, AutoRefresh, RefreshSoon,
@@ -119,6 +119,9 @@ and `player` (**any** active account — see the role rule below). Login callbac
     (`isOpenDuring` vs operating hours) and amenity tags (`AMENITY_TAGS`, regexes over the free-text
     amenity labels) filter the list **and the map's pins**. The understood filters show as removable
     chips above the results. A `?q=` of 3+ words (the home hero) is asked on arrival.
+    "near me" (`NEAR_ME` in `lib/geo.ts`, read from the player's words; "near IT Park" stays a
+    place) comes back as sort `distance`, and "book"/"reserve" (`ASKS_TO_BOOK`) as `bookable`, a
+    "Bookable online" chip.
     **Gotcha: never let the model compute a date.** It returns a `day` word (today/tomorrow/a
     weekday/weekend) and `resolveDay()` turns it into a Cebu date; left to the model, "this saturday"
     came back as a Wednesday. Only a calendar date the player typed passes through as `date`.
@@ -146,7 +149,11 @@ and `player` (**any** active account — see the role rule below). Login callbac
     slots (`getUnitAvailability`) and returns a `ChatProposal`; only the player tapping **Book and
     pay** on `ChatBookingCard` posts to the normal `POST /api/bookings` (which re-checks slot and
     price, rate-limits and emails), then opens `/checkout`. On a court page the slug goes with each
-    message so "this court" resolves. Shared AI helpers (`resolveDay`, `askedDate`, `isSameOrigin`)
+    message so "this court" resolves. A search that says book/reserve lists only bookable courts.
+    "Near me" replies set `askLocation`, so the panel shows **Use my location** and asks again with
+    it; then courts sort nearest first with "600 m away", and "book the nearest court" picks the
+    closest bookable one (a court name only overrides "nearest" if typed in that message).
+    Shared AI helpers (`resolveDay`, `askedDate`, `isSameOrigin`)
     live in `lib/aiServer.ts`; the side panel is `components/shared/ui/SidePanel.tsx`, shared with
     the briefing (its `onClose` must be memoised: the focus effect depends on it).
   - **Security rules (keep them):** the key is server-only (no `NEXT_PUBLIC_`; `lib/groq.ts` is
@@ -158,7 +165,10 @@ and `player` (**any** active account — see the role rule below). Login callbac
     briefing sends only counts, waits, times and court labels (no players, refs or contacts). The chat
     route blanks emails, PH mobiles and 7+ digit runs before the model sees a message, keeps the last 8
     turns (user ≤300 chars), and never takes contact details: those go in the card's form straight to
-    the bookings API. The search and chat routes
+    the bookings API. **Location** comes only from a player's tap (`requestDeviceLocation`, rounded
+    to ~100 m) and is never sent to the model, logged or stored: Find Courts sorts it in the browser
+    (no `lat`/`lng` to `/api/courts`), and the chat sends it in the POST body, where the route rounds
+    it again and uses it only to sort and label courts. The search and chat routes
     are same-origin only (`Sec-Fetch-Site`/`Origin`) and rate-limited per IP (search 8/min, 60/day;
     chat 10/min, 40/day), and all
     AI calls share a 900/day budget (`groq:day`). Logs carry the HTTP status only, never the text.
@@ -437,6 +447,32 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-05 — **"Courts near me" works, and "what courts can I book?" lists only bookable courts.**
+  Reported as: asking the chat what courts can be booked listed discovery-only courts too, and
+  "courts near me" was ignored.
+  - **Device location:** new `lib/geo.ts` (shared haversine `distanceKm`, moved out of
+    `/api/courts`; `distanceLabel`; `coarse` rounding to ~100 m; `NEAR_ME`) and
+    `lib/deviceLocation.ts` (`requestDeviceLocation`, plain-words errors). The browser is asked only
+    after a player's action. Permissions-Policy already allowed `geolocation=(self)`.
+  - **Find Courts:** a **Nearest** sort option, and an Ask saying "near me", ask for the position;
+    cards show "1.4 km away" and sort nearest first, all in the browser. Declined → a toast and the
+    list stays top rated. An Ask with book/reserve adds a "Bookable online" filter.
+  - **Chat:** bookable-only searches; "courts near me" and "book the nearest court" ask for the
+    location with a **Use my location** button, then answer with distances. A "Using your location
+    · Stop" bar shows while it's in use; Start over clears it.
+
+  Verified on local Docker Mongo with a real key and a stubbed browser position:
+  - Chat: "what courts can I book?" → 10 bookable (was 12, with discovery-only); "courts near me"
+    without and with a location; "book the nearest court tomorrow 3 to 5pm" → nearest bookable,
+    priced; after a rating-sorted list "nearest" still picks by distance; a typed court name wins;
+    "courts near IT Park" stays a place; a bookable follow-up ("only in mandaue").
+  - Find Courts: Nearest (allowed and denied), Ask "bookable courts near me" → 10 courts nearest
+    first with both chips, Ask "courts near me" denied → toast, top rated, no stuck skeleton; only
+    `/api/courts?sort=rating` was requested.
+  - Chat panel at 375 dark and 1280 light: the button's loading state, distances on rows, Stop.
+  - type-check clean, lint 0 errors, build green (`/courts/[slug]` still ● with 60s ISR).
+  - Testing used up the local 40/day chat limit, so only the localhost counter was reset in Docker.
+  - Not verified: a real device's permission prompt, or production.
 - 2026-12-05 — **Booking slots load faster, and a venue with no courts no longer spins forever.**
   Reported as "the available slots are loading so long". The slot grids waited on two client
   requests in a row: `/api/units`, then `/api/availability`. Each could be a cold start that has
