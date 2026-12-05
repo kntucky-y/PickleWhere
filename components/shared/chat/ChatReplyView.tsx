@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ChatCourt, ChatReply, ChatSummary } from "@/lib/chatTypes";
 import { peso } from "@/lib/utils";
+import { distanceLabel } from "@/lib/geo";
 import { Icon } from "@/components/shared/Icon";
 import { ChatBookingCard } from "./ChatBookingCard";
 
@@ -50,6 +51,12 @@ function CourtList({ courts }: { courts: ChatCourt[] }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-label-bold text-[15px] text-deep-ink">{c.name}</span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-body-md text-sm text-on-surface-variant">
+                {c.distanceKm !== null && (
+                  <>
+                    <span className="text-deep-ink">{distanceLabel(c.distanceKm)} away</span>
+                    <span aria-hidden>·</span>
+                  </>
+                )}
                 <span>{c.city}</span>
                 <span aria-hidden>·</span>
                 <span>{c.isIndoor ? "Indoor" : "Outdoor"}</span>

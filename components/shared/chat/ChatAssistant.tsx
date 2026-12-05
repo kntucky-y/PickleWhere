@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 import axios from "axios";
 import { CHAT_HISTORY, CHAT_MAX_CHARS, type ChatMessage, type ChatReply } from "@/lib/chatTypes";
 import { cn } from "@/lib/utils";
+import type { LatLng } from "@/lib/geo";
+import { LocationError, requestDeviceLocation } from "@/lib/deviceLocation";
 import { Icon } from "@/components/shared/Icon";
 import { SidePanel } from "@/components/shared/ui/SidePanel";
+import { buttonClass } from "@/components/shared/ui/Button";
+import { Spinner } from "@/components/shared/ui/Spinner";
 import { ChatReplyView } from "./ChatReplyView";
 
 type Turn = { id: number; role: "user"; text: string } | { id: number; role: "assistant"; reply: ChatReply };
 
-const EXAMPLES = ["Indoor courts in Cebu City", "Cheapest courts open tonight", "Book a court tomorrow from 3 to 5 PM"];
+const EXAMPLES = ["Courts near me", "Indoor courts in Cebu City", "Book a court tomorrow from 3 to 5 PM"];
 const HERE_EXAMPLES = ["Book this court tomorrow at 5 PM", "What do players say about this court?", "Is it open tonight?"];
 const FAILED = "Something went wrong reaching the assistant. Check your connection and try again.";
 
@@ -38,6 +42,11 @@ export function ChatAssistant() {
   // Turn id → the booking its card made. Kept here, not in the card, because
   // the panel unmounts on checkout and the card would come back bookable.
   const [booked, setBooked] = useState<Record<number, string>>({});
+  // Only set when the player taps "Use my location"; it lives in this tab's
+  // memory and goes with each message until they tap Stop or start over.
+  const [location, setLocation] = useState<LatLng | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
   const nextId = useRef(0);
   // Bumped on Start over, so a reply still in flight for the old chat is dropped.
   const generation = useRef(0);
@@ -46,15 +55,20 @@ export function ChatAssistant() {
   const close = useCallback(() => setOpen(false), []);
 
   const ask = useCallback(
-    async (history: Turn[]) => {
+    async (history: Turn[], loc: LatLng | null) => {
       const gen = generation.current;
       setStatus("loading");
-      const messages: ChatMessage[] = history.slice(-CHAT_HISTORY).map((t) => ({
-        role: t.role,
-        text: (t.role === "user" ? t.text : t.reply.text).slice(0, 1000),
-      }));
+      // A "share your location" prompt carries nothing the server needs, and
+      // leaving it out means the question it answered is asked again as is.
+      const messages: ChatMessage[] = history
+        .filter((t) => t.role === "user" || !t.reply.askLocation)
+        .slice(-CHAT_HISTORY)
+        .map((t) => ({
+          role: t.role,
+          text: (t.role === "user" ? t.text : t.reply.text).slice(0, 1000),
+        }));
       try {
-        const { data } = await axios.post<{ reply: ChatReply }>("/api/ai/chat", { messages, court: here });
+        const { data } = await axios.post<{ reply: ChatReply }>("/api/ai/chat", { messages, court: here, location: loc });
         if (gen !== generation.current) return;
         setTurns((prev) => [...prev, { id: nextId.current++, role: "assistant", reply: data.reply }]);
         setStatus("idle");
@@ -74,7 +88,25 @@ export function ChatAssistant() {
     const history: Turn[] = [...turns, { id: nextId.current++, role: "user", text: t }];
     setTurns(history);
     setDraft("");
-    void ask(history);
+    void ask(history, location);
+  };
+
+  const shareLocation = async () => {
+    if (locating || status === "loading") return;
+    const gen = generation.current;
+    setLocating(true);
+    setLocError(null);
+    try {
+      const loc = await requestDeviceLocation();
+      if (gen !== generation.current) return;
+      setLocation(loc);
+      void ask(turns, loc);
+    } catch (e) {
+      if (gen !== generation.current) return;
+      setLocError(e instanceof LocationError ? e.message : "Couldn't find your location. Try again.");
+    } finally {
+      setLocating(false);
+    }
   };
 
   const onSubmit = (e: FormEvent) => {
@@ -86,6 +118,8 @@ export function ChatAssistant() {
     generation.current++;
     setTurns([]);
     setBooked({});
+    setLocation(null);
+    setLocError(null);
     setStatus("idle");
     setDraft("");
   };
@@ -170,14 +204,37 @@ export function ChatAssistant() {
                   {t.text}
                 </p>
               ) : (
-                <ChatReplyView
-                  reply={t.reply}
-                  bookingId={booked[t.id] ?? null}
-                  onBooked={(bookingId) => {
-                    setBooked((prev) => ({ ...prev, [t.id]: bookingId }));
-                    close();
-                  }}
-                />
+                <>
+                  <ChatReplyView
+                    reply={t.reply}
+                    bookingId={booked[t.id] ?? null}
+                    onBooked={(bookingId) => {
+                      setBooked((prev) => ({ ...prev, [t.id]: bookingId }));
+                      close();
+                    }}
+                  />
+                  {t.reply.askLocation && t === lastTurn && !location && (
+                    <div className="mt-3 space-y-2">
+                      <button
+                        type="button"
+                        onClick={() => void shareLocation()}
+                        disabled={locating || status === "loading"}
+                        className={buttonClass("primary", "sm", "gap-2 disabled:opacity-60")}
+                      >
+                        {locating ? <Spinner /> : <Icon name="my_location" className="text-[18px]" />}
+                        {locating ? "Finding you" : "Use my location"}
+                      </button>
+                      <p className="font-body-md text-xs text-on-surface-variant">
+                        Only used to sort courts by distance. It isn&apos;t saved.
+                      </p>
+                      {locError && (
+                        <p role="alert" className="font-body-md text-sm text-error">
+                          {locError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           ))}
@@ -201,7 +258,7 @@ export function ChatAssistant() {
               <p className="font-body-md text-body-md text-error">{error}</p>
               <button
                 type="button"
-                onClick={() => void ask(turns)}
+                onClick={() => void ask(turns, location)}
                 className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 font-label-bold text-label-bold uppercase text-deep-ink hover:underline"
               >
                 <Icon name="refresh" className="text-[18px]" />
@@ -214,6 +271,19 @@ export function ChatAssistant() {
         </div>
 
         <form onSubmit={onSubmit} className="border-t border-outline-variant px-4 pb-4 pt-3 sm:px-6">
+          {location && (
+            <div className="mb-2 flex items-center gap-1.5 font-body-md text-xs text-on-surface-variant">
+              <Icon name="my_location" className="text-[16px] text-court-green" />
+              <span>Using your location to sort courts by distance</span>
+              <button
+                type="button"
+                onClick={() => setLocation(null)}
+                className="ml-auto shrink-0 rounded-full px-1 py-1 font-label-bold uppercase text-court-green hover:underline"
+              >
+                Stop
+              </button>
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <label htmlFor="pw-chat-input" className="sr-only">
               Message
