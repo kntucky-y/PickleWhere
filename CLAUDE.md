@@ -418,6 +418,14 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
 (Vercel IPs rotate). Real platform admin: `adminpicklewhere@gmail.com`.
 
 ## Changelog
+- 2026-12-05 — **`POST /api/bookings` no longer books a hidden court or an archived unit.** It loaded
+  both with `findById` and checked only `isBookable`, so a hand-made request could still book a court
+  a platform admin had hidden (`Court.isActive:false` with `isBookable` still true). An archived unit
+  was only caught indirectly, as a 409 from the availability check. Both lookups now filter
+  `isActive: { $ne: false }`, so either case gets the route's existing 404 ("Court not found" /
+  "Court unit not found"), and rows that predate the field still book. Verified against local Docker
+  Mongo with Mailgun stubbed: hidden court → 404 and archived unit → 404, with no booking written;
+  an active court and unit, and a court with no `isActive` field, → 201.
 - 2026-12-04 — **Today at a glance: an AI briefing for owners and platform admins.** A button beside
   the dashboard title (with a count of what needs them) opens a right-side panel listing what needs
   them and what's new, each row a link to where it's handled. See "Today at a glance" under Key flows
