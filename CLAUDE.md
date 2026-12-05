@@ -14,7 +14,7 @@ still appear as "discovery only" listings (visible, not bookable). Players can b
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind (custom neo-brutalist design system) · MongoDB +
 Mongoose · NextAuth (credentials, JWT) · Zustand (bookmarks/compare) · React Hook Form + Zod ·
 Cloudinary (images) · Mailgun (email) · MapLibre GL + OpenFreeMap (OSM maps, no key) · Groq (AI search, review
-summaries and operator briefings, optional) · Vercel hosting + MongoDB Atlas (prod).
+summaries, operator briefings and the chat assistant, optional) · Vercel hosting + MongoDB Atlas (prod).
 
 ## Commands  (Node 20 is keg-only — prefix every command)
 ```bash
@@ -36,17 +36,19 @@ app/(public)/   home, /courts (search+map), /courts/[slug] (detail), /courts/[sl
                 /about, /help, /account (login, register), /owner/setup
 app/(admin)/admin/  login, (dashboard), applications, bookings, payments, slots (availability),
                     courts, courts/[id], owners
-app/api/        ai/search, applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
+app/api/        ai/search, ai/chat, applications(+/[id], /upload), auth([...nextauth], forgot, reset), availability,
                 blackouts(+/[id]), bookings(+/[id]), cities, courts(+/[id]), health,
                 owners(+/[id], /setup), payments(+/[id]), players, reviews, units(+/[id]), upload
 models/         User, Court, CourtUnit, Blackout, Booking, Payment, Review, PartnerApplication,
                 OtpToken, RateLimit, AiBriefing
 lib/            auth, session, db, env, data, serialize, availability, booking, units, pricing,
                 reviews, cloudinary, mailgun, otp, invite, imageUpload, amenities, utils,
-                apiError, logger, rateLimit, validation, groq, aiSearch, reviewDigest, briefing
+                apiError, logger, rateLimit, validation, groq, aiServer, aiSearch, aiChat, chatTypes,
+                reviewDigest, briefing
 components/shared/  Navbar, Footer, CourtCard, CourtMap, LazyCourtMap, mapStyle, BookingBox, BookingForm,
                     HeroSearch, BookmarkButton, CompareModal, PartnerApplyForm, ForgotPasswordForm,
-                    Icon, SessionProvider, AutoRefresh, RefreshSoon
+                    Icon, SessionProvider, AutoRefresh, RefreshSoon,
+                    chat/ (ChatAssistant, ChatReplyView, ChatBookingCard)
 components/admin/   AdminShell, AdminSidebar, ApplicationsInbox, AvailabilityManager, BookingsTable,
                     BriefingPanel, BriefingDrawer, CourtPicker, LocationPicker,
                     CourtProfileEditor, CourtsAdminList, OwnerManager, PaymentMethodsEditor,
@@ -109,9 +111,9 @@ and `player` (**any** active account — see the role rule below). Login callbac
   their existing account, the application goes straight to ONBOARDED, and `sendOwnerCourtAdded` tells
   them to sign in as usual and pick the new venue from the sidebar court switcher.
 - **Password reset (OTP):** `/forgot?type=player|admin` → email code → reset. (`lib/otp.ts`)
-- **AI (Groq, 2026-12-04).** All three features switch off cleanly without `GROQ_API_KEY`
+- **AI (Groq, 2026-12-04).** All four features switch off cleanly without `GROQ_API_KEY`
   (`/api/health` reports `ai: stub`): search works by name as before, court pages show no summary,
-  and the operator briefing keeps its rows with a plain headline.
+  the operator briefing keeps its rows with a plain headline, and the chat launcher isn't rendered.
   - **Ask PickleWhere** (`/courts`): Enter, or the dropdown's Ask row, sends the sentence to
     `POST /api/ai/search`. City/type/sort/date land in their existing chips; budget, time of day
     (`isOpenDuring` vs operating hours) and amenity tags (`AMENITY_TAGS`, regexes over the free-text
@@ -134,14 +136,31 @@ and `player` (**any** active account — see the role rule below). Login callbac
     (`quotesOnlyFacts`). The rewrite runs in `after()`, cached per scope by fact hash and limited to
     1 per 2 minutes and 40 a day per scope; the owner page's AutoRefresh shows it, the admin page
     refreshes once (`RefreshSoon`). Owners get one only for a court whose `adminId` is theirs.
+  - **Chat assistant** (`ChatAssistant`, public layout; off on `/courts`, `/checkout` and
+    `/courts/[slug]/book`): a launcher opens a `SidePanel` chat backed by `POST /api/ai/chat`
+    (`lib/aiChat.ts`). **The model only reads the message into fields** (intent, court, unit, day,
+    start/end/hours, search filters); every sentence about a court, time or price is written by the
+    server from the DB. Intents: search (same value checks as Ask), about (rating, hours, the cached
+    review digest), book, other (small talk; a reply quoting a digit, ₱ or "booked/confirmed" is
+    replaced by a fixed line). **Booking is a proposal, never a booking:** `book()` checks live
+    slots (`getUnitAvailability`) and returns a `ChatProposal`; only the player tapping **Book and
+    pay** on `ChatBookingCard` posts to the normal `POST /api/bookings` (which re-checks slot and
+    price, rate-limits and emails), then opens `/checkout`. On a court page the slug goes with each
+    message so "this court" resolves. Shared AI helpers (`resolveDay`, `askedDate`, `isSameOrigin`)
+    live in `lib/aiServer.ts`; the side panel is `components/shared/ui/SidePanel.tsx`, shared with
+    the briefing (its `onClose` must be memoised: the focus effect depends on it).
   - **Security rules (keep them):** the key is server-only (no `NEXT_PUBLIC_`; `lib/groq.ts` is
     imported only by server code: routes, `lib/briefing.ts` and scripts). Every call uses strict JSON-schema output **and** zod, then
     a value check (`sanitize` in the search route: city must be in the DB list, price 50–20,000,
     date 0–60 days out, keyword must appear in what the player typed; `clean` in the digest strips
     links/emails/phones/markup). Untrusted text goes in JSON-encoded and the prompts say to ignore
     instructions in it. Only rating + comment text are sent for digests — no names — and the
-    briefing sends only counts, waits, times and court labels (no players, refs or contacts). The search route
-    is same-origin only (`Sec-Fetch-Site`/`Origin`) and rate-limited per IP (8/min, 60/day), and all
+    briefing sends only counts, waits, times and court labels (no players, refs or contacts). The chat
+    route blanks emails, PH mobiles and 7+ digit runs before the model sees a message, keeps the last 8
+    turns (user ≤300 chars), and never takes contact details: those go in the card's form straight to
+    the bookings API. The search and chat routes
+    are same-origin only (`Sec-Fetch-Site`/`Origin`) and rate-limited per IP (search 8/min, 60/day;
+    chat 10/min, 40/day), and all
     AI calls share a 900/day budget (`groq:day`). Logs carry the HTTP status only, never the text.
 
 ## Design system
@@ -426,6 +445,29 @@ the `import:courts`/admin scripts (not runtime). Atlas Network Access must allow
   "Court unit not found"), and rows that predate the field still book. Verified against local Docker
   Mongo with Mailgun stubbed: hidden court → 404 and archived unit → 404, with no booking written;
   an active court and unit, and a court with no `isActive` field, → 201.
+- 2026-12-05 — **Chat assistant: find, ask about and book a court in a chat.** "Ask PickleWhere"
+  (bottom right on public pages) opens a side-panel chat. It finds courts, shares what players
+  say, and turns "book Velocity tomorrow 3 to 5 PM" into a booking card checked against live
+  availability (day/night prices summed per hour). **Book and pay** creates the booking through the
+  normal API and opens checkout; the AI never books or takes payment. See "Chat assistant" under
+  Key flows. New: `lib/aiChat.ts`, `lib/chatTypes.ts`, `lib/aiServer.ts` (shared with the search
+  route), `app/api/ai/chat`, `components/shared/chat/`, `SidePanel` (extracted from
+  `BriefingDrawer`); `send` added to the icon subset.
+
+  Verified against local Docker Mongo with a real key:
+  - Search, about, booking (Courts of Cebu 3–5 PM ₱1,100; Velocity 5–7 PM ₱1,150 across the 6 PM
+    night rate), multi-turn follow-ups, "this court"/"it" on a court page, a discovery-only court
+    refused, a past time with alternatives, prompt injection ignored, a phone number blanked.
+    Replies in 0.5–1.6s.
+  - Found while testing: "cheapest courts in mandaue" became a place filter and matched nothing;
+    search words are now rejected as place names.
+  - In the browser (1280 dark, 375 light): validation, the 409 and success paths (with
+    `POST /api/bookings` stubbed in the page, so no booking or email was made), the card switching
+    to "Continue to payment" after booking (so returning can't book twice), Escape and focus return,
+    the error state's Try again, no overflow at 375, and the briefing panel after the refactor.
+  - type-check clean, lint 0 errors, build green (`/courts/[slug]` still ● with 60s ISR).
+  - Not verified: a real booking end to end from the chat (it would send a real email), iOS
+    keyboard behaviour.
 - 2026-12-04 — **Today at a glance: an AI briefing for owners and platform admins.** A button beside
   the dashboard title (with a count of what needs them) opens a right-side panel listing what needs
   them and what's new, each row a link to where it's handled. See "Today at a glance" under Key flows

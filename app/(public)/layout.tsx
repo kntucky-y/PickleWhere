@@ -1,6 +1,8 @@
 import { Navbar } from "@/components/shared/Navbar";
 import { Footer } from "@/components/shared/Footer";
 import { AuthProvider } from "@/components/shared/SessionProvider";
+import { ChatAssistant } from "@/components/shared/chat/ChatAssistant";
+import { isGroqConfigured } from "@/lib/env";
 
 export default function PublicLayout({
   children,
@@ -17,6 +19,8 @@ export default function PublicLayout({
         <div className="flex-grow flex flex-col min-h-0">{children}</div>
         <Footer />
       </div>
+      {/* The chat only appears when the AI is switched on (GROQ_API_KEY set). */}
+      {isGroqConfigured && <ChatAssistant />}
     </AuthProvider>
   );
 }
