@@ -154,6 +154,11 @@ const GENERIC = new Set([
   "sports", "sport", "facility", "hub", "arena", "complex", "and", "of", "at", "in",
 ]);
 const significant = (s: string) => norm(s).split(" ").filter((w) => w.length > 1 && !GENERIC.has(w));
+// Search words the model sometimes copies into the place name ("cheapest courts").
+const NOT_A_PLACE = new Set([
+  "cheap", "cheaper", "cheapest", "affordable", "budget", "best", "top", "rated", "good", "nice",
+  "indoor", "outdoor", "open", "tonight", "today", "tomorrow", "near", "nearby", "me", "available",
+]);
 const THIS_COURT = /^(this|that|the same)( (court|place|venue|one))?$|^(here|it)$/;
 
 type Found =
@@ -467,7 +472,9 @@ function search(p: Parsed, ctx: Ctx): ChatReply {
   let place: string | null = null;
   if (p.keywords) {
     const k = p.keywords.normalize("NFKC").replace(/[^\p{L}\p{N} .'&-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
-    if (k.length >= 2 && typed.includes(k.toLowerCase()) && !cities.some((c) => c.toLowerCase() === k.toLowerCase())) place = k;
+    const isPlace = significant(k).length > 0 && !norm(k).split(" ").some((w) => NOT_A_PLACE.has(w));
+    const isCity = cities.some((c) => c.toLowerCase() === k.toLowerCase());
+    if (k.length >= 2 && typed.includes(k.toLowerCase()) && isPlace && !isCity) place = k;
   }
   const amenities = [...new Set(p.amenities)];
 
