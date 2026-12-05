@@ -197,7 +197,7 @@ export default async function CourtDetailPage({ params }: { params: Promise<{ sl
 
         {/* scroll-mt clears the sticky navbar when the mobile bar jumps here. */}
         <div id="book" className="lg:col-span-4 scroll-mt-24">
-          <BookingBox court={court} />
+          <BookingBox court={court} units={units} />
         </div>
       </div>
 
