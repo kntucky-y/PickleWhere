@@ -21,9 +21,20 @@ const hourOf = (t: string) => parseInt(t.split(":")[0], 10);
  */
 export async function getUnitAvailability(unitId: string, date: string): Promise<SlotDTO[]> {
   await connectDB();
-  const unit = await CourtUnit.findById(unitId).lean<any>();
+  const unit = await CourtUnit.findById(unitId).select("courtId isActive pricing").lean<any>();
   if (!unit || !unit.isActive) return [];
-  const court = await Court.findById(unit.courtId).lean<any>();
+
+  // The court, its bookings and its blackouts only need the unit, so they go
+  // out together: two round trips to the database instead of three.
+  const [court, bookings, blackouts] = await Promise.all([
+    Court.findById(unit.courtId).select("operatingHours").lean<any>(),
+    Booking.find({ unitId, date, status: { $in: ["CONFIRMED", "COMPLETED"] } })
+      .select("startTime endTime")
+      .lean<any[]>(),
+    Blackout.find({ unitId, date, isActive: { $ne: false } })
+      .select("startTime endTime")
+      .lean<any[]>(),
+  ]);
   if (!court) return [];
 
   // Respect operating days (if specified).
@@ -33,15 +44,6 @@ export async function getUnitAvailability(unitId: string, date: string): Promise
   const openH = hourOf(court.operatingHours?.open ?? "07:00");
   let closeH = hourOf(court.operatingHours?.close ?? "21:00");
   if (closeH <= openH) closeH = 24; // 24-hour venues (e.g. 00:00–23:59)
-
-  const [bookings, blackouts] = await Promise.all([
-    Booking.find({ unitId, date, status: { $in: ["CONFIRMED", "COMPLETED"] } })
-      .select("startTime endTime")
-      .lean<any[]>(),
-    Blackout.find({ unitId, date, isActive: { $ne: false } })
-      .select("startTime endTime")
-      .lean<any[]>(),
-  ]);
 
   const blocked = new Set<number>();
   for (const r of [...bookings, ...blackouts]) {
