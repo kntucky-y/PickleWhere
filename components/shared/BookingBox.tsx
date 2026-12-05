@@ -26,7 +26,11 @@ function nextDays(n: number) {
   return out;
 }
 
-export function BookingBox({ court }: { court: CourtDTO }) {
+/**
+ * `units` come from the court page's own render, so the slots can be fetched
+ * the moment this hydrates instead of after a second request for the units.
+ */
+export function BookingBox({ court, units }: { court: CourtDTO; units: CourtUnitDTO[] }) {
   const router = useRouter();
   const days = nextDays(7);
   const [date, setDate] = useState(days[0].date);
@@ -35,48 +39,29 @@ export function BookingBox({ court }: { court: CourtDTO }) {
   // passed down as a prop: a server component that touches searchParams renders
   // on every request, which kept the court page out of its ISR cache. Reading it
   // via useSearchParams would instead un-prerender this card, so it's plain URL
-  // parsing in an effect — it lands before the availability fetch (which waits on
-  // units), so no extra request and no hydration mismatch.
+  // parsing in an effect. The slots wait for `dateReady`, so a deep link fetches
+  // once, for the right day, with no hydration mismatch.
+  const [dateReady, setDateReady] = useState(false);
   useEffect(() => {
     const d = new URLSearchParams(window.location.search).get("date");
     if (d && d >= todayStr()) setDate(d);
+    setDateReady(true);
   }, []);
-  const [units, setUnits] = useState<CourtUnitDTO[]>([]);
-  const [unitId, setUnitId] = useState<string | undefined>();
+  const [unitId, setUnitId] = useState<string | undefined>(units[0]?._id);
   const [slots, setSlots] = useState<SlotDTO[]>([]);
   // The player builds a contiguous run of hours by tapping slots.
   const [anchorHour, setAnchorHour] = useState<number | null>(null);
   const [selected, setSelected] = useState<SlotDTO[]>([]);
-  const [loading, setLoading] = useState(true);
+  // A venue with no courts added has nothing to load (it used to spin forever).
+  const [loading, setLoading] = useState(units.length > 0);
   // Recovery: surface a retryable error instead of spinning forever on a failed
-  // fetch. `reloadKey` bumps to force both effects to re-run on Retry.
+  // fetch. `reloadKey` bumps to force the slots to load again on Retry.
   const [error, setError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Load the venue's individual courts; default to the first.
-  useEffect(() => {
-    let active = true;
-    axios
-      .get(`/api/units?courtId=${court._id}`)
-      .then(({ data }) => {
-        if (!active) return;
-        setUnits(data.units);
-        setUnitId((prev) => prev ?? data.units[0]?._id);
-      })
-      .catch(() => {
-        if (!active) return;
-        setLoading(false);
-        setError(true);
-        toast.error("Couldn't load this court's booking options. Please try again.");
-      });
-    return () => {
-      active = false;
-    };
-  }, [court._id, reloadKey]);
-
   // Slots are per individual court + date.
   useEffect(() => {
-    if (!unitId) return;
+    if (!unitId || !dateReady) return;
     let active = true;
     setLoading(true);
     setError(false);
@@ -99,7 +84,7 @@ export function BookingBox({ court }: { court: CourtDTO }) {
     return () => {
       active = false;
     };
-  }, [unitId, date, reloadKey]);
+  }, [unitId, date, dateReady, reloadKey]);
 
   function retry() {
     setError(false);
@@ -239,7 +224,12 @@ export function BookingBox({ court }: { court: CourtDTO }) {
       </div>
       {/* Reserve height so loading→loaded doesn't grow the box and shift the footer. */}
       <div className="min-h-[230px]">
-      {loading ? (
+      {units.length === 0 ? (
+        <p className="font-body-md text-body-md text-on-surface-variant py-6 text-center">
+          This venue hasn&apos;t added its courts for online booking yet.
+          {court.contactPhone ? ` Call ${court.contactPhone} to book.` : " Contact them directly to book."}
+        </p>
+      ) : loading ? (
         <div className="grid grid-cols-3 gap-2 mb-8" role="status" aria-busy="true" aria-label="Finding slots">
           {Array.from({ length: 9 }).map((_, i) => (
             <Skeleton key={i} className="h-10 rounded-lg" />
