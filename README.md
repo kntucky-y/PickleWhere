@@ -157,6 +157,11 @@ scripts/         seed and import scripts
 
 See [`PROJECT_OVERVIEW.md`](PROJECT_OVERVIEW.md) for a tour of every screen.
 
+## License
+
+PickleWhere is not open source. You may read the code and run an unmodified copy to evaluate it. Any
+other use needs written permission from Kent Jester Gatchalian. See [LICENSE](LICENSE).
+
 <br />
 
 <p align="center"><sub>Built in Cebu by <a href="https://github.com/kntucky-y">Kent Jester Gatchalian</a></sub></p>
